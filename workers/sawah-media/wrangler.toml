@@ -14,7 +14,7 @@ workers_dev = true
 # For local testing, put credentials in .dev.vars (which is excluded in .gitignore).
 
 [vars]
-B2_APPLICATION_KEY_ID = "<YOUR_SAWAH_PRODUCT_READ_KEY_ID>"
+B2_APPLICATION_KEY_ID = "00349bce11cc2710000000001"
 B2_ENDPOINT = "s3.eu-central-003.backblazeb2.com"
 BUCKET_NAME = "sawah-product-media"
 ALLOW_LIST_BUCKET = "false"
