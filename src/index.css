@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  
+  --color-paper: #F4F0E8;
+  --color-paper-light: #FAF8F5;
+  --color-ink: #1F211D;
+  --color-signal: #F15B3B;
+  --color-dust: #DED8CC;
+  --color-dust-light: #EBE6DC;
+  --color-muted: #77766C;
+  --color-white: #FFFFFF;
+}
+
+:root {
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #F4F0E8;
+  color: #1F211D;
+  overflow-x: hidden;
+}
+
+.font-serif {
+  font-family: var(--font-serif);
+}
+
+.font-sans {
+  font-family: var(--font-sans);
+}
+
+/* Custom focus ring matching brand aesthetic */
+:focus-visible {
+  outline: 2px solid #F15B3B;
+  outline-offset: 2px;
+}
+
+/* Signature Device B: The Index Label */
+.index-label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* Signature Device A: Frame Outlines */
+.frame-double-border {
+  border: 1px solid #DED8CC;
+  outline: 1px solid #DED8CC;
+  outline-offset: 6px;
+}
+
+/* Restrained smooth transitions */
+button, a {
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}

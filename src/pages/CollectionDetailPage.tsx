@@ -1,0 +1,486 @@
+import React, { useState, useEffect } from 'react';
+import { useRouter, Link } from '../context/RouterContext';
+import { Collection, Product } from '../types';
+import {
+  getCollectionBySlug,
+  getProductsByCollection,
+  getCollections,
+  getCollectionPricing,
+} from '../services/product-service';
+import { useCart } from '../context/CartContext';
+import { CollectionCoverMedia } from '../components/ui/CollectionCoverMedia';
+import { ProductMedia } from '../components/ui/ProductMedia';
+import { formatPrice } from '../utils/pricing';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ShoppingBag,
+  Check,
+  ShieldCheck,
+  Ruler,
+  Layers,
+  ChevronRight,
+  Minus,
+  Plus,
+} from 'lucide-react';
+
+export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
+  const { navigate } = useRouter();
+  const { addItem } = useCart();
+
+  const [collection, setCollection] = useState<Collection | null>(null);
+  const [includedProducts, setIncludedProducts] = useState<Product[]>([]);
+  const [otherCollections, setOtherCollections] = useState<Collection[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [setQuantity, setSetQuantity] = useState<number>(1);
+  const [isPurchased, setIsPurchased] = useState(false);
+  const [addedProductId, setAddedProductId] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function loadData() {
+      setLoading(true);
+      try {
+        const col = await getCollectionBySlug(slug);
+        if (col) {
+          setCollection(col);
+          const products = await getProductsByCollection(col.id);
+          setIncludedProducts(products);
+
+          const allCols = await getCollections();
+          setOtherCollections(allCols.filter((c) => c.id !== col.id));
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-16 animate-pulse">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+          <div className="lg:col-span-7 aspect-square bg-[#EBE6DC] border border-[#DED8CC]" />
+          <div className="lg:col-span-5 space-y-6">
+            <div className="h-6 bg-[#EBE6DC] w-1/3" />
+            <div className="h-10 bg-[#EBE6DC] w-3/4" />
+            <div className="h-24 bg-[#EBE6DC] w-full" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!collection) {
+    return (
+      <div className="max-w-md mx-auto px-5 py-24 text-center">
+        <h2 className="font-serif text-3xl text-[#1F211D]">Collection Not Found</h2>
+        <p className="text-[#77766C] text-xs sm:text-sm mt-2">
+          This curated collection could not be located.
+        </p>
+        <Link
+          href="/collections"
+          className="mt-6 inline-block px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors"
+        >
+          View Collections
+        </Link>
+      </div>
+    );
+  }
+
+  const pricing = getCollectionPricing(collection);
+
+  // Add the complete collection as a single unified bundle purchase
+  const handlePurchaseCompleteCollection = () => {
+    addItem({
+      productId: `col-${collection.id}`,
+      variantId: `v-${collection.id}`,
+      name: collection.title,
+      sizeName: `Complete Set · ${pricing.frameCount} Frames`,
+      dimensions: `${pricing.frameCount} × A4 (210 × 297 mm)`,
+      price: pricing.basePrice,
+      quantity: setQuantity,
+      imagePath: collection.imagePath,
+      frameTone: collection.id.includes('black') ? 'black' : 'white',
+      selectedMat: 'White Mat Window',
+      isCollection: true,
+      collectionId: collection.id,
+      frameCount: pricing.frameCount,
+      includedProductNames: includedProducts.map((p) => p.name),
+    });
+
+    setIsPurchased(true);
+    setTimeout(() => setIsPurchased(false), 2400);
+  };
+
+  // Add individual design directly from this collection
+  const handleAddIndividualProduct = (prod: Product) => {
+    addItem({
+      productId: prod.id,
+      variantId: prod.availableVariants[0]?.id || `v-${prod.id}`,
+      name: prod.name,
+      sizeName: prod.dimensions,
+      dimensions: prod.dimensions,
+      price: prod.basePrice,
+      quantity: 1,
+      imagePath: prod.imagePath,
+      frameTone: prod.frameTone,
+      selectedMat: 'White Mat Window',
+    });
+
+    setAddedProductId(prod.id);
+    setTimeout(() => setAddedProductId(null), 2000);
+  };
+
+  return (
+    <div className="pb-28">
+      {/* 1. Breadcrumbs */}
+      <section className="pt-6 sm:pt-8 pb-4 border-b border-[#DED8CC]">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+          <nav className="flex items-center gap-2 text-xs font-mono text-[#77766C]" aria-label="Breadcrumb">
+            <Link href="/" className="hover:text-[#1F211D] transition-colors">
+              Home
+            </Link>
+            <span>/</span>
+            <Link href="/collections" className="hover:text-[#1F211D] transition-colors">
+              Collections
+            </Link>
+            <span>/</span>
+            <span className="text-[#1F211D] font-medium truncate">{collection.title}</span>
+          </nav>
+        </div>
+      </section>
+
+      {/* 2. Collection Hero Stage */}
+      <section className="pt-10 sm:pt-14 pb-16">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+            {/* Visual Diptych Gallery View */}
+            <div className="lg:col-span-7 bg-[#EFE9DF] border border-[#DED8CC] p-6 sm:p-10 rounded-[2px] shadow-sm">
+              <CollectionCoverMedia
+                collectionId={collection.id}
+                imagePath={collection.imagePath}
+                title={collection.title}
+                priority={true}
+                className="w-full"
+              />
+
+              {/* Gallery wall metadata strip */}
+              <div className="mt-6 pt-4 border-t border-[#DED8CC] flex flex-wrap items-center justify-between text-xs font-mono text-[#77766C] gap-2">
+                <span>COORDINATED 2-FRAME SET</span>
+                <span>ISO A4 STANDARD · 210 × 297 MM EACH</span>
+              </div>
+            </div>
+
+            {/* Curatorial Story & Purchase Box */}
+            <div className="lg:col-span-5 space-y-6">
+              {/* Category Pill */}
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono tracking-[0.16em] uppercase text-[#1F211D] font-bold bg-[#1F211D]/10 px-2.5 py-0.5 rounded-[1px] border border-[#1F211D]/15">
+                  CURATED COLLECTION
+                </span>
+                <span className="text-[10px] font-mono tracking-[0.12em] uppercase text-[#77766C]">
+                  {pricing.frameCount} COORDINATED FRAMES
+                </span>
+              </div>
+
+              {/* Title & Tagline */}
+              <div>
+                <h1 className="font-serif text-3xl sm:text-5xl font-normal text-[#1F211D] tracking-tight leading-tight">
+                  {collection.title}
+                </h1>
+                <p className="text-xs sm:text-sm font-mono text-[#77766C] mt-1.5 uppercase tracking-wider">
+                  {collection.tagline}
+                </p>
+              </div>
+
+              {/* Curatorial Statement */}
+              <p className="text-xs sm:text-sm text-[#1F211D]/80 leading-relaxed font-normal">
+                {collection.leadStory || collection.description}
+              </p>
+
+              {/* Collection Specifications Highlights */}
+              <div className="border-t border-b border-[#DED8CC] py-4 space-y-2 text-xs">
+                <div className="flex items-start gap-2.5">
+                  <Layers className="w-4 h-4 text-[#F15B3B] shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-medium text-[#1F211D]">Included Pieces: </span>
+                    <span className="text-[#77766C]">
+                      {includedProducts.map((p) => p.name).join(' and ')}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2.5">
+                  <ShieldCheck className="w-4 h-4 text-[#F15B3B] shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-medium text-[#1F211D]">Glazing: </span>
+                    <span className="text-[#77766C]">
+                      Lightweight 2mm shatterproof optical acrylic glazing on both frames
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2.5">
+                  <Ruler className="w-4 h-4 text-[#F15B3B] shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-medium text-[#1F211D]">Hanging Tip: </span>
+                    <span className="text-[#77766C]">
+                      {collection.curatorialNote || 'Hang 50–75mm apart at 145cm eye-level center.'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Complete Collection Purchase Box */}
+              <div className="bg-[#FAF8F5] border border-[#1F211D] p-5 sm:p-6 rounded-[2px] space-y-4">
+                <div className="flex items-baseline justify-between">
+                  <div>
+                    <span className="text-[10px] font-mono tracking-[0.14em] uppercase text-[#77766C] block">
+                      COMPLETE SET OFFERING
+                    </span>
+                    <div className="flex items-baseline gap-2 mt-0.5">
+                      <span className="text-3xl font-serif font-normal text-[#1F211D] tabular-nums">
+                        {formatPrice(pricing.basePrice * setQuantity)}
+                      </span>
+                      <span className="text-xs font-mono text-[#77766C] line-through">
+                        {formatPrice(pricing.frameCount * 499 * setQuantity)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <span className="text-xs font-mono text-[#F15B3B] font-semibold bg-[#F15B3B]/10 px-2.5 py-1 rounded-[1px]">
+                    Save {formatPrice(pricing.savings * setQuantity)}
+                  </span>
+                </div>
+
+                <p className="text-[11px] text-[#77766C] leading-relaxed">
+                  Automatic Sawah bundle rate applied: ৳499 first frame, ৳400 second frame. Includes pre-installed hanging hardware for both frames.
+                </p>
+
+                {/* Quantity Controls and Purchase Button */}
+                <div className="space-y-3 pt-2">
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs font-mono uppercase text-[#77766C]">Set Quantity:</span>
+                    <div className="flex items-center border border-[#DED8CC] bg-white rounded-[1px]">
+                      <button
+                        onClick={() => setSetQuantity((prev) => Math.max(1, prev - 1))}
+                        aria-label="Decrease set quantity"
+                        className="px-2.5 py-1.5 text-[#1F211D] hover:bg-[#FAF8F5] cursor-pointer"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="px-3 text-xs font-mono font-semibold text-[#1F211D] tabular-nums">
+                        {setQuantity}
+                      </span>
+                      <button
+                        onClick={() => setSetQuantity((prev) => prev + 1)}
+                        aria-label="Increase set quantity"
+                        className="px-2.5 py-1.5 text-[#1F211D] hover:bg-[#FAF8F5] cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={handlePurchaseCompleteCollection}
+                    className={`w-full py-4 text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs ${
+                      isPurchased
+                        ? 'bg-emerald-800 text-white'
+                        : 'bg-[#1F211D] text-[#F4F0E8] hover:bg-[#1F211D]/90 active:translate-y-[1px]'
+                    }`}
+                  >
+                    {isPurchased ? (
+                      <>
+                        <Check className="w-4 h-4" />
+                        <span>Complete Collection Added to Bag</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingBag className="w-4 h-4" />
+                        <span>
+                          Purchase Complete Collection · {formatPrice(pricing.basePrice * setQuantity)}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Included Individual Designs Section */}
+      <section className="bg-white border-t border-b border-[#DED8CC] py-16">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4 border-b border-[#DED8CC] pb-6 mb-10">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-1">
+                <span>INDIVIDUAL DESIGNS</span>
+                <span>/</span>
+                <span>EXPLORE OR ORDER SEPARATELY</span>
+              </div>
+              <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#1F211D]">
+                Individual Designs in This Collection
+              </h2>
+            </div>
+            <p className="text-xs text-[#77766C] max-w-md">
+              Every design from this collection is also available individually for ৳499, or pairs with any other frame in our catalogue at the ৳400 bundle rate.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-8 max-w-4xl">
+            {includedProducts.map((product) => {
+              const isAddedThis = addedProductId === product.id;
+
+              return (
+                <div
+                  key={product.id}
+                  className="border border-[#DED8CC] bg-[#FAF8F5] rounded-[2px] p-6 flex flex-col justify-between space-y-6 hover:border-[#1F211D] transition-all"
+                >
+                  <div className="space-y-4">
+                    <Link
+                      href={`/products/${product.slug}`}
+                      className="block aspect-square bg-[#F2EDE4] border border-[#DED8CC] overflow-hidden rounded-[1px] relative cursor-pointer group"
+                    >
+                      <ProductMedia
+                        src={product.imagePath}
+                        alt={product.name}
+                        aspectRatio="1/1"
+                        frameTone={product.frameTone}
+                        dimensions={product.dimensions}
+                        className="transition-transform duration-300 group-hover:scale-102"
+                      />
+                    </Link>
+
+                    <div>
+                      <span className="text-[10px] font-mono tracking-[0.14em] uppercase text-[#77766C] block">
+                        INDIVIDUAL DESIGN · {product.finish === 'black' ? 'MATTE BLACK' : 'STUDIO WHITE'} · {product.orientation.toUpperCase()}
+                      </span>
+                      <h3 className="font-serif text-2xl font-normal text-[#1F211D] mt-1">
+                        <Link
+                          href={`/products/${product.slug}`}
+                          className="hover:text-[#F15B3B] transition-colors"
+                        >
+                          {product.name}
+                        </Link>
+                      </h3>
+                      <p className="text-xs text-[#77766C] mt-1 font-mono">
+                        {product.dimensions} · Shatterproof Acrylic Glazing
+                      </p>
+                    </div>
+
+                    <p className="text-xs text-[#1F211D]/80 leading-relaxed line-clamp-3">
+                      {product.description}
+                    </p>
+                  </div>
+
+                  <div className="pt-4 border-t border-[#DED8CC] space-y-3">
+                    <div className="flex items-baseline justify-between">
+                      <div>
+                        <span className="text-xl font-serif font-normal text-[#1F211D] tabular-nums">
+                          {formatPrice(product.basePrice)}
+                        </span>
+                        <span className="text-[11px] text-[#77766C] font-mono ml-2">
+                          (৳400 in bundles)
+                        </span>
+                      </div>
+                      <Link
+                        href={`/products/${product.slug}`}
+                        className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1 transition-colors"
+                      >
+                        <span>View Details</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+
+                    <button
+                      onClick={() => handleAddIndividualProduct(product)}
+                      className={`w-full py-3 text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                        isAddedThis
+                          ? 'bg-emerald-800 text-white'
+                          : 'bg-[#FAF8F5] border border-[#1F211D] text-[#1F211D] hover:bg-[#1F211D] hover:text-white'
+                      }`}
+                    >
+                      {isAddedThis ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Added to Bag</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShoppingBag className="w-3.5 h-3.5" />
+                          <span>Add Individual Frame · ৳499</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Explore Other Collections Strip */}
+      {otherCollections.length > 0 && (
+        <section className="pt-16 max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+          <div className="border-b border-[#DED8CC] pb-4 mb-8 flex items-baseline justify-between">
+            <div>
+              <span className="text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] block">
+                EXPLORE FURTHER
+              </span>
+              <h2 className="font-serif text-3xl font-normal text-[#1F211D]">
+                Other Curated Collections
+              </h2>
+            </div>
+            <Link
+              href="/collections"
+              className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1"
+            >
+              <span>View All Collections</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            {otherCollections.slice(0, 3).map((col) => {
+              const pricing = getCollectionPricing(col);
+              return (
+                <Link
+                  key={col.id}
+                  href={`/collections/${col.slug}`}
+                  className="group block border border-[#DED8CC] bg-[#FAF8F5] p-5 rounded-[2px] hover:border-[#1F211D] transition-all"
+                >
+                  <div className="aspect-[4/3] bg-[#EFE9DF] border border-[#DED8CC] overflow-hidden rounded-[1px] mb-4">
+                    <CollectionCoverMedia
+                      collectionId={col.id}
+                      imagePath={col.imagePath}
+                      title={col.title}
+                      className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
+                    />
+                  </div>
+                  <span className="text-[10px] font-mono tracking-wider uppercase text-[#77766C] block">
+                    {pricing.frameCount} FRAMES · SET
+                  </span>
+                  <h3 className="font-serif text-xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors mt-0.5">
+                    {col.title}
+                  </h3>
+                  <p className="text-xs font-mono text-[#1F211D] font-semibold mt-2">
+                    {formatPrice(pricing.basePrice)}
+                    <span className="text-[10px] text-[#F15B3B] ml-2">
+                      Save {formatPrice(pricing.savings)}
+                    </span>
+                  </p>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+};

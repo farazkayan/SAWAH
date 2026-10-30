@@ -1,0 +1,474 @@
+import React, { useState } from 'react';
+import { useCart } from '../context/CartContext';
+import { useRouter, Link } from '../context/RouterContext';
+import {
+  formatPrice,
+  calculateDeliveryFee,
+  validateBangladeshiPhone,
+  itemsQualifyForFreeDelivery,
+} from '../utils/pricing';
+import { CityZone, DeliverySpeed } from '../types';
+import { submitOrder } from '../services/order-service';
+import { ProductMedia } from '../components/ui/ProductMedia';
+import { ArrowLeft, AlertCircle } from 'lucide-react';
+
+export const CheckoutPage: React.FC = () => {
+  const { items, subtotal, pricing, totalFrames, clearCart } = useCart();
+  const { navigate } = useRouter();
+
+  const [fullName, setFullName] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [addressLine, setAddressLine] = useState('');
+  const [cityZone, setCityZone] = useState<CityZone>('dhaka');
+  const [postalCode, setPostalCode] = useState('');
+  const [specialNotes, setSpecialNotes] = useState('');
+  const [deliverySpeed, setDeliverySpeed] = useState<DeliverySpeed>('standard');
+  const [paymentMethod, setPaymentMethod] = useState<'cash_on_delivery' | 'bank_transfer'>(
+    'cash_on_delivery'
+  );
+
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  if (items.length === 0) {
+    return (
+      <div className="max-w-md mx-auto px-5 py-24 text-center">
+        <h2 className="font-serif text-3xl font-normal text-[#1F211D]">Your bag is empty</h2>
+        <p className="text-xs text-[#77766C] mt-2">
+          Select a frame before proceeding to checkout.
+        </p>
+        <Link
+          href="/shop"
+          className="mt-6 inline-block px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors"
+        >
+          Browse Frames
+        </Link>
+      </div>
+    );
+  }
+
+  const deliveryFee = calculateDeliveryFee(subtotal, cityZone, deliverySpeed);
+  const finalTotal = subtotal + deliveryFee;
+  const qualifiesForFreeDhaka = itemsQualifyForFreeDelivery(subtotal);
+
+  const handlePhoneBlur = () => {
+    if (!phoneNumber) return;
+    const check = validateBangladeshiPhone(phoneNumber);
+    if (!check.valid) {
+      setPhoneError(check.error || 'Invalid phone number');
+    } else {
+      setPhoneError(null);
+      setPhoneNumber(check.normalized);
+    }
+  };
+
+  const handleSubmitOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+
+    if (!fullName.trim()) {
+      setFormError('Please enter recipient full name.');
+      return;
+    }
+
+    const phoneCheck = validateBangladeshiPhone(phoneNumber);
+    if (!phoneCheck.valid) {
+      setPhoneError(phoneCheck.error || 'Please enter a valid Bangladeshi mobile number.');
+      setFormError('Please provide a valid contact number.');
+      return;
+    }
+
+    if (!addressLine.trim()) {
+      setFormError('Please enter delivery street address.');
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      const response = await submitOrder({
+        items,
+        subtotal,
+        savings: pricing.savings,
+        deliveryFee,
+        total: finalTotal,
+        shippingAddress: {
+          fullName: fullName.trim(),
+          phoneNumber: phoneCheck.normalized,
+          addressLine: addressLine.trim(),
+          cityZone,
+          postalCode: postalCode.trim() || undefined,
+          specialNotes: specialNotes.trim() || undefined,
+        },
+        deliverySpeed,
+        paymentMethod,
+      });
+
+      if (response.success) {
+        clearCart();
+        navigate(`/order-confirmation/${response.order.orderId}`);
+      }
+    } catch {
+      setFormError('A temporary issue occurred. Please retry.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="pb-28 pt-8 max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+      {/* Back link */}
+      <div className="mb-6">
+        <Link
+          href="/shop"
+          className="inline-flex items-center gap-1.5 text-xs text-[#77766C] hover:text-[#1F211D] transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Return to shop</span>
+        </Link>
+      </div>
+
+      <div className="border-b border-[#DED8CC] pb-6 mb-10">
+        <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-1">
+          <span>SAWAH</span>
+          <span>/</span>
+          <span>CHECKOUT</span>
+        </div>
+        <h1 className="font-serif text-4xl sm:text-5xl font-normal text-[#1F211D] tracking-tight">
+          Complete Your Order
+        </h1>
+        <p className="text-xs text-[#77766C] mt-1.5">
+          Handcrafted in Dhaka. Cash on Delivery or Direct Transfer available.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
+        {/* Left: Form */}
+        <div className="lg:col-span-7">
+          <form onSubmit={handleSubmitOrder} className="space-y-8">
+            {formError && (
+              <div className="p-3.5 bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2 rounded-[2px]">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                <span>{formError}</span>
+              </div>
+            )}
+
+            {/* Recipient */}
+            <div className="space-y-4">
+              <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC]">
+                1. CONTACT INFORMATION
+              </h2>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div>
+                  <label htmlFor="fullName" className="block text-[#1F211D] font-medium mb-1.5">
+                    Full Name *
+                  </label>
+                  <input
+                    id="fullName"
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="e.g. Faraz Rahman"
+                    className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="phoneNumber" className="block text-[#1F211D] font-medium mb-1.5">
+                    Mobile Number (Bangladesh) *
+                  </label>
+                  <input
+                    id="phoneNumber"
+                    type="tel"
+                    required
+                    value={phoneNumber}
+                    onChange={(e) => {
+                      setPhoneNumber(e.target.value);
+                      if (phoneError) setPhoneError(null);
+                    }}
+                    onBlur={handlePhoneBlur}
+                    placeholder="01712-345678"
+                    className={`w-full bg-white border px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden ${
+                      phoneError ? 'border-red-500' : 'border-[#DED8CC] focus:border-[#1F211D]'
+                    }`}
+                  />
+                  {phoneError && <p className="text-[11px] text-red-600 mt-1">{phoneError}</p>}
+                </div>
+              </div>
+            </div>
+
+            {/* Delivery Destination */}
+            <div className="space-y-4">
+              <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC]">
+                2. DELIVERY DESTINATION
+              </h2>
+
+              <div className="space-y-4 text-xs">
+                <div>
+                  <label htmlFor="addressLine" className="block text-[#1F211D] font-medium mb-1.5">
+                    Street Address &amp; House / Apartment *
+                  </label>
+                  <input
+                    id="addressLine"
+                    type="text"
+                    required
+                    value={addressLine}
+                    onChange={(e) => setAddressLine(e.target.value)}
+                    placeholder="House 14, Road 7, Banani"
+                    className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[#1F211D] font-medium mb-1.5">
+                      City Zone
+                    </label>
+                    <select
+                      value={cityZone}
+                      onChange={(e) => setCityZone(e.target.value as CityZone)}
+                      className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D] cursor-pointer"
+                    >
+                      <option value="dhaka">Dhaka Metropolitan Area</option>
+                      <option value="outside">Outside Dhaka (Nationwide)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="postalCode" className="block text-[#1F211D] font-medium mb-1.5">
+                      Postal Code (Optional)
+                    </label>
+                    <input
+                      id="postalCode"
+                      type="text"
+                      value={postalCode}
+                      onChange={(e) => setPostalCode(e.target.value)}
+                      placeholder="e.g. 1213"
+                      className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="specialNotes" className="block text-[#1F211D] font-medium mb-1.5">
+                    Delivery Instructions (Optional)
+                  </label>
+                  <input
+                    id="specialNotes"
+                    type="text"
+                    value={specialNotes}
+                    onChange={(e) => setSpecialNotes(e.target.value)}
+                    placeholder="e.g. Call upon arrival; leave with concierge"
+                    className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Delivery Speed */}
+            <div className="space-y-4">
+              <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC]">
+                3. DELIVERY METHOD
+              </h2>
+
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setDeliverySpeed('standard')}
+                  className={`p-3.5 border text-left transition-colors cursor-pointer rounded-[2px] ${
+                    deliverySpeed === 'standard'
+                      ? 'border-[#1F211D] bg-[#1F211D] text-white font-medium'
+                      : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
+                  }`}
+                >
+                  <div className="flex justify-between items-baseline">
+                    <span className="font-semibold">Standard</span>
+                    <span className="font-mono text-[11px]">
+                      {cityZone === 'dhaka' && qualifiesForFreeDhaka
+                        ? 'FREE'
+                        : formatPrice(calculateDeliveryFee(subtotal, cityZone, 'standard'))}
+                    </span>
+                  </div>
+                  <p className={`text-[11px] mt-1 ${deliverySpeed === 'standard' ? 'text-[#DED8CC]' : 'text-[#77766C]'}`}>
+                    3–5 working days
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setDeliverySpeed('express')}
+                  className={`p-3.5 border text-left transition-colors cursor-pointer rounded-[2px] ${
+                    deliverySpeed === 'express'
+                      ? 'border-[#1F211D] bg-[#1F211D] text-white font-medium'
+                      : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
+                  }`}
+                >
+                  <div className="flex justify-between items-baseline">
+                    <span className="font-semibold">Express</span>
+                    <span className="font-mono text-[11px]">
+                      {formatPrice(calculateDeliveryFee(subtotal, cityZone, 'express'))}
+                    </span>
+                  </div>
+                  <p className={`text-[11px] mt-1 ${deliverySpeed === 'express' ? 'text-[#DED8CC]' : 'text-[#77766C]'}`}>
+                    Priority dispatch
+                  </p>
+                </button>
+              </div>
+            </div>
+
+            {/* Payment Method */}
+            <div className="space-y-3">
+              <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC]">
+                4. PAYMENT METHOD
+              </h2>
+
+              <div className="space-y-2.5 text-xs">
+                <label className="flex items-center gap-3 p-3.5 border border-[#DED8CC] bg-white rounded-[2px] cursor-pointer hover:border-[#1F211D]">
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="cash_on_delivery"
+                    checked={paymentMethod === 'cash_on_delivery'}
+                    onChange={() => setPaymentMethod('cash_on_delivery')}
+                    className="text-[#1F211D] focus:ring-[#1F211D]"
+                  />
+                  <div>
+                    <span className="font-semibold text-[#1F211D]">Cash on Delivery (COD)</span>
+                    <span className="text-[#77766C] ml-2">Pay upon receiving and inspecting the package</span>
+                  </div>
+                </label>
+
+                <label className="flex items-center gap-3 p-3.5 border border-[#DED8CC] bg-white rounded-[2px] cursor-pointer hover:border-[#1F211D]">
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="bank_transfer"
+                    checked={paymentMethod === 'bank_transfer'}
+                    onChange={() => setPaymentMethod('bank_transfer')}
+                    className="text-[#1F211D] focus:ring-[#1F211D]"
+                  />
+                  <div>
+                    <span className="font-semibold text-[#1F211D]">Direct Transfer / bKash</span>
+                    <span className="text-[#77766C] ml-2">Instructions provided upon order confirmation</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all disabled:opacity-50 cursor-pointer shadow-xs"
+            >
+              {submitting ? 'Placing Order...' : `Place Order · ${formatPrice(finalTotal)}`}
+            </button>
+          </form>
+        </div>
+
+        {/* Right: Order Summary */}
+        <div className="lg:col-span-5">
+          <div className="border border-[#DED8CC] bg-[#FAF8F5] p-6 sm:p-7 sticky top-24 space-y-5 rounded-[2px]">
+            <h2 className="font-serif text-2xl font-normal text-[#1F211D] pb-2 border-b border-[#DED8CC]">
+              Order Summary
+            </h2>
+
+            {/* Line items */}
+            <div className="divide-y divide-[#DED8CC] max-h-72 overflow-y-auto pr-1">
+              {items.map((item) => (
+                <div key={item.id} className="py-3 flex gap-3 text-xs">
+                  <div className="w-12 h-14 shrink-0 bg-[#EBE6DC] overflow-hidden border border-[#DED8CC] rounded-[1px] relative">
+                    {item.isCustomFrame && item.customThumbnailUrl ? (
+                      <img
+                        src={item.customThumbnailUrl}
+                        alt={item.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <ProductMedia
+                        src={item.imagePath}
+                        alt={item.name}
+                        aspectRatio="4/5"
+                        frameTone={item.frameTone}
+                        dimensions={item.dimensions}
+                        showMatting={false}
+                      />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex justify-between items-start">
+                      <h3 className="font-medium text-[#1F211D] truncate">{item.name}</h3>
+                      <span className="tabular-nums font-mono text-[#1F211D] ml-2 font-semibold">
+                        × {item.quantity}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#77766C] mt-0.5 font-mono">
+                      {item.isCustomFrame
+                        ? `${item.frameFinish === 'black' ? 'Matte Black' : 'Studio White'} · ${item.orientation === 'portrait' ? 'Portrait' : 'Landscape'}`
+                        : item.isCollection
+                        ? `Curated Collection · Set of ${item.frameCount || 2} Frames`
+                        : `${item.sizeName.split('·')[0].trim()} · ${item.selectedMat.replace('Archival ', '').replace('Gallery ', '')}`}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Authoritative Calculations */}
+            <div className="border-t border-[#DED8CC] pt-3 space-y-2 text-xs text-[#77766C]">
+              <div className="flex justify-between">
+                <span>Total Physical Frames</span>
+                <span className="font-mono text-[#1F211D] font-semibold">
+                  {totalFrames} {totalFrames === 1 ? 'piece' : 'pieces'}
+                </span>
+              </div>
+
+              {pricing.savings > 0 && (
+                <div className="flex justify-between text-[#77766C] text-[11px]">
+                  <span>Single-frame reference ({totalFrames} × {formatPrice(499)})</span>
+                  <span className="font-mono tabular-nums">{formatPrice(pricing.referencePrice)}</span>
+                </div>
+              )}
+
+              <div className="flex justify-between text-[#1F211D] pt-1 border-t border-[#DED8CC]">
+                <span className="font-medium">Frame Bundle Total</span>
+                <span className="font-semibold tabular-nums font-mono">
+                  {formatPrice(subtotal)}
+                </span>
+              </div>
+
+              {pricing.savings > 0 && (
+                <div className="flex items-center justify-between text-[11px] bg-[#F15B3B]/10 text-[#F15B3B] px-3 py-1.5 border border-[#F15B3B]/20 rounded-[1px]">
+                  <span className="font-semibold">Bundle Savings (৳99/extra frame)</span>
+                  <span className="font-mono font-bold tabular-nums">
+                    −{formatPrice(pricing.savings)}
+                  </span>
+                </div>
+              )}
+
+              <div className="flex justify-between">
+                <span>Delivery ({cityZone === 'dhaka' ? 'Dhaka' : 'Nationwide'})</span>
+                <span className="font-semibold text-[#1F211D] tabular-nums font-mono">
+                  {deliveryFee === 0 ? 'Complimentary' : formatPrice(deliveryFee)}
+                </span>
+              </div>
+
+              <div className="border-t border-[#DED8CC] pt-3 flex justify-between items-baseline text-base font-semibold text-[#1F211D]">
+                <span>Total Due</span>
+                <span className="font-serif text-2xl tabular-nums">
+                  {formatPrice(finalTotal)}
+                </span>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-[#77766C] pt-1 leading-relaxed">
+              All frames handcrafted with shatterproof optical acrylic and packed in shock-absorbing protective foam.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,73 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@400;500;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", serif;
+  
+  --color-sawah-bg: #2E3328;
+  --color-sawah-card: #3A4034;
+  --color-sawah-sidebar: #252B22;
+  --color-sawah-cream: #F5F0DC;
+  --color-sawah-cream-hover: #E8E0C8;
+  --color-sawah-border: #4A5240;
+  --color-sawah-muted: #A8A89A;
+  
+  --color-sawah-success: #7DAF6E;
+  --color-sawah-warning: #D4AC4E;
+  --color-sawah-danger: #C0604A;
+}
+
+.light {
+  --color-sawah-bg: #F0EDD8;
+  --color-sawah-card: #FAF7EC;
+  --color-sawah-sidebar: #E2DCC8;
+  --color-sawah-cream: #2E3328;
+  --color-sawah-cream-hover: #3A4034;
+  --color-sawah-border: #C8C4AE;
+  --color-sawah-muted: #6B6B5A;
+}
+
+@layer base {
+  body {
+    @apply bg-sawah-bg text-sawah-cream font-sans antialiased;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-serif;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-sawah-cream text-sawah-bg px-4 py-2 rounded-md font-medium transition-colors hover:bg-sawah-cream-hover disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  
+  .btn-secondary {
+    @apply bg-sawah-card border border-sawah-border text-sawah-cream px-4 py-2 rounded-md font-medium transition-colors hover:bg-sawah-bg disabled:opacity-50;
+  }
+  
+  .input-field {
+    @apply bg-sawah-sidebar border border-sawah-border text-sawah-cream px-3 py-2 rounded-md focus:outline-none focus:ring-1 focus:ring-sawah-cream w-full placeholder:text-sawah-muted text-sm;
+  }
+  
+  .card {
+    @apply bg-sawah-card border border-sawah-border rounded-lg p-5 shadow-lg;
+  }
+  
+  .label {
+    @apply block text-xs font-medium text-sawah-muted uppercase tracking-wider mb-1;
+  }
+}
+
+/* Print Styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  
+  body {
+    background-color: white !important;
+    color: black !important;
+  }
+}

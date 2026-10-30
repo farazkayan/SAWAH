@@ -1,0 +1,131 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React from 'react';
+import { RouterProvider, useRouter } from './context/RouterContext';
+import { CartProvider } from './context/CartContext';
+import { AnnouncementBar } from './components/layout/AnnouncementBar';
+import { Header } from './components/layout/Header';
+import { Footer } from './components/layout/Footer';
+import { CartDrawer } from './components/cart/CartDrawer';
+
+import { HomePage } from './pages/HomePage';
+import { ShopPage } from './pages/ShopPage';
+import { ProductDetailPage } from './pages/ProductDetailPage';
+import { CheckoutPage } from './pages/CheckoutPage';
+import { OrderConfirmationPage } from './pages/OrderConfirmationPage';
+import { AboutPage } from './pages/AboutPage';
+import { DeliveryPage } from './pages/DeliveryPage';
+import { FaqPage } from './pages/FaqPage';
+import { ContactPage } from './pages/ContactPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { CustomFramePage } from './pages/CustomFramePage';
+import { CollectionsPage } from './pages/CollectionsPage';
+import { CollectionDetailPage } from './pages/CollectionDetailPage';
+
+function RouteSwitch() {
+  const { path } = useRouter();
+  // Strip trailing slashes, defaulting empty string to root
+  const clean = path.replace(/\/+$/, '') || '/';
+
+  // 1. Home
+  if (clean === '/' || clean === '') {
+    return <HomePage />;
+  }
+
+  // 2. Custom Frame Studio
+  if (clean === '/custom-frame') {
+    return <CustomFramePage />;
+  }
+
+  // 3. Collections Landing Page (Curated Experiences)
+  if (clean === '/collections' || clean === '/collection') {
+    return <CollectionsPage />;
+  }
+
+  // 4. Collection Detail Page: /collections/:slug (or /collection/:slug)
+  if (clean.startsWith('/collections/') || clean.startsWith('/collection/')) {
+    const slug = clean.replace(/^\/collections?\//, '').split('/')[0];
+    if (!slug) {
+      return <CollectionsPage />;
+    }
+    return <CollectionDetailPage slug={slug} />;
+  }
+
+  // 5. All Products Catalogue (Everything We Sell)
+  if (clean === '/shop' || clean === '/all-products' || clean === '/products') {
+    return <ShopPage />;
+  }
+
+  // 6. Product Detail Page: /products/:slug (or /product/:slug)
+  if (clean.startsWith('/products/') || clean.startsWith('/product/')) {
+    const slug = clean.replace(/^\/products?\//, '').split('/')[0];
+    if (!slug) {
+      return <ShopPage />;
+    }
+    return <ProductDetailPage slug={slug} />;
+  }
+
+  // 7. Checkout Page
+  if (clean === '/checkout') {
+    return <CheckoutPage />;
+  }
+
+  // 8. Order Confirmation Page: /order-confirmation/:orderId
+  if (clean.startsWith('/order-confirmation/')) {
+    const orderId = clean.replace(/^\/order-confirmation\//, '').split('/')[0];
+    return <OrderConfirmationPage orderId={orderId} />;
+  }
+
+  // 9. About Page
+  if (clean === '/about') {
+    return <AboutPage />;
+  }
+
+  // 10. Delivery & Care Page
+  if (clean === '/delivery') {
+    return <DeliveryPage />;
+  }
+
+  // 11. FAQ Page
+  if (clean === '/faq') {
+    return <FaqPage />;
+  }
+
+  // 12. Contact Page
+  if (clean === '/contact') {
+    return <ContactPage />;
+  }
+
+  // 13. Fallback 404
+  return <NotFoundPage />;
+}
+
+export default function App() {
+  return (
+    <RouterProvider>
+      <CartProvider>
+        <div className="min-h-screen flex flex-col bg-[#F4F0E8] text-[#1F211D] selection:bg-[#F15B3B]/15 selection:text-[#1F211D]">
+          {/* Top Announcement Bar */}
+          <AnnouncementBar />
+
+          {/* Sticky Navigation Header with Shop Mega-Menu */}
+          <Header />
+
+          {/* Main Route Content */}
+          <main className="flex-1">
+            <RouteSwitch />
+          </main>
+
+          {/* Shared Cart Drawer Modal */}
+          <CartDrawer />
+
+          {/* Editorial Footer */}
+          <Footer />
+        </div>
+      </CartProvider>
+    </RouterProvider>
+  );
+}

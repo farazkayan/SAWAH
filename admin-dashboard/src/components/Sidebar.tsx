@@ -1,0 +1,149 @@
+import { 
+  LayoutDashboard, 
+  PlusCircle, 
+  ListOrdered, 
+  Clock, 
+  CheckCircle2, 
+  XCircle, 
+  Settings, 
+  LogOut,
+  Leaf,
+  Menu,
+  X,
+  Sun,
+  Moon,
+  TrendingUp
+} from 'lucide-react';
+import { useAuth } from '../lib/AuthContext';
+import { useTheme } from '../contexts/ThemeContext';
+import { useState } from 'react';
+
+interface SidebarProps {
+  currentPage: string;
+  onPageChange: (page: any) => void;
+}
+
+export function Sidebar({ currentPage, onPageChange }: SidebarProps) {
+  const { logout, user } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const [isOpen, setIsOpen] = useState(false);
+
+  const menuItems = [
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'new-order', label: 'New Order', icon: PlusCircle },
+    { id: 'all-orders', label: 'All Orders', icon: ListOrdered },
+    { id: 'finance', label: 'Finance', icon: TrendingUp },
+    { id: 'pending', label: 'Pending', icon: Clock },
+    { id: 'completed', label: 'Completed', icon: CheckCircle2 },
+    { id: 'cancelled', label: 'Cancelled', icon: XCircle },
+  ];
+
+  const handleNav = (id: string) => {
+    onPageChange(id);
+    setIsOpen(false);
+  };
+
+  return (
+    <>
+      {/* Mobile Toggle */}
+      <button 
+        className="md:hidden fixed top-4 right-4 z-50 p-2 bg-sawah-card border border-sawah-border rounded-md text-sawah-cream"
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        {isOpen ? <X size={20} /> : <Menu size={20} />}
+      </button>
+
+      {/* Sidebar Overlay */}
+      {isOpen && (
+        <div 
+          className="md:hidden fixed inset-0 bg-black/50 z-40"
+          onClick={() => setIsOpen(false)}
+        />
+      )}
+
+      <aside className={`
+        fixed md:relative inset-y-0 left-0 z-40 w-64 bg-sawah-sidebar border-r border-sawah-border flex flex-col transition-transform duration-300 transform
+        ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
+      `}>
+        <div className="p-8 border-b border-sawah-border">
+          <div className="flex items-center gap-3 mb-2">
+            <Leaf className="w-6 h-6 text-sawah-cream" />
+            <h2 className="text-2xl font-serif tracking-widest uppercase">Sawah</h2>
+          </div>
+          <p className="text-[10px] text-sawah-muted tracking-widest uppercase italic">Order Management</p>
+        </div>
+
+        <nav className="flex-1 py-6 overflow-y-auto no-scrollbar">
+          <ul className="space-y-1 px-4">
+            {menuItems.map((item) => (
+              <li key={item.id}>
+                <button
+                  onClick={() => handleNav(item.id)}
+                  className={`
+                    w-full flex items-center gap-3 px-4 py-3 rounded-md transition-all text-sm font-medium
+                    ${currentPage === item.id 
+                      ? 'bg-sawah-cream text-sawah-bg shadow-lg' 
+                      : 'text-sawah-muted hover:text-sawah-cream hover:bg-sawah-card'}
+                  `}
+                >
+                  <item.icon size={18} />
+                  {item.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-8 px-4">
+            <div className="h-px bg-sawah-border mb-6 mx-4" />
+            <ul className="space-y-1">
+              <li>
+                <button
+                  onClick={() => handleNav('settings')}
+                  className={`
+                    w-full flex items-center gap-3 px-4 py-3 rounded-md transition-all text-sm font-medium
+                    ${currentPage === 'settings' 
+                      ? 'bg-sawah-cream text-sawah-bg' 
+                      : 'text-sawah-muted hover:text-sawah-cream hover:bg-sawah-card'}
+                  `}
+                >
+                  <Settings size={18} />
+                  Settings
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={toggleTheme}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-md text-sawah-muted hover:text-sawah-cream hover:bg-sawah-card transition-all text-sm font-medium"
+                >
+                  {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+                  {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={logout}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-md text-sawah-muted hover:text-sawah-danger hover:bg-sawah-danger/10 transition-all text-sm font-medium"
+                >
+                  <LogOut size={18} />
+                  Logout
+                </button>
+              </li>
+            </ul>
+          </div>
+        </nav>
+
+        <div className="p-6 bg-sawah-card/30 border-t border-sawah-border">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-sawah-cream flex items-center justify-center text-sawah-bg font-bold text-xs uppercase">
+              {user?.email?.charAt(0)}
+            </div>
+            <div className="overflow-hidden">
+              <p className="text-xs font-semibold truncate text-sawah-cream">{user?.email}</p>
+              <p className="text-[10px] text-sawah-muted uppercase tracking-tighter">Admin Account</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+}

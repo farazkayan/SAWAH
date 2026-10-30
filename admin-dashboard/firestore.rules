@@ -1,0 +1,119 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // --- Emergency Admin Access ---
+    match /{document=**} {
+      allow read, write: if request.auth != null && (
+        request.auth.uid == 'c5f8CvH5irXPzuIxTcHF9IPR1qG2' ||
+        request.auth.token.get('email', '').toLower() == 'farazkayanhaque.official@gmail.com' ||
+        request.auth.token.get('email', '').toLower() == 'sawah.life@gmail.com' ||
+        request.auth.token.get('email', '').toLower() == 'arifeenmahin2008@gmail.com'
+      );
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isAdmin() { 
+      return isSignedIn() && (
+        request.auth.uid == 'c5f8CvH5irXPzuIxTcHF9IPR1qG2' ||
+        request.auth.token.get('email', '').toLower() == 'farazkayanhaque.official@gmail.com' ||
+        request.auth.token.get('email', '').toLower() == 'sawah.life@gmail.com' ||
+        request.auth.token.get('email', '').toLower() == 'arifeenmahin2008@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+
+    // --- Validation Helpers ---
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['customerName', 'phone', 'address', 'productType', 'status', 'createdAt']) &&
+        data.customerName is string && data.customerName.size() <= 200 &&
+        data.phone is string && data.phone.size() <= 20 &&
+        data.address is string && data.address.size() <= 1000 &&
+        data.productType is string &&
+        data.status in ['Pending', 'Processing', 'Shipped', 'Completed', 'Cancelled'] &&
+        data.createdAt is number &&
+        (!('quantity' in data) || (data.quantity is number && data.quantity > 0)) &&
+        (!('unitPrice' in data) || (data.unitPrice is number && data.unitPrice >= 0)) &&
+        (!('amountReceived' in data) || (data.amountReceived is number && data.amountReceived >= 0)) &&
+        (!('updatedAt' in data) || data.updatedAt is number) &&
+        (!('grandTotal' in data) || data.grandTotal is number) &&
+        (!('balanceDue' in data) || data.balanceDue is number);
+    }
+
+    function isValidSetting(data) {
+       return data.keys().hasAll(['businessName']) &&
+         data.businessName is string && data.businessName.size() <= 100 &&
+         (!('instagramHandle' in data) || (data.instagramHandle is string && data.instagramHandle.size() <= 50)) &&
+         (!('productTypes' in data) || data.productTypes is list) &&
+         (!('frameColors' in data) || data.frameColors is list) &&
+         (!('defaultUnitPrice' in data) || data.defaultUnitPrice is number) &&
+         (!('defaultDeliveryCharge' in data) || data.defaultDeliveryCharge is number) &&
+         (!('monthlyCosts' in data) || data.monthlyCosts is map) &&
+         (!('ownerPercentages' in data) || data.ownerPercentages is map);
+    }
+
+    function isValidFinanceEntry(data) {
+      return data.keys().hasAll(['amount', 'description', 'date', 'createdBy']) &&
+        data.amount is number && data.description is string &&
+        data.date is number && data.createdBy is string &&
+        (!('investor' in data) || data.investor is string);
+    }
+
+    function isValidDistribution(data) {
+      return data.keys().hasAll(['farazAmount', 'arifeenAmount', 'netProfit', 'period', 'date', 'createdBy']) &&
+        data.farazAmount is number && data.arifeenAmount is number &&
+        data.netProfit is number && data.period is string &&
+        data.date is number && data.createdBy is string;
+    }
+
+    function isValidCounter(data) {
+      return data.keys().hasAll(['count']) && data.count is number;
+    }
+
+    // --- Collection Matches ---
+
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /settings/{settingId} {
+      allow read: if true; // Temporarily allow read for everyone to ensure settings load
+      allow write: if isAdmin() && isValidSetting(incoming());
+    }
+
+    match /orders/{orderId} {
+      allow read, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(orderId) && isValidOrder(incoming());
+      allow update: if isAdmin() && isValidOrder(incoming()) && (incoming().createdAt == existing().createdAt);
+      allow delete: if isAdmin();
+    }
+
+    match /counters/{counterId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin() && isValidCounter(incoming());
+    }
+
+    match /finance/{category}/entries/{entryId} {
+      allow read, list: if isAdmin();
+      allow write: if isAdmin() && isValidFinanceEntry(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /finance/distributions/records/{recordId} {
+      allow read, list: if isAdmin();
+      allow write: if isAdmin() && isValidDistribution(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,337 @@
+import { useState, useEffect, FormEvent, ChangeEvent } from 'react';
+import { Order, PaymentStatus } from '../types';
+import { updateOrder } from '../lib/orders';
+import { getAdminSettings } from '../lib/settings';
+import { formatDate } from '../lib/utils';
+import { 
+  PRODUCT_TYPES as STATIC_PRODUCT_TYPES, 
+  FRAME_COLORS as STATIC_FRAME_COLORS, 
+  DELIVERY_METHODS, 
+  PAYMENT_STATUSES 
+} from '../constants';
+import { Package, User, MapPin, Truck, DollarSign, Save, X } from 'lucide-react';
+import { toast } from '../lib/toast';
+import { motion } from 'motion/react';
+
+interface EditOrderProps {
+  order: Order;
+  onClose: () => void;
+  onSuccess: () => void;
+}
+
+export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
+  const [loading, setLoading] = useState(false);
+  const [productTypes, setProductTypes] = useState<string[]>(STATIC_PRODUCT_TYPES);
+  const [frameColors, setFrameColors] = useState<string[]>(STATIC_FRAME_COLORS);
+
+  const [formData, setFormData] = useState({
+    customerName: order.customerName,
+    phone: order.phone,
+    address: order.address,
+    district: order.district,
+    productType: order.productType,
+    frameColor: order.frameColor,
+    designSelected: order.designSelected,
+    quantity: order.quantity,
+    unitPrice: order.unitPrice,
+    deliveryCharge: order.deliveryCharge,
+    deliveryMethod: order.deliveryMethod,
+    estimatedDeliveryDate: order.estimatedDeliveryDate,
+    specialNotes: order.specialNotes || '',
+    paymentStatus: order.paymentStatus,
+    amountReceived: order.amountReceived,
+    status: order.status,
+  });
+
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const settings = await getAdminSettings();
+        if (settings) {
+          setProductTypes(settings.productTypes || STATIC_PRODUCT_TYPES);
+          setFrameColors(settings.frameColors || STATIC_FRAME_COLORS);
+        }
+      } catch (err) {
+        console.error('Settings load failed:', err);
+      }
+    }
+    loadSettings();
+  }, []);
+
+  const totalPrice = formData.quantity * formData.unitPrice;
+  const grandTotal = totalPrice + formData.deliveryCharge;
+  const balanceDue = grandTotal - formData.amountReceived;
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await updateOrder(order.id, {
+        ...formData,
+        totalPrice,
+        grandTotal,
+        balanceDue,
+      });
+      toast.success('Order Updated', `Changes to ${order.id} saved successfully.`);
+      onSuccess();
+    } catch (err: any) {
+      toast.error('Update Failed', err.message || 'Unknown error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: ['quantity', 'unitPrice', 'deliveryCharge', 'amountReceived'].includes(name)
+        ? Number(value) 
+        : value
+    }));
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+      <motion.div 
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="absolute inset-0 bg-black/80 backdrop-blur-md" 
+        onClick={onClose} 
+      />
+      
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 20 }}
+        className="relative w-full max-w-4xl card bg-sawah-bg border-sawah-border shadow-2xl max-h-[90vh] overflow-y-auto no-scrollbar"
+      >
+        <div className="sticky top-0 bg-sawah-bg z-10 border-b border-sawah-border p-6 flex justify-between items-center">
+          <h2 className="text-3xl font-serif">Edit Order {order.id}</h2>
+          <button 
+            onClick={onClose}
+            className="p-2 hover:bg-sawah-card rounded-full text-sawah-muted hover:text-sawah-cream transition-colors"
+          >
+            <X size={24} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+          {/* Customer Information */}
+          <section className="space-y-6">
+            <div className="flex items-center gap-2 text-sawah-cream border-b border-sawah-border pb-2">
+              <User size={18} />
+              <h3 className="text-lg font-serif">Customer Info</h3>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <label className="label">Full Name</label>
+                <input 
+                  name="customerName"
+                  className="input-field" 
+                  required 
+                  value={formData.customerName}
+                  onChange={handleInputChange}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="label">Phone Number</label>
+                  <input 
+                    name="phone"
+                    className="input-field" 
+                    required 
+                    value={formData.phone}
+                    onChange={handleInputChange}
+                  />
+                </div>
+                <div>
+                  <label className="label">District</label>
+                  <input 
+                    name="district"
+                    className="input-field" 
+                    required 
+                    value={formData.district}
+                    onChange={handleInputChange}
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="label">Full Address</label>
+                <textarea 
+                  name="address"
+                  className="input-field h-20 resize-none" 
+                  required 
+                  value={formData.address}
+                  onChange={handleInputChange}
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Product & Order Details */}
+          <section className="space-y-6">
+            <div className="flex items-center gap-2 text-sawah-cream border-b border-sawah-border pb-2">
+              <Package size={18} />
+              <h3 className="text-lg font-serif">Order Details</h3>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="col-span-2">
+                <label className="label">Product Type</label>
+                <select 
+                  name="productType"
+                  className="input-field"
+                  value={formData.productType}
+                  onChange={handleInputChange}
+                >
+                  {productTypes.map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label">Frame Colour</label>
+                <select 
+                  name="frameColor"
+                  className="input-field"
+                  value={formData.frameColor}
+                  onChange={handleInputChange}
+                >
+                  {frameColors.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label">Design Code</label>
+                <input 
+                  name="designSelected"
+                  className="input-field" 
+                  required 
+                  value={formData.designSelected}
+                  onChange={handleInputChange}
+                />
+              </div>
+              <div>
+                <label className="label">Quantity</label>
+                <input 
+                  type="number" 
+                  name="quantity"
+                  min="1"
+                  className="input-field" 
+                  required 
+                  value={formData.quantity}
+                  onChange={handleInputChange}
+                />
+              </div>
+              <div>
+                <label className="label">Unit Price (Tk)</label>
+                <input 
+                  type="number" 
+                  name="unitPrice"
+                  className="input-field" 
+                  required 
+                  value={formData.unitPrice}
+                  onChange={handleInputChange}
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Delivery & Payment */}
+          <section className="space-y-6 bg-sawah-card/30 p-6 rounded-lg border border-sawah-border">
+            <div className="flex items-center gap-2 text-sawah-cream border-b border-sawah-border pb-2">
+              <Truck size={18} />
+              <h3 className="text-lg font-serif">Logistics & Payment</h3>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="label">Delivery Method</label>
+                <select 
+                  name="deliveryMethod"
+                  className="input-field"
+                  value={formData.deliveryMethod}
+                  onChange={handleInputChange}
+                >
+                  {DELIVERY_METHODS.map(m => <option key={m} value={m}>{m}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label">Est. Date</label>
+                <input 
+                  type="date" 
+                  name="estimatedDeliveryDate"
+                  className="input-field" 
+                  required 
+                  value={formData.estimatedDeliveryDate}
+                  onChange={handleInputChange}
+                  pattern="\d{2}/\d{2}/\d{4}"
+                />
+              </div>
+              <div>
+                <label className="label">Payment Status</label>
+                <select 
+                  name="paymentStatus"
+                  className="input-field"
+                  value={formData.paymentStatus}
+                  onChange={handleInputChange}
+                >
+                  {PAYMENT_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label">Amount Received (Tk)</label>
+                <input 
+                  type="number" 
+                  name="amountReceived"
+                  className="input-field" 
+                  value={formData.amountReceived}
+                  onChange={handleInputChange}
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Summary & Actions */}
+          <section className="space-y-6 flex flex-col justify-between">
+            <div className="card bg-sawah-sidebar/50 space-y-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-sawah-muted uppercase text-[10px] tracking-widest">Grand Total</span>
+                <span className="font-bold">৳{grandTotal}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-sawah-muted uppercase text-[10px] tracking-widest">Balance Due</span>
+                <span className={`font-bold ${balanceDue > 0 ? 'text-sawah-warning' : 'text-sawah-success'}`}>৳{balanceDue}</span>
+              </div>
+              <div className="pt-2">
+                <label className="label">System Note</label>
+                <p className="text-[10px] text-sawah-muted leading-relaxed italic">Updating this order will automatically notify any other active co-owners in real-time. Please double check quantities before saving.</p>
+              </div>
+            </div>
+
+            <div className="flex gap-4">
+              <button 
+                type="button"
+                onClick={onClose}
+                className="btn-secondary flex-1 py-4"
+              >
+                Cancel
+              </button>
+              <button 
+                type="submit" 
+                className="btn-primary flex-1 py-4 flex items-center justify-center gap-2"
+                disabled={loading}
+              >
+                {loading ? (
+                  <div className="w-5 h-5 border-2 border-sawah-bg border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <>
+                    <Save size={18} />
+                    Update Order
+                  </>
+                )}
+              </button>
+            </div>
+          </section>
+        </form>
+      </motion.div>
+    </div>
+  );
+}

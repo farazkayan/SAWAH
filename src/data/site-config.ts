@@ -1,0 +1,57 @@
+export const SITE_CONFIG = {
+  brandName: 'SAWAH',
+  subheading: 'Thoughtfully Handcrafted Picture Frames',
+  location: 'Dhaka, Bangladesh',
+  phone: '+880 1711-000000',
+  whatsappUrl: 'https://wa.me/8801711000000',
+  email: 'inquiries@sawahframes.com',
+  announcement: {
+    enabled: true,
+    text: 'Thoughtfully handcrafted picture frames · Complimentary delivery across Dhaka over ৳5,000',
+    linkText: 'Delivery & Care Information',
+    linkHref: '/delivery',
+  },
+  currency: {
+    code: 'BDT',
+    symbol: '৳',
+  },
+  delivery: {
+    freeThreshold: 5000,
+    dhakaMetroStandard: 120,
+    dhakaMetroExpress: 250,
+    nationwideStandard: 220,
+    nationwideExpress: 380,
+    estimatedDaysDhaka: '3–5 working days',
+    estimatedDaysNationwide: '5–7 working days',
+  },
+  navigation: [
+    { label: 'Shop Frames', href: '/shop' },
+    { label: 'Create a Frame', href: '/custom-frame' },
+    { label: 'Our Story', href: '/about' },
+    { label: 'Delivery & Care', href: '/delivery' },
+    { label: 'FAQ', href: '/faq' },
+    { label: 'Contact', href: '/contact' },
+  ],
+  footerLinks: {
+    shop: [
+      { label: 'All Picture Frames', href: '/shop' },
+      { label: 'Create a Frame', href: '/custom-frame' },
+      { label: 'The Black Collection', href: '/shop?collection=black-collection' },
+      { label: 'The White Collection', href: '/shop?collection=white-collection' },
+      { label: 'Portrait Gallery', href: '/shop?collection=portrait-gallery' },
+      { label: 'Landscape Editions', href: '/shop?collection=landscape-editions' },
+    ],
+    company: [
+      { label: 'Our Story', href: '/about' },
+      { label: 'Delivery & Care', href: '/delivery' },
+      { label: 'Frequently Asked Questions', href: '/faq' },
+      { label: 'Contact Us', href: '/contact' },
+    ],
+    support: [
+      { label: 'Safe Packaging & Delivery', href: '/delivery#packaging' },
+      { label: 'Care & Cleaning Guide', href: '/delivery#care' },
+      { label: 'Order Assistance (WhatsApp)', href: 'https://wa.me/8801711000000' },
+      { label: 'Direct Inquiries (Email)', href: 'mailto:inquiries@sawahframes.com' },
+    ],
+  },
+};

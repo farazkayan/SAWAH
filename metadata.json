@@ -1,0 +1,6 @@
+{
+  "name": "Sawah — Premium Contemporary Framing",
+  "description": "Thoughtfully handcrafted picture frames made with care in Dhaka, Bangladesh. A4 frames in matte black and studio white with bundle pricing and free photo customization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
