@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Wrangler local state and build output
+.wrangler/
+dist/
+
+# Secret and local environment files
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+!.dev.vars.example
+
+# Logs
+*.log

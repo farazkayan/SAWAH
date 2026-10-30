@@ -1,0 +1,21 @@
+name = "sawah-media"
+main = "src/index.ts"
+compatibility_date = "2025-02-24"
+workers_dev = true
+
+# Sawah Product Media Delivery Worker
+# Fixed to sawah-product-media bucket (s3.eu-central-003.backblazeb2.com)
+#
+# IMPORTANT CREDENTIAL NOTICE:
+# The secret `B2_APPLICATION_KEY` must NEVER be put in this file or committed to git.
+# It must be provisioned as an encrypted secret via:
+#   npx wrangler secret put B2_APPLICATION_KEY
+#
+# For local testing, put credentials in .dev.vars (which is excluded in .gitignore).
+
+[vars]
+B2_APPLICATION_KEY_ID = "<YOUR_SAWAH_PRODUCT_READ_KEY_ID>"
+B2_ENDPOINT = "s3.eu-central-003.backblazeb2.com"
+BUCKET_NAME = "sawah-product-media"
+ALLOW_LIST_BUCKET = "false"
+RCLONE_DOWNLOAD = "false"

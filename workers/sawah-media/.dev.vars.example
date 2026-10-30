@@ -1,0 +1,14 @@
+# Example environment variables for local testing with `wrangler dev`
+# Copy this file to `.dev.vars` in this directory:
+#   cp .dev.vars.example .dev.vars
+# Fill in your restricted sawah-product-read credentials.
+#
+# CRITICAL: `.dev.vars` contains sensitive secrets and is git-ignored.
+# NEVER commit `.dev.vars` to version control.
+
+B2_APPLICATION_KEY_ID="<your-sawah-product-read-key-id>"
+B2_APPLICATION_KEY="<your-sawah-product-read-application-key>"
+B2_ENDPOINT="s3.eu-central-003.backblazeb2.com"
+BUCKET_NAME="sawah-product-media"
+ALLOW_LIST_BUCKET="false"
+RCLONE_DOWNLOAD="false"
