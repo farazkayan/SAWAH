@@ -3,9 +3,10 @@ import { useRouter, Link } from '../context/RouterContext';
 import { Product } from '../types';
 import { getProductBySlug, getRelatedProducts, getProducts } from '../services/product-service';
 import { useCart } from '../context/CartContext';
-import { ProductMedia } from '../components/ui/ProductMedia';
+import { FramePreview } from '../components/ui/FramePreview';
 import { ProductCard } from '../components/product/ProductCard';
 import { formatPrice, calculateFramePricing } from '../utils/pricing';
+import { getProductMediaUrl } from '../utils/media';
 import { Plus, Minus, Check, ChevronDown, Sparkles } from 'lucide-react';
 
 export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
@@ -16,6 +17,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [related, setRelated] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeImage, setActiveImage] = useState<string>('');
 
   const [quantity, setQuantity] = useState<number>(1);
   const [addedFeedback, setAddedFeedback] = useState(false);
@@ -32,11 +34,13 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
         if (prod) {
           setProduct(prod);
+          setActiveImage(prod.imagePath);
 
           const rel = await getRelatedProducts(prod.id, 3);
           setRelated(rel);
         } else if (prods.length > 0) {
           setProduct(prods[0]);
+          setActiveImage(prods[0].imagePath);
         }
       } finally {
         setLoading(false);
@@ -51,6 +55,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
     const matchingProd = allProducts.find((p) => p.slug === targetSlug);
     if (matchingProd) {
       setProduct(matchingProd);
+      setActiveImage(matchingProd.imagePath);
       navigate(`/products/${targetSlug}`);
     }
   };
@@ -91,6 +96,12 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const pricing = calculateFramePricing(quantity);
   const currentTotal = pricing.subtotal;
   const currentSavings = pricing.savings;
+
+  // Clean customer-facing title
+  const displayTitle =
+    product.finish === 'black' ? 'Black Frame' : product.finish === 'white' ? 'White Frame' : product.name;
+
+  const allGalleryImages = [product.imagePath, ...(product.detailImages || [])].filter(Boolean);
 
   const handleAddToCart = () => {
     addItem({
@@ -140,7 +151,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
             Frames
           </Link>
           <span>/</span>
-          <span className="text-[#1F211D] font-medium">{product.name}</span>
+          <span className="text-[#1F211D] font-medium">{displayTitle}</span>
         </nav>
       </div>
 
@@ -151,25 +162,61 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           {/* ======================================================== */}
           {/* LEFT: Product Presentation Column (7 cols)               */}
           {/* ======================================================== */}
-          <div className="lg:col-span-7">
-            {/* The Framing Stage */}
+          <div className="lg:col-span-7 space-y-4">
+            {/* The Framing Stage: Code-Generated Physical Frame */}
             <div className="border border-[#DED8CC] bg-[#FAF8F5] p-6 sm:p-10 rounded-[2px] flex items-center justify-center">
-              <ProductMedia
-                src={product.imagePath}
+              <FramePreview
+                src={activeImage || product.imagePath}
                 alt={product.name}
-                aspectRatio={isLandscape ? '4/3' : '3/4'}
-                frameTone={product.finish}
+                finish={product.finish}
+                orientation={product.orientation}
                 dimensions={isLandscape ? '297 × 210 mm' : '210 × 297 mm'}
-                showMatting={false}
+                aspectRatio={isLandscape ? 'stage-editorial' : 'stage-editorial'}
                 priority={true}
               />
             </div>
 
+            {/* Gallery Thumbnails (if multiple photos available) */}
+            {allGalleryImages.length > 1 && (
+              <div className="flex items-center gap-2.5 overflow-x-auto pb-1" role="tablist" aria-label="Gallery thumbnails">
+                {allGalleryImages.map((rawUrl, idx) => {
+                  const resolvedUrl = getProductMediaUrl(rawUrl);
+                  const isCurrent = (activeImage || product.imagePath) === rawUrl;
+
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      role="tab"
+                      aria-selected={isCurrent}
+                      onClick={() => setActiveImage(rawUrl)}
+                      aria-label={`View photo ${idx + 1}`}
+                      className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-[2px] border overflow-hidden p-0.5 transition-all cursor-pointer bg-[#F2EDE4] ${
+                        isCurrent
+                          ? 'border-[#1F211D] ring-2 ring-[#1F211D]/30 shadow-xs'
+                          : 'border-[#DED8CC] opacity-60 hover:opacity-100 hover:border-[#1F211D]'
+                      }`}
+                    >
+                      <FramePreview
+                        src={rawUrl}
+                        alt={`Photo view ${idx + 1}`}
+                        finish={product.finish}
+                        orientation={product.orientation}
+                        aspectRatio="stage-square"
+                        showGlassSheen={false}
+                        className="!p-1 !bg-transparent w-full h-full pointer-events-none"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {/* Quiet Craft Bar Under Image */}
-            <div className="mt-3 py-2.5 px-3.5 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#77766C]">
+            <div className="py-2.5 px-3.5 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#77766C]">
               <span>A4 · {isLandscape ? '297 × 210 MM' : '210 × 297 MM'}</span>
               <span>20MM FACE × 24MM DEPTH</span>
-              <span>SHATTERPROOF OPTICAL ACRYLIC</span>
+              <span>OPTICAL ACRYLIC GLAZING</span>
             </div>
           </div>
 
@@ -178,14 +225,18 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           {/* ======================================================== */}
           <div className="lg:col-span-5 space-y-6">
             
-            {/* 1. Title & Pricing */}
+            {/* 1. Title, Orientation & Pricing */}
             <div>
-              <span className="text-[11px] font-mono tracking-[0.14em] uppercase text-[#77766C] block mb-1">
-                HANDMADE IN DHAKA · A4 FRAME
-              </span>
+              <div className="flex items-center gap-2 text-[11px] font-mono tracking-[0.14em] uppercase text-[#77766C] mb-1">
+                <span>A4</span>
+                <span>·</span>
+                <span>{isLandscape ? 'LANDSCAPE' : 'PORTRAIT'}</span>
+                <span>·</span>
+                <span>{product.finish.toUpperCase()}</span>
+              </div>
 
               <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal text-[#1F211D] tracking-tight leading-[1.05]">
-                {product.name}
+                {displayTitle}
               </h1>
 
               <div className="mt-3 flex items-baseline gap-3">
@@ -193,40 +244,21 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   {formatPrice(currentTotal)}
                 </span>
                 <span className="text-xs text-[#77766C] font-mono">
-                  {quantity === 1 ? 'Single frame price' : `Total for ${quantity} frames`}
+                  {quantity === 1 ? 'Single frame' : `Total for ${quantity} frames`}
                 </span>
               </div>
             </div>
 
-            {/* 2. Concise Product Description & Collection Link */}
+            {/* 2. Concise Product Description */}
             <p className="text-xs sm:text-sm text-[#1F211D]/80 leading-relaxed">
-              {product.description}
+              {product.description || 'Handcrafted contemporary A4 picture frame with clear optical acrylic glazing. Arrives ready to hang.'}
             </p>
-
-            {product.collectionId && (
-              <div className="pt-1">
-                <Link
-                  href={`/collections/${product.collectionId}`}
-                  className="inline-flex items-center gap-1.5 text-xs text-[#77766C] hover:text-[#1F211D] transition-colors"
-                >
-                  <span className="font-mono text-[11px] uppercase tracking-wider">Part of curated collection:</span>
-                  <span className="text-[#1F211D] font-medium underline underline-offset-2 hover:text-[#F15B3B]">
-                    {product.finish === 'black' ? 'The Black Collection' : 'The White Collection'} &rarr;
-                  </span>
-                </Link>
-              </div>
-            )}
 
             {/* 3. Finish Selection */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-mono text-[11px] tracking-wider uppercase text-[#1F211D] font-medium">
-                  FRAME FINISH
-                </span>
-                <span className="text-[#77766C] font-mono text-[11px]">
-                  {product.finish === 'black' ? 'Matte Charcoal Black' : 'Studio Satin White'}
-                </span>
-              </div>
+              <span className="font-mono text-[11px] tracking-wider uppercase text-[#1F211D] font-medium block">
+                FINISH
+              </span>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <button
@@ -239,12 +271,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   }`}
                 >
                   <span className="w-3.5 h-3.5 rounded-full bg-[#181615] border border-white/40 shrink-0" />
-                  <div className="min-w-0">
-                    <span className="block font-medium">Matte Black</span>
-                    <span className={`block text-[10px] ${product.finish === 'black' ? 'text-[#DED8CC]' : 'text-[#77766C]'}`}>
-                      Charcoal finish
-                    </span>
-                  </div>
+                  <span className="font-medium">Black</span>
                 </button>
 
                 <button
@@ -257,50 +284,26 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   }`}
                 >
                   <span className="w-3.5 h-3.5 rounded-full bg-white border border-[#DED8CC] shrink-0" />
-                  <div className="min-w-0">
-                    <span className="block font-medium">Studio White</span>
-                    <span className={`block text-[10px] ${product.finish === 'white' ? 'text-[#DED8CC]' : 'text-[#77766C]'}`}>
-                      Satin finish
-                    </span>
-                  </div>
+                  <span className="font-medium">White</span>
                 </button>
               </div>
             </div>
 
-            {/* 4. Fixed Frame Orientation Display (No configuration selector) */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-mono text-[11px] tracking-wider uppercase text-[#1F211D] font-medium">
-                  ORIENTATION
-                </span>
-                <span className="text-[#77766C] font-mono text-[11px]">
-                  Fixed Design Format
-                </span>
+            {/* 4. Orientation & Counterpart Link */}
+            <div className="space-y-1.5">
+              <span className="font-mono text-[11px] tracking-wider uppercase text-[#1F211D] font-medium block">
+                FORMAT
+              </span>
+              <div className="py-2.5 px-3.5 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] flex items-center justify-between text-xs font-mono">
+                <span>{isLandscape ? 'Landscape (Horizontal)' : 'Portrait (Vertical)'}</span>
+                <span className="text-[#77766C]">{product.dimensions}</span>
               </div>
-
-              <div className="py-2.5 px-3.5 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2.5">
-                  <div className={`${isLandscape ? 'w-5 h-3.5' : 'w-3.5 h-5'} border border-[#1F211D] shrink-0`} />
-                  <div>
-                    <span className="block font-medium text-[#1F211D]">
-                      {isLandscape ? 'Landscape (Horizontal)' : 'Portrait (Vertical)'}
-                    </span>
-                    <span className="block text-[10px] text-[#77766C]">
-                      Crafted exclusively in this orientation
-                    </span>
-                  </div>
-                </div>
-                <span className="font-mono text-[11px] text-[#77766C]">
-                  {product.dimensions}
-                </span>
-              </div>
-
-              <div className="pt-0.5">
+              <div className="pt-1">
                 <Link
                   href={`/products/a4-${product.finish}-${isLandscape ? 'portrait' : 'landscape'}`}
-                  className="text-[11px] text-[#77766C] hover:text-[#1F211D] inline-flex items-center gap-1 transition-colors"
+                  className="text-xs text-[#77766C] hover:text-[#1F211D] inline-flex items-center gap-1 transition-colors"
                 >
-                  <span>Looking for the horizontal or vertical counterpart?</span>
+                  <span>Looking for the {isLandscape ? 'vertical' : 'horizontal'} version?</span>
                   <span className="text-[#1F211D] font-medium underline underline-offset-2 hover:text-[#F15B3B]">
                     View A4 {product.finish === 'black' ? 'Black' : 'White'} {isLandscape ? 'Portrait' : 'Landscape'} &rarr;
                   </span>
@@ -308,7 +311,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               </div>
             </div>
 
-            {/* Unified Quantity & Add to Bag CTA */}
+            {/* 5. Quantity Stepper & Add to Bag */}
             <div className="space-y-3 pt-2">
               <div className="flex items-center gap-3">
                 {/* Stepper */}
@@ -363,13 +366,13 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 </button>
               </div>
 
-              {/* Dynamic Pricing Unboxed Line */}
+              {/* Dynamic Pricing Note */}
               <p className="font-mono text-xs text-[#77766C] pt-1">
                 {getDynamicPricingFeedback(quantity, currentTotal, currentSavings)}
               </p>
             </div>
 
-            {/* 7. Custom Frame Studio Prompt */}
+            {/* Custom Photo Mounting Banner Link */}
             <div className="pt-2 border-t border-[#DED8CC]">
               <Link
                 href="/custom-frame"
@@ -380,7 +383,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               </Link>
             </div>
 
-            {/* 8. Progressive Disclosure Accordions */}
+            {/* 6. Clean Specifications Accordion */}
             <div className="border-t border-[#DED8CC] divide-y divide-[#DED8CC] text-xs pt-2">
               <div>
                 <button
@@ -397,8 +400,8 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 </button>
                 {openSection === 'specs' && (
                   <div className="pb-4 space-y-2 text-[#77766C] text-xs leading-relaxed animate-in fade-in duration-100">
-                    <p>• <strong>Mouldings:</strong> Contemporary architectural wood profile (20mm face width, 24mm profile depth).</p>
-                    <p>• <strong>Glazing:</strong> 2mm optical acrylic glazing—crystal-clear, lightweight, and shatterproof.</p>
+                    <p>• <strong>Moulding:</strong> Contemporary architectural profile (20mm face width, 24mm profile depth).</p>
+                    <p>• <strong>Glazing:</strong> 2mm optical acrylic—crystal-clear, lightweight, and shatterproof.</p>
                     <p>• <strong>Backing:</strong> Protective backing board with secure flexi-point tabs.</p>
                     <p>• <strong>Hanging:</strong> Pre-installed dual brass D-rings for immediate wall hanging.</p>
                   </div>
@@ -422,7 +425,6 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   <div className="pb-4 space-y-2 text-[#77766C] text-xs leading-relaxed animate-in fade-in duration-100">
                     <p>• <strong>Print Size:</strong> Standard ISO A4 ({isLandscape ? '297 × 210 mm' : '210 × 297 mm'}).</p>
                     <p>• <strong>Outer Dimensions:</strong> {isLandscape ? '337 × 250 mm' : '250 × 337 mm'} outer frame footprint.</p>
-                    <p>• <strong>Mat Window:</strong> Generous white mat border included; full bleed also accommodated.</p>
                   </div>
                 )}
               </div>
@@ -445,7 +447,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                     <p>• <strong>Inside Dhaka:</strong> ৳120 standard (3–5 days) · ৳250 express courier.</p>
                     <p>• <strong>Outside Dhaka:</strong> ৳220 standard (5–7 days) · ৳380 express courier nationwide.</p>
                     <p>• <strong>Free Delivery:</strong> Orders over ৳5,000 receive complimentary standard delivery in Dhaka.</p>
-                    <p>• <strong>Protective Packaging:</strong> Individually cushioned in multi-layer impact foam with rigid corner guards.</p>
+                    <p>• <strong>Packaging:</strong> Individually cushioned in multi-layer impact foam with rigid corner guards.</p>
                   </div>
                 )}
               </div>

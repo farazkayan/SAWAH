@@ -22,7 +22,13 @@ export function getProductMediaUrl(pathOrKey?: string | null): string {
     return pathOrKey;
   }
 
-  const workerBase = (import.meta.env.VITE_MEDIA_WORKER_URL || DEFAULT_MEDIA_WORKER_URL).replace(/\/+$/, '');
+  const envUrl =
+    typeof import.meta !== 'undefined' && import.meta?.env
+      ? import.meta.env.VITE_MEDIA_WORKER_URL
+      : typeof process !== 'undefined' && process.env
+      ? process.env.VITE_MEDIA_WORKER_URL
+      : undefined;
+  const workerBase = (envUrl || DEFAULT_MEDIA_WORKER_URL).replace(/\/+$/, '');
   
   // Normalize leading slash or legacy relative paths
   // e.g. "/images/products/a4-black-portrait.webp" -> "images/products/a4-black-portrait.webp"

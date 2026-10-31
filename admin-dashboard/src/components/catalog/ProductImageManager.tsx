@@ -73,15 +73,30 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
   const handleSetPrimary = async (imageId: string) => {
     if (!productId) return;
     try {
-      await setPrimaryImage(productId, imageId);
-      const updated = images.map((img) => ({
+      const targetIndex = images.findIndex((img) => img.id === imageId);
+      if (targetIndex === -1) return;
+
+      // Move the designated cover image to position 0 (first in sequence)
+      const newOrder = [...images];
+      const [chosen] = newOrder.splice(targetIndex, 1);
+      newOrder.unshift(chosen);
+
+      // Re-sequence and mark the first image as primary
+      const finalSequence = newOrder.map((img, idx) => ({
         ...img,
-        is_primary: img.id === imageId,
+        display_order: idx,
+        is_primary: idx === 0,
       }));
-      onImagesChange(updated);
-      showToast('Primary cover image updated', 'success');
+
+      onImagesChange(finalSequence);
+
+      // Sync display order and primary cover in database
+      await reorderImages(productId, finalSequence.map((img) => img.id));
+      await setPrimaryImage(productId, imageId);
+
+      showToast('Cover image updated and moved to first position', 'success');
     } catch (err: any) {
-      showToast(`Failed to set primary image: ${err.message}`, 'error');
+      showToast(`Failed to set cover image: ${err.message}`, 'error');
     }
   };
 
@@ -94,12 +109,20 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
     const [moved] = newOrder.splice(index, 1);
     newOrder.splice(targetIndex, 0, moved);
 
-    // Update display_order sequence
-    const finalSequence = newOrder.map((img, idx) => ({ ...img, display_order: idx }));
+    // Update display_order sequence and ensure first image is primary
+    const finalSequence = newOrder.map((img, idx) => ({
+      ...img,
+      display_order: idx,
+      is_primary: idx === 0,
+    }));
     onImagesChange(finalSequence);
 
     try {
       await reorderImages(productId, finalSequence.map((img) => img.id));
+      // If the image at index 0 changed, synchronize primary status in DB
+      if (finalSequence[0]?.id !== images[0]?.id) {
+        await setPrimaryImage(productId, finalSequence[0].id);
+      }
     } catch (err: any) {
       showToast(`Failed to save image order: ${err.message}`, 'error');
     }
@@ -110,11 +133,18 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
     try {
       await deleteProductImage(imageId);
       const filtered = images.filter((img) => img.id !== imageId);
-      // If deleted image was primary and there are remaining images, trigger automatically promoted first
-      if (filtered.length > 0 && !filtered.some((img) => img.is_primary)) {
-        filtered[0].is_primary = true;
+      // Re-sequence and ensure the new first image is designated as primary cover
+      const finalSequence = filtered.map((img, idx) => ({
+        ...img,
+        display_order: idx,
+        is_primary: idx === 0,
+      }));
+
+      onImagesChange(finalSequence);
+
+      if (finalSequence.length > 0 && productId) {
+        await setPrimaryImage(productId, finalSequence[0].id);
       }
-      onImagesChange(filtered);
       showToast('Image removed', 'success');
     } catch (err: any) {
       showToast(`Failed to delete image: ${err.message}`, 'error');
@@ -127,7 +157,7 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
         <div>
           <h4 className="text-sm font-medium text-sawah-cream">Product Photographs</h4>
           <p className="text-xs text-sawah-muted">
-            Uploaded directly to private Backblaze B2 storage & delivered through Cloudflare CDN.
+            Uploaded directly to private Backblaze B2 storage &amp; delivered through Cloudflare CDN. The first photo is always the cover.
           </p>
         </div>
 
@@ -163,7 +193,7 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
           <ImageIcon className="w-8 h-8 text-sawah-muted mx-auto mb-2 opacity-50" />
           <p className="text-xs text-sawah-cream font-medium">No photographs uploaded yet</p>
           <p className="text-[11px] text-sawah-muted mt-1">
-            PNG, JPEG, or WebP up to 25 MB. The first uploaded photo automatically becomes the primary cover.
+            PNG, JPEG, or WebP up to 25 MB. The first photo in the gallery is always the cover image.
           </p>
         </div>
       ) : (
@@ -172,7 +202,7 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
             <div
               key={img.id}
               className={`group relative bg-sawah-sidebar border rounded overflow-hidden flex flex-col ${
-                img.is_primary ? 'border-sawah-cream ring-1 ring-sawah-cream' : 'border-sawah-border'
+                idx === 0 ? 'border-sawah-cream ring-1 ring-sawah-cream' : 'border-sawah-border'
               }`}
             >
               {/* Thumbnail Display */}
@@ -183,19 +213,19 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
                   className="w-full h-full object-cover"
                 />
 
-                {img.is_primary && (
-                  <span className="absolute top-2 left-2 bg-sawah-cream text-sawah-bg text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded shadow">
-                    Primary Cover
+                {idx === 0 && (
+                  <span className="absolute top-2 left-2 bg-[#1F211D] text-sawah-cream text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-[1px] border border-sawah-cream/30 shadow">
+                    COVER
                   </span>
                 )}
 
                 {/* Hover Quick Actions */}
                 <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-2">
-                  {!img.is_primary && (
+                  {idx > 0 && (
                     <button
                       type="button"
                       onClick={() => handleSetPrimary(img.id)}
-                      title="Set as Primary Cover"
+                      title="Make Cover (Move to First)"
                       className="p-1.5 bg-sawah-cream text-sawah-bg rounded hover:bg-sawah-cream-hover transition-colors"
                     >
                       <Star className="w-3.5 h-3.5" />

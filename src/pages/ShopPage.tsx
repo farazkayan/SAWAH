@@ -1,18 +1,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter, Link } from '../context/RouterContext';
-import { CatalogListing, CatalogFilterState } from '../types';
-import { searchAndFilterCatalogListings, getAllCatalogListings } from '../services/product-service';
+import { CatalogListing } from '../types';
+import { searchAndFilterCatalogListings } from '../services/product-service';
 import { ProductCard } from '../components/product/ProductCard';
-import { Search, SlidersHorizontal, X, ArrowRight, Sparkles, Check } from 'lucide-react';
+import { Search, SlidersHorizontal, X, ArrowRight, Sparkles } from 'lucide-react';
 
 const FINISHES = [
-  { id: 'all', label: 'All Finishes' },
-  { id: 'black', label: 'Matte Black' },
-  { id: 'white', label: 'Studio White' },
+  { id: 'all', label: 'All' },
+  { id: 'black', label: 'Black' },
+  { id: 'white', label: 'White' },
 ];
 
 const ORIENTATIONS = [
-  { id: 'all', label: 'All Formats' },
+  { id: 'all', label: 'All' },
   { id: 'portrait', label: 'Portrait' },
   { id: 'landscape', label: 'Landscape' },
 ];
@@ -114,7 +114,6 @@ export const ShopPage: React.FC = () => {
     navigate('/shop');
   };
 
-  // Counts calculation
   const totalCollections = listings.filter((l) => l.kind === 'collection').length;
   const totalIndividuals = listings.filter((l) => l.kind === 'individual').length;
   const activeSecondaryCount =
@@ -124,42 +123,39 @@ export const ShopPage: React.FC = () => {
 
   return (
     <div className="pb-28">
-      {/* 1. Header & Context */}
-      <section className="pt-12 sm:pt-16 pb-6">
+      {/* 1. Header: Minimal, Clean, Uncluttered */}
+      <section className="pt-12 sm:pt-16 pb-8 border-b border-[#DED8CC]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-6 border-b border-[#DED8CC] pb-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div>
-              <div className="flex items-center gap-2 text-xs font-mono tracking-[0.16em] uppercase text-[#77766C] mb-1.5">
+              <div className="flex items-center gap-2 text-xs font-mono tracking-[0.16em] uppercase text-[#77766C] mb-2">
                 <span>CATALOGUE</span>
                 <span>/</span>
-                <span>EVERYTHING WE SELL</span>
+                <span>FRAMES &amp; SETS</span>
               </div>
-              <h1 className="font-serif text-4xl sm:text-5xl font-normal text-[#1F211D] tracking-tight">
+              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal text-[#1F211D] tracking-tight">
                 All Products
               </h1>
-              <p className="text-xs text-[#77766C] mt-1.5 font-mono">
-                {listings.length} total offerings · {totalIndividuals} individual designs, {totalCollections} complete collections
-              </p>
             </div>
 
-            <div className="text-xs text-[#77766C] sm:text-right max-w-sm space-y-1">
-              <span className="block font-semibold text-[#1F211D] font-mono">
+            <div className="text-xs text-[#77766C] md:text-right max-w-md font-mono space-y-1">
+              <span className="block text-[#1F211D] font-medium">
                 Automatic Bundle Discount
               </span>
               <p>
-                First frame ৳499. Every additional frame costs ৳400 (saving ৳99 on each piece). Collections include built-in bundle savings.
+                First frame ৳499. Every additional frame ৳400 (saving ৳99 on each piece).
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Streamlined Controls & Offering Type Tabs */}
+      {/* 2. Streamlined Controls Bar */}
       <section className="sticky top-18 z-30 bg-[#F4F0E8]/95 backdrop-blur-md border-b border-[#DED8CC]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-          <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-            {/* Offering Type Toggle (All / Individual / Collections) */}
-            <div className="flex items-center gap-1.5 p-1 bg-[#EBE6DC]/80 rounded-[2px] border border-[#DED8CC]">
+          <div className="flex flex-wrap items-center justify-between gap-4 py-3.5">
+            {/* View Type Toggle (All / Frames / Collections) */}
+            <div className="flex items-center gap-1 p-1 bg-[#EBE6DC]/80 rounded-[2px] border border-[#DED8CC]">
               <button
                 onClick={() => handleKindSelect('all')}
                 className={`px-3 py-1.5 text-xs font-mono font-medium rounded-[1px] transition-all cursor-pointer ${
@@ -168,7 +164,18 @@ export const ShopPage: React.FC = () => {
                     : 'text-[#1F211D] hover:bg-white/60'
                 }`}
               >
-                All Offerings
+                All
+              </button>
+              <button
+                onClick={() => handleKindSelect('individual')}
+                className={`px-3 py-1.5 text-xs font-mono font-medium rounded-[1px] transition-all cursor-pointer flex items-center gap-1.5 ${
+                  selectedKind === 'individual'
+                    ? 'bg-[#1F211D] text-white shadow-xs'
+                    : 'text-[#1F211D] hover:bg-white/60'
+                }`}
+              >
+                <span>Frames</span>
+                <span className="text-[10px] opacity-75">({totalIndividuals})</span>
               </button>
               <button
                 onClick={() => handleKindSelect('collection')}
@@ -181,32 +188,39 @@ export const ShopPage: React.FC = () => {
                 <span>Collections</span>
                 <span className="text-[10px] opacity-75">({totalCollections})</span>
               </button>
-              <button
-                onClick={() => handleKindSelect('individual')}
-                className={`px-3 py-1.5 text-xs font-mono font-medium rounded-[1px] transition-all cursor-pointer flex items-center gap-1.5 ${
-                  selectedKind === 'individual'
-                    ? 'bg-[#1F211D] text-white shadow-xs'
-                    : 'text-[#1F211D] hover:bg-white/60'
-                }`}
-              >
-                <span>Individual Frames</span>
-                <span className="text-[10px] opacity-75">({totalIndividuals})</span>
-              </button>
             </div>
 
-            {/* Right: Search, Filter Toggle, and Sort */}
-            <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+            {/* Quick Finish Filters */}
+            <div className="hidden sm:flex items-center gap-2 text-xs font-mono">
+              <span className="text-[#77766C] mr-1">Finish:</span>
+              {FINISHES.map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => handleFinishSelect(f.id)}
+                  className={`px-2.5 py-1 rounded-[1px] transition-colors cursor-pointer border ${
+                    selectedFinish === f.id
+                      ? 'bg-[#1F211D] text-white border-[#1F211D]'
+                      : 'bg-[#FAF8F5] text-[#1F211D] border-[#DED8CC] hover:border-[#1F211D]'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Search, Filter Drawer Toggle, and Sort */}
+            <div className="flex items-center gap-3 ml-auto">
               {/* Search input */}
               <div className="relative">
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => handleSearchChange(e.target.value)}
-                  placeholder="Search catalogue..."
+                  placeholder="Search..."
                   aria-label="Search all products"
-                  className="bg-[#FAF8F5] border border-[#DED8CC] rounded-[1px] py-1.5 pl-8 pr-3 text-xs text-[#1F211D] focus:outline-hidden focus:border-[#1F211D] w-36 sm:w-48 placeholder:text-[#77766C]"
+                  className="bg-[#FAF8F5] border border-[#DED8CC] rounded-[1px] py-1.5 pl-7 pr-3 text-xs text-[#1F211D] focus:outline-hidden focus:border-[#1F211D] w-32 sm:w-44 placeholder:text-[#77766C]"
                 />
-                <Search className="w-3.5 h-3.5 text-[#77766C] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-[#77766C] absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
                 {searchQuery && (
                   <button
                     onClick={() => handleSearchChange('')}
@@ -218,10 +232,10 @@ export const ShopPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Filter Button */}
+              {/* Mobile Filter Toggle */}
               <button
                 onClick={() => setIsFilterOpen(!isFilterOpen)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 border text-xs font-semibold tracking-wider uppercase transition-colors cursor-pointer rounded-[2px] ${
+                className={`sm:hidden flex items-center gap-1.5 px-3 py-1.5 border text-xs font-mono transition-colors cursor-pointer rounded-[2px] ${
                   isFilterOpen || activeSecondaryCount > 0
                     ? 'border-[#1F211D] bg-[#1F211D] text-[#F4F0E8]'
                     : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
@@ -229,122 +243,100 @@ export const ShopPage: React.FC = () => {
                 aria-expanded={isFilterOpen}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Filter</span>
-                {activeSecondaryCount > 0 && (
-                  <span className="font-mono text-[11px] text-[#F15B3B]">
-                    ({activeSecondaryCount})
-                  </span>
-                )}
+                {activeSecondaryCount > 0 && <span>({activeSecondaryCount})</span>}
               </button>
 
               {/* Sort selector */}
-              <div className="flex items-center gap-1">
-                <select
-                  value={sortBy}
-                  onChange={(e) => handleSortChange(e.target.value as any)}
-                  aria-label="Sort products by"
-                  className="bg-transparent border border-[#DED8CC] rounded-[1px] py-1.5 px-2 text-xs text-[#1F211D] focus:outline-hidden font-medium cursor-pointer"
-                >
-                  <option value="featured">Featured First</option>
-                  <option value="name">Name: A–Z</option>
-                  <option value="price-asc">Price: Low to High</option>
-                  <option value="price-desc">Price: High to Low</option>
-                </select>
-              </div>
+              <select
+                value={sortBy}
+                onChange={(e) => handleSortChange(e.target.value as any)}
+                aria-label="Sort products by"
+                className="bg-[#FAF8F5] border border-[#DED8CC] rounded-[1px] py-1.5 px-2.5 text-xs text-[#1F211D] focus:outline-hidden font-medium cursor-pointer"
+              >
+                <option value="featured">Featured</option>
+                <option value="name">Name: A–Z</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+              </select>
             </div>
           </div>
 
-          {/* Collapsible Secondary Filter Drawer */}
+          {/* Mobile Filter Options Drawer */}
           {isFilterOpen && (
-            <div className="border-t border-[#DED8CC] bg-[#FAF8F5] py-5 shadow-xs animate-in fade-in duration-150">
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 text-xs">
-                {/* Finish filter */}
-                <div>
-                  <span className="index-label text-[#77766C] block mb-2.5">FRAME FINISH</span>
-                  <div className="space-y-1.5">
-                    {FINISHES.map((f) => (
-                      <button
-                        key={f.id}
-                        onClick={() => handleFinishSelect(f.id)}
-                        className={`w-full flex items-center justify-between p-2 text-left border rounded-[1px] transition-colors cursor-pointer ${
-                          selectedFinish === f.id
-                            ? 'border-[#1F211D] bg-[#1F211D] text-white font-medium'
-                            : 'border-[#DED8CC] bg-white text-[#1F211D] hover:border-[#1F211D]'
-                        }`}
-                      >
-                        <span>{f.label}</span>
-                        {selectedFinish === f.id && <Check className="w-3.5 h-3.5 text-[#F15B3B]" />}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Format / Orientation filter */}
-                <div>
-                  <span className="index-label text-[#77766C] block mb-2.5">ORIENTATION / FORMAT</span>
-                  <div className="space-y-1.5">
-                    {ORIENTATIONS.map((o) => (
-                      <button
-                        key={o.id}
-                        onClick={() => handleOrientationSelect(o.id)}
-                        className={`w-full flex items-center justify-between p-2 text-left border rounded-[1px] transition-colors cursor-pointer ${
-                          selectedOrientation === o.id
-                            ? 'border-[#1F211D] bg-[#1F211D] text-white font-medium'
-                            : 'border-[#DED8CC] bg-white text-[#1F211D] hover:border-[#1F211D]'
-                        }`}
-                      >
-                        <span>{o.label}</span>
-                        {selectedOrientation === o.id && <Check className="w-3.5 h-3.5 text-[#F15B3B]" />}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="flex flex-col justify-between">
-                  <div>
-                    <span className="index-label text-[#77766C] block mb-2">CATALOGUE NOTE</span>
-                    <p className="text-[11px] text-[#77766C] leading-relaxed">
-                      All Sawah frames share standard ISO A4 proportions with 2mm shatterproof optical acrylic glazing and protective backing.
-                    </p>
-                  </div>
-                  <div className="pt-4 flex items-center justify-between">
+            <div className="sm:hidden border-t border-[#DED8CC] bg-[#FAF8F5] p-4 text-xs space-y-4">
+              <div>
+                <span className="font-mono text-[10px] uppercase text-[#77766C] block mb-2">FINISH</span>
+                <div className="flex gap-2">
+                  {FINISHES.map((f) => (
                     <button
-                      onClick={clearAllFilters}
-                      className="text-xs text-[#77766C] hover:text-[#1F211D] underline underline-offset-2 cursor-pointer"
+                      key={f.id}
+                      onClick={() => handleFinishSelect(f.id)}
+                      className={`flex-1 py-1.5 border text-center font-mono rounded-[1px] ${
+                        selectedFinish === f.id
+                          ? 'bg-[#1F211D] text-white border-[#1F211D]'
+                          : 'bg-white text-[#1F211D] border-[#DED8CC]'
+                      }`}
                     >
-                      Reset all filters
+                      {f.label}
                     </button>
-                    <button
-                      onClick={() => setIsFilterOpen(false)}
-                      className="px-4 py-1.5 bg-[#1F211D] text-white text-xs font-semibold uppercase tracking-wider rounded-[2px]"
-                    >
-                      Done
-                    </button>
-                  </div>
+                  ))}
                 </div>
+              </div>
+
+              <div>
+                <span className="font-mono text-[10px] uppercase text-[#77766C] block mb-2">FORMAT</span>
+                <div className="flex gap-2">
+                  {ORIENTATIONS.map((o) => (
+                    <button
+                      key={o.id}
+                      onClick={() => handleOrientationSelect(o.id)}
+                      className={`flex-1 py-1.5 border text-center font-mono rounded-[1px] ${
+                        selectedOrientation === o.id
+                          ? 'bg-[#1F211D] text-white border-[#1F211D]'
+                          : 'bg-white text-[#1F211D] border-[#DED8CC]'
+                      }`}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-between items-center border-t border-[#DED8CC]">
+                <button
+                  onClick={clearAllFilters}
+                  className="text-xs text-[#77766C] underline underline-offset-2"
+                >
+                  Reset filters
+                </button>
+                <button
+                  onClick={() => setIsFilterOpen(false)}
+                  className="px-4 py-1.5 bg-[#1F211D] text-white rounded-[2px]"
+                >
+                  Done
+                </button>
               </div>
             </div>
           )}
         </div>
       </section>
 
-      {/* 3. Product Grid */}
+      {/* 3. Product Presentation Grid */}
       <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-10 sm:pt-14">
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <div key={i} className="animate-pulse space-y-3 border border-[#DED8CC] p-4 bg-[#FAF8F5]">
-                <div className="aspect-square bg-[#EBE6DC]" />
-                <div className="h-4 bg-[#EBE6DC] w-2/3" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="animate-pulse space-y-4 border border-[#DED8CC] p-5 bg-[#FAF8F5]">
+                <div className="aspect-[4/5] bg-[#EBE6DC]" />
+                <div className="h-5 bg-[#EBE6DC] w-2/3" />
                 <div className="h-4 bg-[#EBE6DC] w-1/3" />
               </div>
             ))}
           </div>
         ) : listings.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-            {listings.map((item) => (
-              <ProductCard key={item.id} listing={item} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10">
+            {listings.map((item, idx) => (
+              <ProductCard key={item.id} listing={item} priority={idx < 3} />
             ))}
           </div>
         ) : (

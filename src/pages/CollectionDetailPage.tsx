@@ -356,18 +356,18 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
                     <div>
                       <span className="text-[10px] font-mono tracking-[0.14em] uppercase text-[#77766C] block">
-                        INDIVIDUAL DESIGN · {product.finish === 'black' ? 'MATTE BLACK' : 'STUDIO WHITE'} · {product.orientation.toUpperCase()}
+                        A4 · {product.finish === 'black' ? 'BLACK' : 'WHITE'} · {product.orientation.toUpperCase()}
                       </span>
                       <h3 className="font-serif text-2xl font-normal text-[#1F211D] mt-1">
                         <Link
                           href={`/products/${product.slug}`}
                           className="hover:text-[#F15B3B] transition-colors"
                         >
-                          {product.name}
+                          {product.finish === 'black' ? 'Black Frame' : product.finish === 'white' ? 'White Frame' : product.name}
                         </Link>
                       </h3>
                       <p className="text-xs text-[#77766C] mt-1 font-mono">
-                        {product.dimensions} · Shatterproof Acrylic Glazing
+                        {product.dimensions} · Optical Acrylic Glazing
                       </p>
                     </div>
 

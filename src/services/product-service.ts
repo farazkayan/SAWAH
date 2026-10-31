@@ -70,10 +70,18 @@ if (typeof window !== 'undefined' && isSupabaseConfigured()) {
 }
 
 function mapDbProduct(raw: any): Product {
-  const primaryImg = (raw.product_images || []).find((i: any) => i.is_primary) || (raw.product_images || [])[0];
-  const detailImgs = (raw.product_images || [])
-    .filter((i: any) => !primaryImg || i.id !== primaryImg.id)
-    .map((i: any) => getProductMediaUrl(i.storage_key));
+  const rawImages = raw.product_images || [];
+  // Sort gallery images by display_order ascending, then created_at
+  const sortedImages = [...rawImages].sort((a: any, b: any) => {
+    const orderA = a.display_order ?? a.sort_order ?? 0;
+    const orderB = b.display_order ?? b.sort_order ?? 0;
+    if (orderA !== orderB) return orderA - orderB;
+    return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+  });
+
+  // The first image in the ordered gallery is ALWAYS the cover image
+  const primaryImg = sortedImages[0] || rawImages.find((i: any) => i.is_primary) || rawImages[0];
+  const detailImgs = sortedImages.slice(1).map((i: any) => getProductMediaUrl(i.storage_key));
 
   const collectionIds = (raw.collection_products || []).map((cp: any) => cp.collection_id);
   const primaryColId = collectionIds[0] || (raw.finish === 'black' ? 'black-collection' : 'white-collection');
