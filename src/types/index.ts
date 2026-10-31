@@ -137,9 +137,35 @@ export interface ShippingDetails {
   specialNotes?: string;
 }
 
-export interface CustomerOrder {
+export type OrderStatus =
+  | 'Pending'
+  | 'Confirmed'
+  | 'Processing'
+  | 'Shipped'
+  | 'Out for Delivery'
+  | 'Delivered'
+  | 'Completed'
+  | 'Cancelled'
+  | 'Refunded';
+
+export interface OrderStatusHistoryEntry {
+  id: string;
   orderId: string;
+  status: OrderStatus;
+  notes?: string;
+  trackingNumber?: string;
+  courier?: string;
+  actor: string;
+  actorId?: string;
   createdAt: string;
+}
+
+export interface CustomerOrder {
+  id: string;
+  orderId: string;
+  orderNumber?: number;
+  createdAt: string;
+  updatedAt?: string;
   items: CartItem[];
   subtotal: number;
   savings?: number;
@@ -150,7 +176,12 @@ export interface CustomerOrder {
   shippingAddress: ShippingDetails;
   deliverySpeed: DeliverySpeed;
   paymentMethod: 'cash_on_delivery' | 'bank_transfer';
-  status: 'confirmed' | 'crafting' | 'dispatched';
+  paymentStatus?: 'Unpaid' | 'Partially Paid' | 'Paid';
+  status: OrderStatus;
+  trackingNumber?: string;
+  courier?: string;
+  specialNotes?: string;
+  history?: OrderStatusHistoryEntry[];
 }
 
 export interface FilterState {

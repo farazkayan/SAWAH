@@ -2,6 +2,8 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { User, Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured, CustomerProfile, CustomerAddress } from '../services/supabase';
 
+export type AuthModalView = 'sign-in' | 'sign-up' | 'forgot-password' | 'verification-pending';
+
 interface AuthContextValue {
   user: User | null;
   session: Session | null;
@@ -9,15 +11,28 @@ interface AuthContextValue {
   addresses: CustomerAddress[];
   loading: boolean;
   isConfigured: boolean;
+  isEmailVerified: boolean;
   guestSessionId: string;
+  // Auth Operations
   signInWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUpWithEmail: (email: string, password: string, fullName: string, phone: string) => Promise<{ error: Error | null }>;
   signInWithGoogle: () => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
+  resendVerificationEmail: (email: string) => Promise<{ error: Error | null }>;
+  resetPasswordForEmail: (email: string) => Promise<{ error: Error | null }>;
+  updatePassword: (newPassword: string) => Promise<{ error: Error | null }>;
+  // Profile & Address Operations
   fetchAddresses: () => Promise<void>;
   addAddress: (address: Omit<CustomerAddress, 'id' | 'userId'>) => Promise<CustomerAddress | null>;
+  updateAddress: (id: string, address: Partial<CustomerAddress>) => Promise<CustomerAddress | null>;
   deleteAddress: (id: string) => Promise<void>;
   updateProfile: (updates: Partial<CustomerProfile>) => Promise<void>;
+  // Auth Modal Controls
+  isAuthModalOpen: boolean;
+  authModalView: AuthModalView;
+  authReturnTo: string | null;
+  openAuthModal: (view?: AuthModalView, returnTo?: string) => void;
+  closeAuthModal: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -44,6 +59,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
   const [loading, setLoading] = useState(true);
   const [guestSessionId] = useState(getOrCreateGuestSessionId);
+
+  // Modal UI State
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authModalView, setAuthModalView] = useState<AuthModalView>('sign-in');
+  const [authReturnTo, setAuthReturnTo] = useState<string | null>(null);
+
+  const openAuthModal = useCallback((view: AuthModalView = 'sign-in', returnTo?: string) => {
+    setAuthModalView(view);
+    if (returnTo) setAuthReturnTo(returnTo);
+    setIsAuthModalOpen(true);
+  }, []);
+
+  const closeAuthModal = useCallback(() => {
+    setIsAuthModalOpen(false);
+  }, []);
+
+  const isEmailVerified = Boolean(user && user.email_confirmed_at);
 
   const fetchProfile = useCallback(async (userId: string) => {
     if (!isSupabaseConfigured()) return;
@@ -154,6 +186,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           full_name: fullName,
           phone,
         },
+        emailRedirectTo: `${window.location.origin}/account`,
       },
     });
     return { error };
@@ -166,7 +199,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: window.location.origin,
+        redirectTo: `${window.location.origin}/account`,
       },
     });
     return { error };
@@ -178,6 +211,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
     setProfile(null);
     setAddresses([]);
+  };
+
+  const resendVerificationEmail = async (email: string) => {
+    if (!isSupabaseConfigured()) {
+      return { error: new Error('Supabase project connection is not yet configured.') };
+    }
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email,
+      options: {
+        emailRedirectTo: `${window.location.origin}/account`,
+      },
+    });
+    return { error };
+  };
+
+  const resetPasswordForEmail = async (email: string) => {
+    if (!isSupabaseConfigured()) {
+      return { error: new Error('Supabase project connection is not yet configured.') };
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/account?view=security`,
+    });
+    return { error };
+  };
+
+  const updatePassword = async (newPassword: string) => {
+    if (!isSupabaseConfigured()) {
+      return { error: new Error('Supabase project connection is not yet configured.') };
+    }
+    const { error } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+    return { error };
   };
 
   const addAddress = async (address: Omit<CustomerAddress, 'id' | 'userId'>): Promise<CustomerAddress | null> => {
@@ -220,10 +287,65 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isDefault: data.is_default,
       };
 
-      setAddresses((prev) => [created, ...prev]);
+      setAddresses((prev) => (address.isDefault ? [created, ...prev.map((a) => ({ ...a, isDefault: false }))] : [...prev, created]));
       return created;
     } catch (err) {
       console.error('Error adding address:', err);
+      return null;
+    }
+  };
+
+  const updateAddress = async (id: string, address: Partial<CustomerAddress>): Promise<CustomerAddress | null> => {
+    if (!user || !isSupabaseConfigured()) return null;
+    try {
+      if (address.isDefault) {
+        await supabase
+          .from('customer_addresses')
+          .update({ is_default: false })
+          .eq('user_id', user.id);
+      }
+
+      const updatePayload: Record<string, any> = {};
+      if (address.fullName !== undefined) updatePayload.full_name = address.fullName;
+      if (address.phoneNumber !== undefined) updatePayload.phone_number = address.phoneNumber;
+      if (address.addressLine !== undefined) updatePayload.address_line = address.addressLine;
+      if (address.cityZone !== undefined) updatePayload.city_zone = address.cityZone;
+      if (address.postalCode !== undefined) updatePayload.postal_code = address.postalCode;
+      if (address.specialNotes !== undefined) updatePayload.special_notes = address.specialNotes;
+      if (address.isDefault !== undefined) updatePayload.is_default = address.isDefault;
+
+      const { data, error } = await supabase
+        .from('customer_addresses')
+        .update(updatePayload)
+        .eq('id', id)
+        .eq('user_id', user.id)
+        .select()
+        .single();
+
+      if (error || !data) throw error;
+
+      const updated: CustomerAddress = {
+        id: data.id,
+        userId: data.user_id,
+        fullName: data.full_name,
+        phoneNumber: data.phone_number,
+        addressLine: data.address_line,
+        cityZone: data.city_zone,
+        postalCode: data.postal_code,
+        specialNotes: data.special_notes,
+        isDefault: data.is_default,
+      };
+
+      setAddresses((prev) =>
+        prev.map((a) => {
+          if (a.id === id) return updated;
+          if (address.isDefault) return { ...a, isDefault: false };
+          return a;
+        })
+      );
+      return updated;
+    } catch (err) {
+      console.error('Error updating address:', err);
       return null;
     }
   };
@@ -267,15 +389,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addresses,
         loading,
         isConfigured: isSupabaseConfigured(),
+        isEmailVerified,
         guestSessionId,
         signInWithEmail,
         signUpWithEmail,
         signInWithGoogle,
         signOut,
+        resendVerificationEmail,
+        resetPasswordForEmail,
+        updatePassword,
         fetchAddresses,
         addAddress,
+        updateAddress,
         deleteAddress,
         updateProfile,
+        isAuthModalOpen,
+        authModalView,
+        authReturnTo,
+        openAuthModal,
+        closeAuthModal,
       }}
     >
       {children}

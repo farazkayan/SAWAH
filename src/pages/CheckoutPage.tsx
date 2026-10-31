@@ -11,12 +11,12 @@ import {
 import { CityZone, DeliverySpeed } from '../types';
 import { submitOrder } from '../services/order-service';
 import { ProductMedia } from '../components/ui/ProductMedia';
-import { ArrowLeft, AlertCircle, Bookmark, Check } from 'lucide-react';
+import { ArrowLeft, AlertCircle, Bookmark, Check, User as UserIcon, AlertTriangle, MapPin } from 'lucide-react';
 
 export const CheckoutPage: React.FC = () => {
   const { items, subtotal, pricing, totalFrames, clearCart } = useCart();
   const { navigate } = useRouter();
-  const { user, profile, addresses } = useCustomerAuth();
+  const { user, profile, addresses, isEmailVerified, openAuthModal, resendVerificationEmail } = useCustomerAuth();
 
   const [fullName, setFullName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -33,6 +33,18 @@ export const CheckoutPage: React.FC = () => {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // Verification resend feedback & timer
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [verificationFeedback, setVerificationFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    let t: NodeJS.Timeout;
+    if (resendCooldown > 0) {
+      t = setTimeout(() => setResendCooldown((c) => c - 1), 1000);
+    }
+    return () => clearTimeout(t);
+  }, [resendCooldown]);
+
   // Stable idempotency key for the current checkout attempt session
   const [checkoutAttemptId, setCheckoutAttemptId] = useState<string>(() =>
     `sw_checkout_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
@@ -46,13 +58,49 @@ export const CheckoutPage: React.FC = () => {
 
   // Auto-populate when authenticated customer profile is available
   useEffect(() => {
-    if (profile) {
+    if (addresses.length > 0) {
+      const def = addresses.find((a) => a.isDefault) || addresses[0];
+      if (def) {
+        if (!fullName) setFullName(def.fullName);
+        if (!phoneNumber) setPhoneNumber(def.phoneNumber);
+        if (!addressLine) setAddressLine(def.addressLine);
+        if (def.cityZone) setCityZone(def.cityZone as CityZone);
+        if (def.postalCode && !postalCode) setPostalCode(def.postalCode);
+        if (def.specialNotes && !specialNotes) setSpecialNotes(def.specialNotes);
+      }
+    } else if (profile) {
       if (!fullName && profile.fullName) setFullName(profile.fullName);
       if (!phoneNumber && profile.phone) setPhoneNumber(profile.phone);
       if (profile.defaultAddress && !addressLine) setAddressLine(profile.defaultAddress);
       if (profile.defaultCityZone) setCityZone(profile.defaultCityZone);
     }
-  }, [profile]);
+  }, [profile, addresses]);
+
+  const handleSelectSavedAddress = (addr: any) => {
+    setFullName(addr.fullName);
+    setPhoneNumber(addr.phoneNumber);
+    setAddressLine(addr.addressLine);
+    setCityZone(addr.cityZone as CityZone);
+    setPostalCode(addr.postalCode || '');
+    setSpecialNotes(addr.specialNotes || '');
+    setPhoneError(null);
+  };
+
+  const handleResendVerification = async () => {
+    if (!user?.email || resendCooldown > 0) return;
+    setVerificationFeedback(null);
+    try {
+      const { error } = await resendVerificationEmail(user.email);
+      if (error) {
+        setVerificationFeedback(`Error: ${error.message}`);
+      } else {
+        setVerificationFeedback(`Verification link dispatched to ${user.email}. Check your inbox.`);
+        setResendCooldown(60);
+      }
+    } catch (err: any) {
+      setVerificationFeedback(err?.message || 'Failed to dispatch verification email.');
+    }
+  };
 
   if (items.length === 0) {
     return (
@@ -91,6 +139,18 @@ export const CheckoutPage: React.FC = () => {
     if (submitting) return;
 
     setFormError(null);
+
+    // 1. Mandatory Authentication Check
+    if (!user) {
+      openAuthModal('sign-in', '/checkout');
+      return;
+    }
+
+    // 2. Mandatory Email Verification Check
+    if (!isEmailVerified) {
+      setFormError('Please verify your email address to enable order placement. Check your inbox for the confirmation link.');
+      return;
+    }
 
     if (!fullName.trim()) {
       setFormError('Please enter recipient full name.');
@@ -148,8 +208,6 @@ export const CheckoutPage: React.FC = () => {
       console.error('[Checkout Submission Error]', err);
       const userMessage = err?.message || 'Failed to submit order. Please check your network connection and retry.';
       setFormError(userMessage);
-      // Note: Cart is NOT cleared on error.
-      // Note: checkoutAttemptId is retained so retrying the same checkout preserves the idempotency key.
     } finally {
       setSubmitting(false);
     }
@@ -195,6 +253,54 @@ export const CheckoutPage: React.FC = () => {
                 <div className="flex-1 space-y-1">
                   <span className="font-semibold block text-red-900">Checkout could not be completed</span>
                   <p>{formError}</p>
+                </div>
+              </div>
+            )}
+
+            {/* Authentication and Verification Gating Banners */}
+            {!user && (
+              <div className="p-4 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="flex items-start gap-3">
+                  <UserIcon className="w-4 h-4 text-[#1F211D] mt-0.5 shrink-0" />
+                  <div>
+                    <p className="font-semibold text-[#1F211D]">Customer Account Required</p>
+                    <p className="text-[#77766C] mt-0.5">Please sign in or create an account to place and track your order.</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('sign-in', '/checkout')}
+                  className="px-4 py-2 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors shrink-0 cursor-pointer text-center"
+                >
+                  Sign In / Register
+                </button>
+              </div>
+            )}
+
+            {user && !isEmailVerified && (
+              <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-[2px] text-xs text-amber-900 space-y-2">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <p className="font-semibold text-amber-950">Email Verification Required</p>
+                    <p className="text-amber-800 leading-relaxed">
+                      We sent a confirmation link to <span className="font-medium font-mono text-amber-950">{user.email}</span> via Brevo (<span className="font-mono text-[11px]">SAWAH &lt;no-reply@auth.sawah.farazkh.dev&gt;</span>).
+                      Please check your inbox and verify your email to unlock order placement.
+                    </p>
+                  </div>
+                </div>
+                <div className="pl-6 flex items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={resendCooldown > 0}
+                    onClick={handleResendVerification}
+                    className="px-3 py-1.5 bg-amber-900 text-white font-medium text-[11px] rounded-[2px] hover:bg-amber-800 transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    {resendCooldown > 0 ? `Resend link in ${resendCooldown}s` : 'Resend Verification Email'}
+                  </button>
+                  {verificationFeedback && (
+                    <span className="text-[11px] text-amber-900 font-medium">{verificationFeedback}</span>
+                  )}
                 </div>
               </div>
             )}
@@ -447,20 +553,43 @@ export const CheckoutPage: React.FC = () => {
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all disabled:opacity-50 cursor-pointer shadow-xs disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {submitting ? (
-                <>
-                  <div className="w-3.5 h-3.5 border-2 border-[#F4F0E8] border-t-transparent rounded-full animate-spin" />
-                  <span>Verifying &amp; Placing Order...</span>
-                </>
-              ) : (
-                `Place Order · ${formatPrice(finalTotal)}`
-              )}
-            </button>
+            {!user ? (
+              <button
+                type="button"
+                onClick={() => openAuthModal('sign-in', '/checkout')}
+                className="w-full py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all cursor-pointer shadow-xs flex items-center justify-center gap-2"
+              >
+                Sign In to Complete Order · {formatPrice(finalTotal)}
+              </button>
+            ) : !isEmailVerified ? (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  disabled
+                  className="w-full py-4 bg-[#DED8CC] text-[#77766C] text-xs font-semibold tracking-wider uppercase rounded-[2px] cursor-not-allowed flex items-center justify-center gap-2 select-none"
+                >
+                  Verify Email to Place Order · {formatPrice(finalTotal)}
+                </button>
+                <p className="text-[11px] text-center text-amber-800 font-medium">
+                  Email verification is required before placing an order. Check your inbox for the confirmation link.
+                </p>
+              </div>
+            ) : (
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all disabled:opacity-50 cursor-pointer shadow-xs disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {submitting ? (
+                  <>
+                    <div className="w-3.5 h-3.5 border-2 border-[#F4F0E8] border-t-transparent rounded-full animate-spin" />
+                    <span>Verifying &amp; Placing Order...</span>
+                  </>
+                ) : (
+                  `Place Order · ${formatPrice(finalTotal)}`
+                )}
+              </button>
+            )}
           </form>
         </div>
 

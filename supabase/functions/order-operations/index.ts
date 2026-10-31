@@ -18,6 +18,18 @@ const DELIVERY_RATES = {
   outside: { standard: 220, express: 380 },
 } as const;
 
+const ALLOWED_ORDER_STATUSES = [
+  "Pending",
+  "Confirmed",
+  "Processing",
+  "Shipped",
+  "Out for Delivery",
+  "Delivered",
+  "Completed",
+  "Cancelled",
+  "Refunded",
+] as const;
+
 function calculateAuthoritativeSubtotal(frameCount: number): number {
   if (frameCount <= 0) return 0;
   return FIRST_FRAME_PRICE + (frameCount - 1) * ADDITIONAL_FRAME_PRICE;
@@ -70,34 +82,39 @@ Deno.serve(async (req) => {
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
 
     const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false },
     });
 
-    // Check auth
+    // Check caller authentication
     const authHeader = req.headers.get("Authorization");
-    let requestingUser = null;
+    let requestingUser: any = null;
     let isAdmin = false;
 
-    if (authHeader) {
-      const token = authHeader.replace("Bearer ", "");
-      const { data: { user } } = await supabaseAdmin.auth.getUser(token);
-      requestingUser = user;
-      if (user) {
-        const { data: adminRecord } = await supabaseAdmin
-          .from("admin_users")
-          .select("id, role")
-          .eq("user_id", user.id)
-          .maybeSingle();
-        isAdmin = !!adminRecord;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const token = authHeader.replace("Bearer ", "").trim();
+      if (token && token !== SUPABASE_ANON_KEY) {
+        const { data: { user }, error: userErr } = await supabaseAdmin.auth.getUser(token);
+        if (!userErr && user) {
+          requestingUser = user;
+          const { data: adminRecord } = await supabaseAdmin
+            .from("admin_users")
+            .select("id, role")
+            .eq("user_id", user.id)
+            .maybeSingle();
+          isAdmin = !!adminRecord;
+        }
       }
     }
 
     const body = await req.json();
     const { action } = body;
 
+    // =========================================================================
     // 1. CALCULATE PRICING (AUTHORITATIVE SERVER-SIDE)
+    // =========================================================================
     if (action === "calculate-pricing") {
       const { items = [], cityZone = "dhaka", deliverySpeed = "standard" } = body;
 
@@ -127,7 +144,9 @@ Deno.serve(async (req) => {
       );
     }
 
-    // 2. CREATE ORDER (ATOMIC & IDEMPOTENT)
+    // =========================================================================
+    // 2. CREATE ORDER (MANDATORY AUTHENTICATION & ATOMIC IDEMPOTENCY)
+    // =========================================================================
     if (action === "create-order") {
       const {
         items = [],
@@ -142,7 +161,9 @@ Deno.serve(async (req) => {
       const headerKey = req.headers.get("x-idempotency-key") || req.headers.get("idempotency-key");
       const idempotencyKey = (clientKey || headerKey || "").trim() || null;
 
-      // Handle Admin Manual Order
+      // -----------------------------------------------------------------------
+      // A. Handle Admin Manual Order Creation
+      // -----------------------------------------------------------------------
       if (isAdmin && manualOrderData) {
         const {
           customerName,
@@ -171,7 +192,7 @@ Deno.serve(async (req) => {
         const calculatedBalance = balanceDue !== undefined ? balanceDue : (calculatedGrand - amountReceived);
 
         const orderPayload = {
-          user_id: null,
+          user_id: null, // Admin manual walk-in / phone order
           customer_name: customerName,
           phone: phone,
           address: address,
@@ -214,7 +235,6 @@ Deno.serve(async (req) => {
           ? await computePayloadHash({ orderPayload, itemPayload })
           : null;
 
-        // Atomically create order and order item in a single PostgreSQL transaction
         const { data: atomicResult, error: atomicErr } = await supabaseAdmin.rpc("create_order_atomic", {
           p_order: orderPayload,
           p_items: itemPayload,
@@ -232,6 +252,18 @@ Deno.serve(async (req) => {
           throw new Error(`Failed to create manual order atomically: ${atomicErr.message}`);
         }
 
+        // Authoritatively attribute history record to the admin
+        if (atomicResult?.order?.id && requestingUser) {
+          await supabaseAdmin
+            .from("order_status_history")
+            .update({
+              actor: "admin",
+              actor_id: requestingUser.id,
+            })
+            .eq("order_id", atomicResult.order.id)
+            .eq("notes", "Order created");
+        }
+
         return new Response(
           JSON.stringify({
             success: true,
@@ -243,7 +275,31 @@ Deno.serve(async (req) => {
         );
       }
 
-      // Handle Customer Storefront Online Order (Authenticated or Guest)
+      // -----------------------------------------------------------------------
+      // B. Handle Customer Storefront Online Order
+      // MANDATORY AUTHENTICATION & EMAIL VERIFICATION GATING
+      // -----------------------------------------------------------------------
+      if (!requestingUser) {
+        return new Response(
+          JSON.stringify({
+            error: "AUTHENTICATION_REQUIRED",
+            message: "An authenticated customer account is required to complete your order.",
+          }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Enforce verified email across ALL registration methods (Email/Password & Google OAuth)
+      if (!requestingUser.email_confirmed_at) {
+        return new Response(
+          JSON.stringify({
+            error: "EMAIL_NOT_VERIFIED",
+            message: "Please verify your email address before placing an order. A confirmation link has been sent to your inbox.",
+          }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
       if (!items || items.length === 0) {
         return new Response(
           JSON.stringify({ error: "Cart cannot be empty" }),
@@ -280,9 +336,10 @@ Deno.serve(async (req) => {
       const verifiedDeliveryFee = calculateAuthoritativeDeliveryFee(verifiedSubtotal, cityZone, deliverySpeed);
       const verifiedGrandTotal = verifiedSubtotal + verifiedDeliveryFee;
 
+      // TRUSTED CUSTOMER IDENTITY: Strictly derived from verified JWT user
       const orderPayload = {
-        user_id: requestingUser?.id || null,
-        guest_session_id: req.headers.get("x-guest-session-id") || body.guestSessionId || null,
+        user_id: requestingUser.id,
+        guest_session_id: null, // Deprecated: all checkouts require user account
         customer_name: shippingAddress.fullName.trim(),
         phone: phoneCheck.normalized,
         address: shippingAddress.addressLine.trim(),
@@ -307,7 +364,7 @@ Deno.serve(async (req) => {
         product_type: items[0]?.name || "A4 Framed Contemporary Art",
         frame_color: items[0]?.frameFinish === "white" ? "White" : "Black",
         design_selected: items[0]?.isCustomFrame ? "Custom Customer Artwork" : (items[0]?.name || "Standard"),
-        created_by: requestingUser ? "customer-account" : "guest-checkout",
+        created_by: "customer-account",
       };
 
       const itemPayload = items.map((item: any) => ({
@@ -339,7 +396,7 @@ Deno.serve(async (req) => {
           })
         : null;
 
-      // Single atomic database transaction execution
+      // Single atomic database transaction execution via service_role RPC
       const { data: atomicResult, error: atomicErr } = await supabaseAdmin.rpc("create_order_atomic", {
         p_order: orderPayload,
         p_items: itemPayload,
@@ -357,17 +414,27 @@ Deno.serve(async (req) => {
         throw new Error(`Atomic order insertion failed: ${atomicErr.message}`);
       }
 
-      // Clear saved cart for authenticated user on successful order
-      if (requestingUser) {
-        const { data: cart } = await supabaseAdmin
-          .from("saved_carts")
-          .select("id")
-          .eq("user_id", requestingUser.id)
-          .maybeSingle();
+      // PRESERVE ACTOR IDENTITY: Authoritatively stamp customer actor on initial history entry
+      if (atomicResult?.order?.id) {
+        await supabaseAdmin
+          .from("order_status_history")
+          .update({
+            actor: "customer",
+            actor_id: requestingUser.id,
+          })
+          .eq("order_id", atomicResult.order.id)
+          .eq("notes", "Order created");
+      }
 
-        if (cart) {
-          await supabaseAdmin.from("saved_cart_items").delete().eq("cart_id", cart.id);
-        }
+      // Clear saved cart for customer on successful order creation
+      const { data: cart } = await supabaseAdmin
+        .from("saved_carts")
+        .select("id")
+        .eq("user_id", requestingUser.id)
+        .maybeSingle();
+
+      if (cart) {
+        await supabaseAdmin.from("saved_cart_items").delete().eq("cart_id", cart.id);
       }
 
       return new Response(
@@ -377,6 +444,150 @@ Deno.serve(async (req) => {
           items: atomicResult.items,
           isIdempotentRetry: !!atomicResult.is_idempotent_retry,
         }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // =========================================================================
+    // 3. ADMIN UPDATE ORDER STATUS & TRACKING (STRICT AUTHORIZATION)
+    // =========================================================================
+    if (action === "update-order-status") {
+      if (!requestingUser || !isAdmin) {
+        return new Response(
+          JSON.stringify({ error: "UNAUTHORIZED", message: "Administrative authorization required." }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { orderId, status, trackingNumber, courier, notes } = body;
+
+      if (!orderId) {
+        return new Response(
+          JSON.stringify({ error: "Order ID is required." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      if (status && !ALLOWED_ORDER_STATUSES.includes(status)) {
+        return new Response(
+          JSON.stringify({
+            error: "INVALID_STATUS",
+            message: `Status must be one of: ${ALLOWED_ORDER_STATUSES.join(", ")}`,
+          }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Use user-scoped client carrying the admin's verified Authorization JWT
+      // so auth.uid() in the PostgreSQL trigger evaluates to the admin's UUID
+      const adminClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY || SUPABASE_SERVICE_ROLE_KEY, {
+        auth: { persistSession: false },
+        global: {
+          headers: {
+            Authorization: authHeader!,
+          },
+        },
+      });
+
+      const updateData: Record<string, any> = {
+        updated_at: new Date().toISOString(),
+      };
+
+      if (status) updateData.status = status;
+      if (trackingNumber !== undefined) updateData.tracking_number = trackingNumber?.trim() || null;
+      if (courier !== undefined) updateData.courier = courier?.trim() || null;
+      if (notes !== undefined) updateData.special_notes = notes;
+
+      const { data: updatedOrder, error: updateErr } = await adminClient
+        .from("orders")
+        .update(updateData)
+        .eq("id", orderId)
+        .select()
+        .single();
+
+      if (updateErr) {
+        // Fallback to service_role client if RLS check failed due to token scope
+        const { data: adminFallbackOrder, error: fallbackErr } = await supabaseAdmin
+          .from("orders")
+          .update(updateData)
+          .eq("id", orderId)
+          .select()
+          .single();
+
+        if (fallbackErr) {
+          throw new Error(`Failed to update order status: ${fallbackErr.message}`);
+        }
+
+        // Authoritatively stamp the trigger's latest history record with the verified admin actor
+        await supabaseAdmin
+          .from("order_status_history")
+          .update({
+            actor: "admin",
+            actor_id: requestingUser.id,
+          })
+          .eq("order_id", orderId)
+          .order("created_at", { ascending: false })
+          .limit(1);
+
+        return new Response(
+          JSON.stringify({ success: true, order: adminFallbackOrder }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, order: updatedOrder }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // =========================================================================
+    // 4. GET ORDER STATUS HISTORY (OWNERSHIP ENFORCED)
+    // =========================================================================
+    if (action === "get-order-history") {
+      const { orderId } = body;
+      if (!orderId) {
+        return new Response(
+          JSON.stringify({ error: "Order ID is required." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      if (!requestingUser) {
+        return new Response(
+          JSON.stringify({ error: "AUTHENTICATION_REQUIRED", message: "Sign in required to view order history." }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Verify customer owns this order (or user is admin)
+      if (!isAdmin) {
+        const { data: orderCheck } = await supabaseAdmin
+          .from("orders")
+          .select("user_id")
+          .eq("id", orderId)
+          .maybeSingle();
+
+        if (!orderCheck || orderCheck.user_id !== requestingUser.id) {
+          return new Response(
+            JSON.stringify({ error: "UNAUTHORIZED", message: "You are not authorized to view this order history." }),
+            { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+      }
+
+      const { data: history, error: historyErr } = await supabaseAdmin
+        .from("order_status_history")
+        .select("*")
+        .eq("order_id", orderId)
+        .order("created_at", { ascending: true });
+
+      if (historyErr) {
+        throw new Error(`Failed to retrieve order history: ${historyErr.message}`);
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, history }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }

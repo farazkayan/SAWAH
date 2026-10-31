@@ -27,6 +27,8 @@ function mapDbRowToOrder(row: any): Order {
     balanceDue: Number(row.balance_due),
     status: row.status as OrderStatus,
     packagingChecklist: Array.isArray(row.packaging_checklist) ? row.packaging_checklist : [],
+    courier: row.courier || undefined,
+    trackingNumber: row.tracking_number || undefined,
     createdBy: row.created_by || 'admin',
     createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now(),
     updatedAt: row.updated_at ? new Date(row.updated_at).getTime() : Date.now(),
@@ -175,16 +177,24 @@ export async function createOrder(
   return fullOrder;
 }
 
-export async function updateOrderStatus(orderId: string, status: OrderStatus): Promise<void> {
+export async function updateOrderStatus(
+  orderId: string,
+  status: OrderStatus,
+  options?: { courier?: string; trackingNumber?: string }
+): Promise<void> {
   const timestamp = Date.now();
   if (isSupabaseConfigured()) {
     try {
+      const updatePayload: any = {
+        status,
+        updated_at: new Date(timestamp).toISOString(),
+      };
+      if (options?.courier !== undefined) updatePayload.courier = options.courier;
+      if (options?.trackingNumber !== undefined) updatePayload.tracking_number = options.trackingNumber;
+
       const { error } = await supabase
         .from('orders')
-        .update({
-          status,
-          updated_at: new Date(timestamp).toISOString(),
-        })
+        .update(updatePayload)
         .eq('id', orderId);
 
       if (error) throw error;
@@ -195,7 +205,17 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus): P
 
   // Update local cache
   const local = getLocalOrders();
-  const updated = local.map(o => o.id === orderId ? { ...o, status, updatedAt: timestamp } : o);
+  const updated = local.map(o =>
+    o.id === orderId
+      ? {
+          ...o,
+          status,
+          ...(options?.courier ? { courier: options.courier } : {}),
+          ...(options?.trackingNumber ? { trackingNumber: options.trackingNumber } : {}),
+          updatedAt: timestamp,
+        }
+      : o
+  );
   saveLocalOrders(updated);
 }
 
@@ -227,6 +247,8 @@ export async function updateOrder(orderId: string, orderData: Partial<Order>): P
       if (orderData.specialNotes !== undefined) dbUpdates.special_notes = orderData.specialNotes;
       if (orderData.deliveryMethod !== undefined) dbUpdates.delivery_method = orderData.deliveryMethod;
       if (orderData.estimatedDeliveryDate !== undefined) dbUpdates.estimated_delivery_date = orderData.estimatedDeliveryDate;
+      if (orderData.courier !== undefined) dbUpdates.courier = orderData.courier;
+      if (orderData.trackingNumber !== undefined) dbUpdates.tracking_number = orderData.trackingNumber;
 
       const { error } = await supabase
         .from('orders')

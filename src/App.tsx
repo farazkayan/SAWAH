@@ -11,12 +11,14 @@ import { AnnouncementBar } from './components/layout/AnnouncementBar';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { CartDrawer } from './components/cart/CartDrawer';
+import { AuthModal } from './components/auth/AuthModal';
 
 import { HomePage } from './pages/HomePage';
 import { ShopPage } from './pages/ShopPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { OrderConfirmationPage } from './pages/OrderConfirmationPage';
+import { AccountPage } from './pages/AccountPage';
 import { AboutPage } from './pages/AboutPage';
 import { DeliveryPage } from './pages/DeliveryPage';
 import { FaqPage } from './pages/FaqPage';
@@ -74,33 +76,41 @@ function RouteSwitch() {
     return <CheckoutPage />;
   }
 
-  // 8. Order Confirmation Page: /order-confirmation/:orderId
+  // 8. Customer Account / Tracking: /account and /account/orders/:orderId
+  if (clean === '/account' || clean.startsWith('/account/')) {
+    const orderId = clean.startsWith('/account/orders/')
+      ? clean.replace(/^\/account\/orders\//, '').split('/')[0]
+      : undefined;
+    return <AccountPage initialOrderId={orderId} />;
+  }
+
+  // 9. Order Confirmation Page: /order-confirmation/:orderId
   if (clean.startsWith('/order-confirmation/')) {
     const orderId = clean.replace(/^\/order-confirmation\//, '').split('/')[0];
     return <OrderConfirmationPage orderId={orderId} />;
   }
 
-  // 9. About Page
+  // 10. About Page
   if (clean === '/about') {
     return <AboutPage />;
   }
 
-  // 10. Delivery & Care Page
+  // 11. Delivery & Care Page
   if (clean === '/delivery') {
     return <DeliveryPage />;
   }
 
-  // 11. FAQ Page
+  // 12. FAQ Page
   if (clean === '/faq') {
     return <FaqPage />;
   }
 
-  // 12. Contact Page
+  // 13. Contact Page
   if (clean === '/contact') {
     return <ContactPage />;
   }
 
-  // 13. Fallback 404
+  // 14. Fallback 404
   return <NotFoundPage />;
 }
 
@@ -123,6 +133,9 @@ export default function App() {
 
             {/* Shared Cart Drawer Modal */}
             <CartDrawer />
+
+            {/* Customer Authentication Modal */}
+            <AuthModal />
 
             {/* Editorial Footer */}
             <Footer />

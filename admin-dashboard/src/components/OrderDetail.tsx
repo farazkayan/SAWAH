@@ -16,6 +16,7 @@ import {
   Check,
   Sparkles,
   Download,
+  Clock,
   Image as ImageIcon
 } from 'lucide-react';
 import { updateOrderStatus, deleteOrder, updateOrder } from '../lib/orders';
@@ -35,6 +36,10 @@ interface OrderDetailProps {
 export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
   const [updating, setUpdating] = useState(false);
   const [currentStatus, setCurrentStatus] = useState<OrderStatus>(order.status);
+  const [courier, setCourier] = useState(order.courier || '');
+  const [trackingNumber, setTrackingNumber] = useState(order.trackingNumber || '');
+  const [savingLogistics, setSavingLogistics] = useState(false);
+  const [orderHistory, setOrderHistory] = useState<any[]>([]);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [packagingItems, setPackagingItems] = useState<string[]>([]);
   const [checklist, setChecklist] = useState<boolean[]>([]);
@@ -73,7 +78,7 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
         }
         setChecklist(initialChecklist);
 
-        // Fetch relational order items from Supabase
+        // Fetch relational order items and order status history from Supabase
         if (isSupabaseConfigured()) {
           const { data } = await supabase
             .from('order_items')
@@ -81,6 +86,15 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
             .eq('order_id', order.id);
           if (data && data.length > 0) {
             setOrderItems(data);
+          }
+
+          const { data: histData } = await supabase
+            .from('order_status_history')
+            .select('*')
+            .eq('order_id', order.id)
+            .order('created_at', { ascending: false });
+          if (histData) {
+            setOrderHistory(histData);
           }
         }
       } catch (err) {
@@ -130,13 +144,42 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
   const handleStatusUpdate = async (newStatus: OrderStatus) => {
     setUpdating(true);
     try {
-      await updateOrderStatus(order.id, newStatus);
+      await updateOrderStatus(order.id, newStatus, {
+        courier: courier.trim() || undefined,
+        trackingNumber: trackingNumber.trim() || undefined,
+      });
       setCurrentStatus(newStatus);
+      
+      // Refresh status history
+      if (isSupabaseConfigured()) {
+        const { data: histData } = await supabase
+          .from('order_status_history')
+          .select('*')
+          .eq('order_id', order.id)
+          .order('created_at', { ascending: false });
+        if (histData) setOrderHistory(histData);
+      }
+      
       toast.success('Status Updated', `Order ${order.id} is now ${newStatus}.`);
     } catch (err) {
       toast.error('Update Failed');
     } finally {
       setUpdating(false);
+    }
+  };
+
+  const handleSaveLogistics = async () => {
+    setSavingLogistics(true);
+    try {
+      await updateOrder(order.id, {
+        courier: courier.trim() || undefined,
+        trackingNumber: trackingNumber.trim() || undefined,
+      });
+      toast.success('Logistics Updated', 'Courier and tracking number saved.');
+    } catch (err: any) {
+      toast.error('Update Failed', err?.message || 'Could not save logistics.');
+    } finally {
+      setSavingLogistics(false);
     }
   };
 
@@ -342,11 +385,13 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
               <div className="label mb-0">Current Status:</div>
               <span className={`
                 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider
-                ${currentStatus === 'Completed' ? 'bg-sawah-success/20 text-sawah-success' : ''}
+                ${['Completed', 'Delivered'].includes(currentStatus) ? 'bg-sawah-success/20 text-sawah-success' : ''}
                 ${currentStatus === 'Pending' ? 'bg-sawah-warning/20 text-sawah-warning' : ''}
-                ${currentStatus === 'Processing' ? 'bg-blue-500/20 text-blue-400' : ''}
-                ${currentStatus === 'Cancelled' ? 'bg-sawah-danger/20 text-sawah-danger' : ''}
+                ${currentStatus === 'Confirmed' ? 'bg-blue-500/20 text-blue-400' : ''}
+                ${currentStatus === 'Processing' ? 'bg-indigo-500/20 text-indigo-400' : ''}
+                ${['Cancelled', 'Refunded'].includes(currentStatus) ? 'bg-sawah-danger/20 text-sawah-danger' : ''}
                 ${currentStatus === 'Shipped' ? 'bg-purple-500/20 text-purple-400' : ''}
+                ${currentStatus === 'Out for Delivery' ? 'bg-amber-500/20 text-amber-300' : ''}
               `}>
                 {currentStatus}
               </span>
@@ -361,6 +406,46 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
               >
                 {ORDER_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
+            </div>
+          </div>
+
+          {/* Courier & Tracking Assignment */}
+          <div className="p-4 bg-sawah-card rounded-lg border border-sawah-border space-y-3">
+            <div className="flex items-center justify-between border-b border-sawah-border/50 pb-2">
+              <div className="flex items-center gap-2 text-sawah-muted">
+                <Truck size={16} />
+                <h4 className="text-xs font-bold uppercase tracking-widest text-sawah-cream">Courier &amp; Tracking</h4>
+              </div>
+              <button
+                type="button"
+                onClick={handleSaveLogistics}
+                disabled={savingLogistics}
+                className="bg-sawah-cream text-sawah-bg hover:bg-sawah-accentHover px-3 py-1 rounded text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {savingLogistics ? 'Saving...' : 'Save Logistics'}
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div>
+                <label className="label mb-1 text-sawah-muted text-[10px]">Courier Partner</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Steadfast, Pathao, RedX"
+                  value={courier}
+                  onChange={(e) => setCourier(e.target.value)}
+                  className="input-field py-1.5 text-xs"
+                />
+              </div>
+              <div>
+                <label className="label mb-1 text-sawah-muted text-[10px]">Tracking Number / Waybill</label>
+                <input
+                  type="text"
+                  placeholder="e.g. SF-982314-DH"
+                  value={trackingNumber}
+                  onChange={(e) => setTrackingNumber(e.target.value)}
+                  className="input-field py-1.5 text-xs font-mono"
+                />
+              </div>
             </div>
           </div>
 
@@ -583,6 +668,49 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
               </div>
             </div>
           </div>
+
+          {/* Status History Audit Trail */}
+          <section className="space-y-4">
+            <div className="flex items-center gap-2 text-sawah-muted border-b border-sawah-border pb-2">
+              <Clock size={16} />
+              <h4 className="text-xs font-bold uppercase tracking-widest text-sawah-cream">
+                Status History ({orderHistory.length})
+              </h4>
+            </div>
+
+            {orderHistory.length === 0 ? (
+              <p className="text-xs text-sawah-muted italic">No status history records available yet.</p>
+            ) : (
+              <div className="space-y-2 max-h-48 overflow-y-auto no-scrollbar">
+                {orderHistory.map((h) => (
+                  <div
+                    key={h.id}
+                    className="p-3 bg-sawah-bg/60 border border-sawah-border/50 rounded flex items-start justify-between text-xs gap-3"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-sawah-cream">{h.status}</span>
+                        <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-sawah-card text-sawah-muted border border-sawah-border/40">
+                          {h.actor}
+                        </span>
+                      </div>
+                      {h.notes && (
+                        <p className="text-[11px] text-sawah-muted mt-1 leading-snug">{h.notes}</p>
+                      )}
+                    </div>
+                    <span className="font-mono text-[10px] text-sawah-muted shrink-0">
+                      {new Date(h.created_at).toLocaleString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
 
         <div className="sticky bottom-0 bg-sawah-sidebar border-t border-sawah-border p-6 space-y-4">

@@ -201,16 +201,20 @@ export function AllOrders({ orders, onOrderClick, title, showUrgency, showStats 
             />
           </div>
           <select 
-            className="input-field w-32 text-[10px]"
+            className="input-field w-36 text-[10px]"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
             <option value="All">All Status</option>
             <option value="Pending">Pending</option>
+            <option value="Confirmed">Confirmed</option>
             <option value="Processing">Processing</option>
             <option value="Shipped">Shipped</option>
+            <option value="Out for Delivery">Out for Delivery</option>
+            <option value="Delivered">Delivered</option>
             <option value="Completed">Completed</option>
             <option value="Cancelled">Cancelled</option>
+            <option value="Refunded">Refunded</option>
           </select>
           <div className="flex items-center gap-2 bg-sawah-sidebar border border-sawah-border rounded-md px-2">
             <Calendar size={14} className="text-sawah-muted" />
@@ -321,11 +325,13 @@ export function AllOrders({ orders, onOrderClick, title, showUrgency, showStats 
                       <td className="px-6 py-4">
                         <span className={`
                           px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-tighter
-                          ${order.status === 'Completed' ? 'bg-sawah-success/20 text-sawah-success' : ''}
+                          ${['Completed', 'Delivered'].includes(order.status) ? 'bg-sawah-success/20 text-sawah-success' : ''}
                           ${order.status === 'Pending' ? 'bg-sawah-warning/20 text-sawah-warning' : ''}
-                          ${order.status === 'Processing' ? 'bg-blue-500/20 text-blue-400' : ''}
-                          ${order.status === 'Cancelled' ? 'bg-sawah-danger/20 text-sawah-danger' : ''}
+                          ${order.status === 'Confirmed' ? 'bg-blue-500/20 text-blue-400' : ''}
+                          ${order.status === 'Processing' ? 'bg-indigo-500/20 text-indigo-400' : ''}
+                          ${['Cancelled', 'Refunded'].includes(order.status) ? 'bg-sawah-danger/20 text-sawah-danger' : ''}
                           ${order.status === 'Shipped' ? 'bg-purple-500/20 text-purple-400' : ''}
+                          ${order.status === 'Out for Delivery' ? 'bg-amber-500/20 text-amber-300' : ''}
                         `}>
                           {order.status}
                         </span>

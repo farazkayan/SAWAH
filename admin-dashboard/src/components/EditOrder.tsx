@@ -7,7 +7,8 @@ import {
   PRODUCT_TYPES as STATIC_PRODUCT_TYPES, 
   FRAME_COLORS as STATIC_FRAME_COLORS, 
   DELIVERY_METHODS, 
-  PAYMENT_STATUSES 
+  PAYMENT_STATUSES,
+  ORDER_STATUSES 
 } from '../constants';
 import { Package, User, MapPin, Truck, DollarSign, Save, X } from 'lucide-react';
 import { toast } from '../lib/toast';
@@ -41,6 +42,8 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
     paymentStatus: order.paymentStatus,
     amountReceived: order.amountReceived,
     status: order.status,
+    courier: order.courier || '',
+    trackingNumber: order.trackingNumber || '',
   });
 
   useEffect(() => {
@@ -266,6 +269,17 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
                 />
               </div>
               <div>
+                <label className="label">Order Status</label>
+                <select 
+                  name="status"
+                  className="input-field"
+                  value={formData.status}
+                  onChange={handleInputChange}
+                >
+                  {ORDER_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+              <div>
                 <label className="label">Payment Status</label>
                 <select 
                   name="paymentStatus"
@@ -277,6 +291,28 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
                 </select>
               </div>
               <div>
+                <label className="label">Courier Partner</label>
+                <input 
+                  type="text" 
+                  name="courier"
+                  placeholder="e.g. Steadfast, Pathao"
+                  className="input-field" 
+                  value={formData.courier}
+                  onChange={handleInputChange}
+                />
+              </div>
+              <div>
+                <label className="label">Tracking Number</label>
+                <input 
+                  type="text" 
+                  name="trackingNumber"
+                  placeholder="e.g. SF-982314-DH"
+                  className="input-field font-mono" 
+                  value={formData.trackingNumber}
+                  onChange={handleInputChange}
+                />
+              </div>
+              <div className="col-span-2">
                 <label className="label">Amount Received (Tk)</label>
                 <input 
                   type="number" 

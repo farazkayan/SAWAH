@@ -1,4 +1,14 @@
-export type OrderStatus = 'Pending' | 'Processing' | 'Shipped' | 'Completed' | 'Cancelled';
+export type OrderStatus =
+  | 'Pending'
+  | 'Confirmed'
+  | 'Processing'
+  | 'Shipped'
+  | 'Out for Delivery'
+  | 'Delivered'
+  | 'Completed'
+  | 'Cancelled'
+  | 'Refunded';
+
 export type PaymentStatus = 'Unpaid' | 'Partially Paid' | 'Paid';
 
 export interface Order {
@@ -24,6 +34,8 @@ export interface Order {
   balanceDue: number;
   status: OrderStatus;
   packagingChecklist?: boolean[]; // indexed array matching settings.packagingItems
+  courier?: string;
+  trackingNumber?: string;
   createdBy: string; // admin email
   createdAt: number; // timestamp
   updatedAt: number; // timestamp

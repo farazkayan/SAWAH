@@ -125,8 +125,11 @@ export async function submitOrder(
   }
 
   const confirmedOrder: CustomerOrder = {
+    id: dbOrder.id,
     orderId: dbOrder.id, // Strictly server-issued SW-XXXX
+    orderNumber: dbOrder.order_number,
     createdAt: dbOrder.created_at || new Date().toISOString(),
+    updatedAt: dbOrder.updated_at || new Date().toISOString(),
     items: payload.items,
     subtotal: Number(dbOrder.total_price),
     savings: Number(dbOrder.bundle_savings),
@@ -137,7 +140,10 @@ export async function submitOrder(
     shippingAddress: payload.shippingAddress,
     deliverySpeed: payload.deliverySpeed,
     paymentMethod: payload.paymentMethod,
-    status: 'confirmed',
+    paymentStatus: dbOrder.payment_status || 'Unpaid',
+    status: dbOrder.status || 'Pending',
+    trackingNumber: dbOrder.tracking_number,
+    courier: dbOrder.courier,
   };
 
   saveLocalOrder(confirmedOrder);
@@ -165,33 +171,150 @@ export function getStoredOrders(): CustomerOrder[] {
   }
 }
 
-export async function getOrderById(orderId: string): Promise<CustomerOrder | null> {
-  // Check local cache first
-  const localOrders = getStoredOrders();
-  const local = localOrders.find((o) => o.orderId === orderId);
-  if (local) return local;
+/**
+ * Fetches all orders belonging to the currently authenticated customer.
+ */
+export async function fetchCustomerOrders(): Promise<CustomerOrder[]> {
+  if (!isSupabaseConfigured()) {
+    return getStoredOrders();
+  }
 
-  // Query Supabase if configured
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.user) {
+    return [];
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('orders')
+      .select(`
+        id,
+        order_number,
+        created_at,
+        updated_at,
+        customer_name,
+        phone,
+        address,
+        district,
+        city_zone,
+        delivery_method,
+        delivery_speed,
+        payment_method,
+        payment_status,
+        status,
+        quantity,
+        unit_price,
+        total_price,
+        bundle_savings,
+        delivery_charge,
+        grand_total,
+        tracking_number,
+        courier,
+        special_notes,
+        order_items (
+          id,
+          product_id,
+          product_name,
+          frame_finish,
+          orientation,
+          quantity,
+          unit_price,
+          total_price,
+          is_custom_frame,
+          custom_thumbnail_url
+        )
+      `)
+      .order('created_at', { ascending: false });
+
+    if (error || !data) {
+      console.warn('Failed to fetch customer orders:', error);
+      return getStoredOrders();
+    }
+
+    return data.map((row: any) => ({
+      id: row.id,
+      orderId: row.id,
+      orderNumber: row.order_number,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      items: (row.order_items || []).map((item: any, idx: number) => ({
+        id: item.id || `item-${idx}`,
+        productId: item.product_id,
+        variantId: `v-${item.frame_finish}`,
+        name: item.product_name,
+        sizeName: 'A4',
+        dimensions: '210 × 297 mm',
+        price: Number(item.unit_price),
+        quantity: item.quantity,
+        imagePath: item.custom_thumbnail_url || (item.frame_finish === 'white' ? '/images/products/a4-white-portrait.webp' : '/images/products/a4-black-portrait.webp'),
+        frameTone: item.frame_finish === 'white' ? 'white' : 'black',
+        selectedMat: 'Custom Mount',
+        isCustomFrame: item.is_custom_frame,
+        frameFinish: item.frame_finish,
+        orientation: item.orientation,
+        customThumbnailUrl: item.custom_thumbnail_url,
+      })),
+      subtotal: Number(row.total_price),
+      savings: Number(row.bundle_savings || 0),
+      deliveryFee: Number(row.delivery_charge || 0),
+      total: Number(row.grand_total),
+      totalFrames: row.quantity,
+      bundleTierLabel: `${row.quantity} ${row.quantity === 1 ? 'frame' : 'frames'}`,
+      shippingAddress: {
+        fullName: row.customer_name,
+        phoneNumber: row.phone,
+        addressLine: row.address,
+        cityZone: row.city_zone as any,
+        specialNotes: row.special_notes,
+      },
+      deliverySpeed: row.delivery_speed as any,
+      paymentMethod: row.payment_method as any,
+      paymentStatus: row.payment_status as any,
+      status: row.status as any,
+      trackingNumber: row.tracking_number,
+      courier: row.courier,
+      specialNotes: row.special_notes,
+    }));
+  } catch (err) {
+    console.warn('Error fetching customer orders:', err);
+    return getStoredOrders();
+  }
+}
+
+/**
+ * Fetches single order detail along with its immutable status history.
+ */
+export async function getOrderById(orderId: string): Promise<CustomerOrder | null> {
   if (isSupabaseConfigured()) {
     try {
       const { data, error } = await supabase
         .from('orders')
         .select(`
           id,
+          order_number,
           created_at,
+          updated_at,
           customer_name,
           phone,
           address,
+          district,
           city_zone,
+          delivery_method,
           delivery_speed,
           payment_method,
+          payment_status,
           status,
           quantity,
+          unit_price,
           total_price,
           bundle_savings,
           delivery_charge,
           grand_total,
+          tracking_number,
+          courier,
+          special_notes,
           order_items (
+            id,
             product_id,
             product_name,
             frame_finish,
@@ -207,11 +330,33 @@ export async function getOrderById(orderId: string): Promise<CustomerOrder | nul
         .maybeSingle();
 
       if (!error && data) {
+        // Query status history
+        const { data: historyData } = await supabase
+          .from('order_status_history')
+          .select('*')
+          .eq('order_id', orderId)
+          .order('created_at', { ascending: true });
+
+        const history = (historyData || []).map((h: any) => ({
+          id: h.id,
+          orderId: h.order_id,
+          status: h.status,
+          notes: h.notes,
+          trackingNumber: h.tracking_number,
+          courier: h.courier,
+          actor: h.actor,
+          actorId: h.actor_id,
+          createdAt: h.created_at,
+        }));
+
         const order: CustomerOrder = {
+          id: data.id,
           orderId: data.id,
+          orderNumber: data.order_number,
           createdAt: data.created_at,
+          updatedAt: data.updated_at,
           items: (data.order_items || []).map((item: any, idx: number) => ({
-            id: `item-${idx}`,
+            id: item.id || `item-${idx}`,
             productId: item.product_id,
             variantId: `v-${item.frame_finish}`,
             name: item.product_name,
@@ -228,20 +373,26 @@ export async function getOrderById(orderId: string): Promise<CustomerOrder | nul
             customThumbnailUrl: item.custom_thumbnail_url,
           })),
           subtotal: Number(data.total_price),
-          savings: Number(data.bundle_savings),
-          deliveryFee: Number(data.delivery_charge),
+          savings: Number(data.bundle_savings || 0),
+          deliveryFee: Number(data.delivery_charge || 0),
           total: Number(data.grand_total),
           totalFrames: data.quantity,
-          bundleTierLabel: `${data.quantity} pieces`,
+          bundleTierLabel: `${data.quantity} ${data.quantity === 1 ? 'frame' : 'frames'}`,
           shippingAddress: {
             fullName: data.customer_name,
             phoneNumber: data.phone,
             addressLine: data.address,
             cityZone: data.city_zone as any,
+            specialNotes: data.special_notes,
           },
           deliverySpeed: data.delivery_speed as any,
           paymentMethod: data.payment_method as any,
-          status: 'confirmed',
+          paymentStatus: data.payment_status as any,
+          status: data.status as any,
+          trackingNumber: data.tracking_number,
+          courier: data.courier,
+          specialNotes: data.special_notes,
+          history,
         };
         saveLocalOrder(order);
         return order;
@@ -251,5 +402,7 @@ export async function getOrderById(orderId: string): Promise<CustomerOrder | nul
     }
   }
 
-  return null;
+  // Fallback to local storage cache
+  const localOrders = getStoredOrders();
+  return localOrders.find((o) => o.orderId === orderId) || null;
 }

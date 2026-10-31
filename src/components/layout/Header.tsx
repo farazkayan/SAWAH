@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useRouter } from '../../context/RouterContext';
 import { useCart } from '../../context/CartContext';
+import { useCustomerAuth } from '../../context/AuthContext';
 import { SearchModal } from './SearchModal';
-import { Search, ShoppingBag, Menu, X, ArrowRight } from 'lucide-react';
+import { Search, ShoppingBag, Menu, X, ArrowRight, User as UserIcon } from 'lucide-react';
 
 export const Header: React.FC = () => {
   const { path } = useRouter();
   const { itemCount, openCart } = useCart();
+  const { user, isEmailVerified, openAuthModal } = useCustomerAuth();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -123,16 +125,39 @@ export const Header: React.FC = () => {
               </Link>
             </nav>
 
-            {/* Zone 3: Search and Bag Action (Clean, single-line actions) */}
-            <div className="flex items-center gap-3 shrink-0">
+            {/* Zone 3: Search, Account, and Bag Action */}
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <button
                 onClick={() => setIsSearchOpen(true)}
                 aria-label="Search frames"
-                className="flex items-center gap-2 p-2 text-[#77766C] hover:text-[#1F211D] transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 p-2 text-[#77766C] hover:text-[#1F211D] transition-colors cursor-pointer"
               >
                 <Search className="w-4 h-4 stroke-[1.75]" />
                 <span className="hidden sm:inline text-xs tracking-[0.08em] uppercase font-medium">Search</span>
               </button>
+
+              {user ? (
+                <Link
+                  href="/account"
+                  className="flex items-center gap-1.5 p-2 text-[#77766C] hover:text-[#1F211D] transition-colors relative cursor-pointer"
+                  title="My SAWAH Account"
+                >
+                  <UserIcon className="w-4 h-4 stroke-[1.75]" />
+                  <span className="hidden sm:inline text-xs tracking-[0.08em] uppercase font-medium">Account</span>
+                  {!isEmailVerified && (
+                    <span className="absolute top-1.5 right-1 w-2 h-2 bg-amber-500 rounded-full" title="Verification required" />
+                  )}
+                </Link>
+              ) : (
+                <button
+                  onClick={() => openAuthModal('sign-in', '/account')}
+                  className="flex items-center gap-1.5 p-2 text-[#77766C] hover:text-[#1F211D] transition-colors cursor-pointer"
+                  title="Sign In or Register"
+                >
+                  <UserIcon className="w-4 h-4 stroke-[1.75]" />
+                  <span className="hidden sm:inline text-xs tracking-[0.08em] uppercase font-medium">Sign In</span>
+                </button>
+              )}
 
               <button
                 onClick={openCart}
