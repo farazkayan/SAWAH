@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { Link } from '../context/RouterContext';
 import { Product, Collection } from '../types';
 import { getProducts, getCollections, getCollectionPricing, subscribeToCatalog } from '../services/product-service';
@@ -7,11 +7,101 @@ import { FlowButton } from '../components/ui/flow-button';
 import { HeroShowcase } from '../components/home/HeroShowcase';
 import { PictureRailGallery, adaptProductsToPictureRailItems } from '../components/ui/picture-rail-gallery';
 import { EditorialMarquee } from '../components/home/EditorialMarquee';
+import { MarqueeAlongSvgPath } from '../components/ui/marquee-along-svg-path';
+import { getProductMediaUrl } from '../utils/media';
 import { formatPrice } from '../utils/pricing';
 import { ArrowRight, Sparkles, Upload } from 'lucide-react';
 
+const FLOWING_FRAME_PATH =
+  'M1.12756 531.57C28.0893 516.8 74.8013 483.241 115.862 435.167M115.862 435.167C142.71 403.734 167.142 366.095 182.056 323.447C229.212 188.604 -65.6747 303.582 53.6794 397.09C73.8056 412.858 94.5052 425.626 115.862 435.167ZM115.862 435.167C221.157 482.211 342.426 450.85 489.709 314.125C517.752 288.093 540.139 265.319 557.876 245.305M557.876 245.305C652.19 138.884 615.024 110.493 597.546 85.1004C576.782 54.9327 401.867 14.2899 417.559 188.351C424.308 263.214 481.985 261.608 557.876 245.305ZM557.876 245.305C646.667 226.232 760.389 187.041 846.65 226.667M846.65 226.667C858.081 231.918 869.031 238.554 879.376 246.804C1034.5 370.518 957.576 540.884 843.253 562.658C768.137 576.964 767.606 395.943 846.65 226.667ZM846.65 226.667C887.908 138.309 950.848 53.1511 1036.18 0.642822';
+
+interface FlowingCatalogueItemProps {
+  product: Product;
+}
+
+const FlowingCatalogueItem: React.FC<FlowingCatalogueItemProps> = ({ product }) => {
+  const [imgError, setImgError] = useState(false);
+  const isLandscape = product.orientation === 'landscape';
+  const mediaUrl = getProductMediaUrl(product.imagePath);
+
+  return (
+    <Link
+      href={`/products/${product.slug}`}
+      className="block cursor-pointer select-none group focus-visible:outline-hidden"
+      draggable={false}
+      aria-label={`View ${product.name}`}
+    >
+      <div
+        className={`overflow-hidden rounded-[1.5px] bg-[#FAF8F5] border border-[#1F211D]/15 shadow-2xs transition-transform duration-200 ease-out group-hover:scale-130 flex items-center justify-center ${
+          isLandscape
+            ? 'w-13 sm:w-15 md:w-16 lg:w-17 aspect-[297/210]'
+            : 'w-9 sm:w-11 md:w-12 lg:w-13 aspect-[210/297]'
+        }`}
+      >
+        {!imgError && mediaUrl ? (
+          <img
+            src={mediaUrl}
+            alt={product.name}
+            className="w-full h-full object-cover select-none pointer-events-none"
+            draggable={false}
+            onError={() => setImgError(true)}
+          />
+        ) : (
+          <svg
+            viewBox={isLandscape ? '0 0 297 210' : '0 0 210 297'}
+            className="w-full h-full object-cover select-none pointer-events-none"
+            aria-hidden="true"
+          >
+            <rect
+              width={isLandscape ? 297 : 210}
+              height={isLandscape ? 210 : 297}
+              fill={product.finish === 'white' ? '#FAF8F5' : '#191A18'}
+            />
+            <rect
+              x={isLandscape ? 10 : 8}
+              y={isLandscape ? 10 : 8}
+              width={isLandscape ? 277 : 194}
+              height={isLandscape ? 190 : 281}
+              fill="#F5F2EB"
+              stroke={product.finish === 'white' ? '#E2DDD4' : '#2D2E2B'}
+              strokeWidth="1.2"
+            />
+            <circle
+              cx={isLandscape ? 148 : 105}
+              cy={isLandscape ? 82 : 112}
+              r={isLandscape ? 28 : 34}
+              fill="#F15B3B"
+              opacity="0.95"
+            />
+            <path
+              d={
+                isLandscape
+                  ? 'M 58 160 Q 110 90 170 120 T 240 160 Z'
+                  : 'M 50 215 L 50 148 A 45 45 0 0 1 148 148 L 148 215 Z'
+              }
+              fill={product.finish === 'white' ? '#1F211D' : '#2D2E2B'}
+            />
+            <text
+              x={isLandscape ? 148 : 105}
+              y={isLandscape ? 182 : 248}
+              fontFamily="Georgia, serif"
+              fontSize={isLandscape ? '9' : '10'}
+              fill={product.finish === 'white' ? '#1F211D' : '#88857C'}
+              textAnchor="middle"
+              letterSpacing="0.14em"
+            >
+              SAWAH
+            </text>
+          </svg>
+        )}
+      </div>
+    </Link>
+  );
+};
+
 export const HomePage: React.FC = () => {
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -21,6 +111,7 @@ export const HomePage: React.FC = () => {
       const featured = prods.filter((p) => p.featured);
       const prodsToShow = featured.length > 0 ? featured : prods;
       setFeaturedProducts(prodsToShow.slice(0, 4));
+      setAllProducts(prods);
       setCollections(cols);
     } finally {
       setLoading(false);
@@ -34,6 +125,14 @@ export const HomePage: React.FC = () => {
     });
     return unsubscribe;
   }, [loadData]);
+
+  // Dense continuous ribbon repetition logic: guarantees path is populated with ~40 items
+  const repeatCount = useMemo(() => {
+    const count = allProducts.length;
+    if (count <= 0) return 1;
+    const TARGET_RIBBON_ITEMS = 40;
+    return Math.max(1, Math.ceil(TARGET_RIBBON_ITEMS / count));
+  }, [allProducts.length]);
 
   return (
     <div className="space-y-20 sm:space-y-28 pb-24">
@@ -340,78 +439,97 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* ============================================================ */}
-      {/* 4. SECTION: THE FOUNDERS AND THE STORY (Approved Canonical)   */}
+      {/* 4. SECTION: THE FOUNDERS, STORY & FLOWING FRAME GALLERY      */}
       {/* ============================================================ */}
-      <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-        <div className="border-t border-[#DED8CC] pt-16 sm:pt-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-            {/* Story Column */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C]">
-                <span>OUR STORY</span>
-                <span className="text-[#DED8CC]">/</span>
-                <span>TWO FOUNDERS</span>
+      <section className="w-full overflow-hidden">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+          <div className="border-t border-[#DED8CC] pt-16 sm:pt-20 space-y-8 sm:space-y-10">
+            {/* Editorial Story Narrative */}
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+              <div className="max-w-3xl space-y-5">
+                <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C]">
+                  <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
+                  <span>OUR STORY</span>
+                  <span className="text-[#DED8CC]">/</span>
+                  <span>LIVING GALLERY</span>
+                </div>
+
+                <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal text-[#1F211D] leading-tight text-balance">
+                  “Sawah began with two founders, a simple idea, and bigger ambitions: to help people give their favourite photos a place in everyday life.”
+                </h2>
+
+                <div className="space-y-3 text-sm sm:text-base text-[#1F211D]/80 leading-relaxed max-w-2xl">
+                  <p>
+                    We’re starting with handmade A4 picture frames in black and white, with portrait and landscape options and shatterproof acrylic glazing. Customers can upload their own photos to preview them in a frame.
+                  </p>
+                  <p>
+                    We hope to grow Sawah into a bigger brand with more collections over time. This is the beginning.
+                  </p>
+                </div>
+
+                <div className="pt-1 flex flex-wrap items-center gap-6">
+                  <Link
+                    href="/about"
+                    className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] underline underline-offset-4 hover:text-[#F15B3B] transition-colors inline-flex items-center gap-1.5"
+                  >
+                    <span>Read our story</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+
+                  <Link
+                    href="/shop"
+                    className="text-xs font-semibold tracking-wider uppercase text-[#77766C] hover:text-[#1F211D] transition-colors inline-flex items-center gap-1"
+                  >
+                    <span>Browse catalogue</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </Link>
+                </div>
               </div>
 
-              <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal text-[#1F211D] leading-tight text-balance">
-                “Sawah began with two founders, a simple idea, and bigger ambitions: to help people give their favourite photos a place in everyday life.”
-              </h2>
-
-              <div className="space-y-4 text-sm sm:text-base text-[#1F211D]/80 leading-relaxed max-w-2xl">
-                <p>
-                  We’re starting with handmade A4 picture frames in black and white, with portrait and landscape options and shatterproof acrylic glazing. Customers can upload their own photos to preview them in a frame.
-                </p>
-                <p>
-                  We hope to grow Sawah into a bigger brand with more collections over time. This is the beginning.
-                </p>
-              </div>
-
-              <div className="pt-2">
-                <Link
-                  href="/about"
-                  className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] underline underline-offset-4 hover:text-[#F15B3B] transition-colors inline-flex items-center gap-1.5"
-                >
-                  <span>Read our story</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
+              {/* Path metadata and interaction hint */}
+              <div className="hidden lg:flex flex-col items-end gap-1.5 text-right font-mono text-[11px] text-[#77766C]">
+                <span className="uppercase tracking-[0.16em] text-[#1F211D] font-medium">Flowing Frame Ribbon</span>
+                <span>{allProducts.length} published pieces · drag or hover to steer</span>
               </div>
             </div>
+          </div>
+        </div>
 
-            {/* Frame Index Craft Specifications */}
-            <div className="lg:col-span-5 bg-[#FAF8F5] border border-[#DED8CC] p-7 space-y-5 rounded-[2px]">
-              <span className="text-[11px] font-mono tracking-[0.14em] uppercase text-[#77766C] block">
-                CRAFT SPECIFICATIONS
-              </span>
-
-              <div className="space-y-4 text-xs divide-y divide-[#DED8CC]">
-                <div className="pt-2 first:pt-0">
-                  <h3 className="font-semibold text-[#1F211D] uppercase tracking-wider text-[11px] mb-1">
-                    Contemporary Mouldings
-                  </h3>
-                  <p className="text-[#77766C] leading-relaxed">
-                    20mm face width, 24mm profile depth. Mitered 45° joinery in velvety matte charcoal black and studio satin white.
-                  </p>
-                </div>
-
-                <div className="pt-3">
-                  <h3 className="font-semibold text-[#1F211D] uppercase tracking-wider text-[11px] mb-1">
-                    Shatterproof Optical Acrylic
-                  </h3>
-                  <p className="text-[#77766C] leading-relaxed">
-                    2mm crystal-clear optical acrylic glazing. Light, resilient, safe for home walls, and protected during courier transit.
-                  </p>
-                </div>
-
-                <div className="pt-3">
-                  <h3 className="font-semibold text-[#1F211D] uppercase tracking-wider text-[11px] mb-1">
-                    Ready to Hang
-                  </h3>
-                  <p className="text-[#77766C] leading-relaxed">
-                    Pre-installed dual brass D-ring hanging hardware and protective dust backing included with every frame.
-                  </p>
-                </div>
+        {/* Dense Animated Curved Path Gallery Canvas — Full Width, Seamless Integration */}
+        <div className="w-full mt-4 sm:mt-6">
+          <div
+            className="relative w-full h-[360px] sm:h-[420px] md:h-[480px] lg:h-[540px] xl:h-[580px] overflow-hidden flex items-center justify-center select-none"
+            aria-label="Flowing gallery of handcrafted Sawah frames"
+          >
+            {/* Marquee Along SVG Path */}
+            {allProducts.length > 0 ? (
+              <MarqueeAlongSvgPath
+                path={FLOWING_FRAME_PATH}
+                viewBox="0 0 1040 570"
+                baseVelocity={6}
+                showPath={false}
+                slowdownOnHover={true}
+                draggable={true}
+                dragAwareDirection={true}
+                dragVelocityDecay={0.98}
+                dragSensitivity={0.06}
+                scrollAwareDirection={true}
+                useScrollVelocity={true}
+                repeat={repeatCount}
+                enableRollingZIndex={true}
+                responsive={true}
+                grabCursor={true}
+                className="w-full h-full scale-105"
+              >
+                {allProducts.map((prod) => (
+                  <FlowingCatalogueItem key={prod.id} product={prod} />
+                ))}
+              </MarqueeAlongSvgPath>
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-xs font-mono text-[#77766C]">
+                Loading frame collection...
               </div>
-            </div>
+            )}
           </div>
         </div>
       </section>

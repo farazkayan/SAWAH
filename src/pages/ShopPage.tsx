@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter, Link } from '../context/RouterContext';
 import { CatalogListing } from '../types';
 import { searchAndFilterCatalogListings } from '../services/product-service';
 import { ProductCard } from '../components/product/ProductCard';
-import { Search, SlidersHorizontal, X, ArrowRight, Sparkles } from 'lucide-react';
+import { Search, SlidersHorizontal, X, ArrowRight, Sparkles, ChevronDown } from 'lucide-react';
 
 const FINISHES = [
   { id: 'all', label: 'All' },
@@ -24,6 +24,29 @@ export const ShopPage: React.FC = () => {
   const [listings, setListings] = useState<CatalogListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const filterMenuRef = useRef<HTMLDivElement>(null);
+
+  // Close filter popover on click outside or Escape
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (filterMenuRef.current && !filterMenuRef.current.contains(event.target as Node)) {
+        setIsFilterOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsFilterOpen(false);
+      }
+    }
+    if (isFilterOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+        document.removeEventListener('keydown', handleKeyDown);
+      };
+    }
+  }, [isFilterOpen]);
 
   // Filters state
   const [selectedKind, setSelectedKind] = useState<'all' | 'individual' | 'collection'>(
@@ -114,10 +137,9 @@ export const ShopPage: React.FC = () => {
     navigate('/shop');
   };
 
-  const activeSecondaryCount =
+  const activeFilterCount =
     (selectedFinish !== 'all' ? 1 : 0) +
-    (selectedOrientation !== 'all' ? 1 : 0) +
-    (searchQuery.trim().length > 0 ? 1 : 0);
+    (selectedOrientation !== 'all' ? 1 : 0);
 
   return (
     <div className="pb-28">
@@ -148,12 +170,12 @@ export const ShopPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. Streamlined Controls Bar */}
+      {/* 2. Streamlined Controls Bar with Consolidated Filter Menu */}
       <section className="sticky top-18 z-30 bg-[#F4F0E8]/95 backdrop-blur-md border-b border-[#DED8CC]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-          <div className="flex flex-wrap items-center justify-between gap-4 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
             {/* View Mode & Collections Direct Link */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               <div className="flex items-center gap-1 p-1 bg-[#EBE6DC]/80 rounded-[2px] border border-[#DED8CC]">
                 <span className="px-3 py-1.5 text-xs font-mono font-medium rounded-[1px] bg-[#1F211D] text-white shadow-xs">
                   All Frames ({listings.length})
@@ -166,45 +188,177 @@ export const ShopPage: React.FC = () => {
                   <ArrowRight className="w-3 h-3 text-[#77766C]" />
                 </Link>
               </div>
-            </div>
 
-            {/* Quick Finish Filters */}
-            <div className="hidden sm:flex items-center gap-2 text-xs font-mono">
-              <span className="text-[#77766C] mr-1">Finish:</span>
-              {FINISHES.map((f) => (
+              {/* Consolidated Unified Filter Menu */}
+              <div className="relative" ref={filterMenuRef}>
                 <button
-                  key={f.id}
-                  onClick={() => handleFinishSelect(f.id)}
-                  className={`px-2.5 py-1 rounded-[1px] transition-colors cursor-pointer border ${
-                    selectedFinish === f.id
-                      ? 'bg-[#1F211D] text-white border-[#1F211D]'
-                      : 'bg-[#FAF8F5] text-[#1F211D] border-[#DED8CC] hover:border-[#1F211D]'
+                  type="button"
+                  onClick={() => setIsFilterOpen(!isFilterOpen)}
+                  aria-expanded={isFilterOpen}
+                  aria-haspopup="dialog"
+                  aria-label="Filter catalogue by finish and format"
+                  className={`flex items-center gap-2 px-3 py-1.5 border text-xs font-mono transition-colors cursor-pointer rounded-[2px] select-none ${
+                    isFilterOpen || activeFilterCount > 0
+                      ? 'border-[#1F211D] bg-[#1F211D] text-[#F4F0E8]'
+                      : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
                   }`}
                 >
-                  {f.label}
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>Filters</span>
+                  {activeFilterCount > 0 && (
+                    <span className="w-4 h-4 rounded-full bg-[#F15B3B] text-white text-[10px] font-bold flex items-center justify-center leading-none">
+                      {activeFilterCount}
+                    </span>
+                  )}
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                      isFilterOpen ? 'rotate-180' : ''
+                    }`}
+                  />
                 </button>
-              ))}
+
+                {/* Filter Menu Dropdown Popover */}
+                {isFilterOpen && (
+                  <div
+                    className="absolute left-0 top-full mt-2 w-72 sm:w-84 bg-[#FAF8F5] border border-[#1F211D]/20 shadow-xl rounded-[2px] p-4.5 z-50 text-xs animate-in fade-in slide-in-from-top-1 duration-150"
+                    role="dialog"
+                    aria-label="Filter Options"
+                  >
+                    {/* Header */}
+                    <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-[#DED8CC]">
+                      <div className="flex items-center gap-2">
+                        <span className="font-serif text-base font-normal text-[#1F211D]">Filter Frames</span>
+                        {activeFilterCount > 0 && (
+                          <span className="px-1.5 py-0.5 text-[10px] font-mono bg-[#1F211D] text-white rounded-[1px]">
+                            {activeFilterCount} selected
+                          </span>
+                        )}
+                      </div>
+                      {activeFilterCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedFinish('all');
+                            setSelectedOrientation('all');
+                            updateUrl(selectedKind, 'all', 'all', sortBy, searchQuery);
+                          }}
+                          className="text-[11px] font-mono text-[#77766C] hover:text-[#F15B3B] underline underline-offset-2 transition-colors cursor-pointer"
+                        >
+                          Reset filters
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="space-y-4">
+                      {/* Section 1: Finish / Moulding */}
+                      <div>
+                        <span className="font-mono text-[10px] tracking-[0.16em] uppercase text-[#77766C] block mb-2">
+                          Moulding Finish
+                        </span>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {FINISHES.map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => handleFinishSelect(f.id)}
+                              className={`flex items-center justify-center gap-1.5 py-2 px-2 border text-xs font-mono rounded-[1px] transition-colors cursor-pointer ${
+                                selectedFinish === f.id
+                                  ? 'bg-[#1F211D] text-white border-[#1F211D] shadow-xs'
+                                  : 'bg-white text-[#1F211D] border-[#DED8CC] hover:border-[#1F211D]'
+                              }`}
+                            >
+                              {f.id === 'black' && (
+                                <span className="w-2.5 h-2.5 rounded-full bg-[#1F211D] border border-white/50 shrink-0" />
+                              )}
+                              {f.id === 'white' && (
+                                <span className="w-2.5 h-2.5 rounded-full bg-white border border-[#DED8CC] shrink-0" />
+                              )}
+                              <span>{f.label}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Section 2: Format / Orientation */}
+                      <div>
+                        <span className="font-mono text-[10px] tracking-[0.16em] uppercase text-[#77766C] block mb-2">
+                          Format & Orientation
+                        </span>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {ORIENTATIONS.map((o) => (
+                            <button
+                              key={o.id}
+                              type="button"
+                              onClick={() => handleOrientationSelect(o.id)}
+                              className={`flex items-center justify-center gap-1.5 py-2 px-2 border text-xs font-mono rounded-[1px] transition-colors cursor-pointer ${
+                                selectedOrientation === o.id
+                                  ? 'bg-[#1F211D] text-white border-[#1F211D] shadow-xs'
+                                  : 'bg-white text-[#1F211D] border-[#DED8CC] hover:border-[#1F211D]'
+                              }`}
+                            >
+                              {o.id === 'portrait' && (
+                                <span className="w-2 h-2.5 border border-current shrink-0" />
+                              )}
+                              {o.id === 'landscape' && (
+                                <span className="w-2.5 h-2 border border-current shrink-0" />
+                              )}
+                              <span>{o.label}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Popover Footer */}
+                    <div className="mt-4 pt-3 border-t border-[#DED8CC] flex items-center justify-between">
+                      <span className="text-[11px] font-mono text-[#77766C]">
+                        {listings.length} piece{listings.length === 1 ? '' : 's'} matching
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setIsFilterOpen(false)}
+                        className="px-4 py-1.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-mono font-medium rounded-[1px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
+                      >
+                        Apply
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Active Filter Tags */}
+              {selectedFinish !== 'all' && (
+                <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#FAF8F5] border border-[#DED8CC] rounded-[1px] text-xs font-mono text-[#1F211D]">
+                  <span className="text-[#77766C]">Finish:</span>
+                  <span className="capitalize">{selectedFinish}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleFinishSelect('all')}
+                    aria-label="Remove finish filter"
+                    className="text-[#77766C] hover:text-[#F15B3B] cursor-pointer ml-0.5"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+
+              {selectedOrientation !== 'all' && (
+                <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#FAF8F5] border border-[#DED8CC] rounded-[1px] text-xs font-mono text-[#1F211D]">
+                  <span className="text-[#77766C]">Format:</span>
+                  <span className="capitalize">{selectedOrientation}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleOrientationSelect('all')}
+                    aria-label="Remove orientation filter"
+                    className="text-[#77766C] hover:text-[#F15B3B] cursor-pointer ml-0.5"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
             </div>
 
-            {/* Quick Format Filters */}
-            <div className="hidden md:flex items-center gap-2 text-xs font-mono">
-              <span className="text-[#77766C] mr-1">Format:</span>
-              {ORIENTATIONS.map((o) => (
-                <button
-                  key={o.id}
-                  onClick={() => handleOrientationSelect(o.id)}
-                  className={`px-2.5 py-1 rounded-[1px] transition-colors cursor-pointer border ${
-                    selectedOrientation === o.id
-                      ? 'bg-[#1F211D] text-white border-[#1F211D]'
-                      : 'bg-[#FAF8F5] text-[#1F211D] border-[#DED8CC] hover:border-[#1F211D]'
-                  }`}
-                >
-                  {o.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Search, Filter Drawer Toggle, and Sort */}
+            {/* Search and Sort */}
             <div className="flex items-center gap-3 ml-auto">
               {/* Search input */}
               <div className="relative">
@@ -228,20 +382,6 @@ export const ShopPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Mobile Filter Toggle */}
-              <button
-                onClick={() => setIsFilterOpen(!isFilterOpen)}
-                className={`sm:hidden flex items-center gap-1.5 px-3 py-1.5 border text-xs font-mono transition-colors cursor-pointer rounded-[2px] ${
-                  isFilterOpen || activeSecondaryCount > 0
-                    ? 'border-[#1F211D] bg-[#1F211D] text-[#F4F0E8]'
-                    : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
-                }`}
-                aria-expanded={isFilterOpen}
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                {activeSecondaryCount > 0 && <span>({activeSecondaryCount})</span>}
-              </button>
-
               {/* Sort selector */}
               <select
                 value={sortBy}
@@ -256,64 +396,6 @@ export const ShopPage: React.FC = () => {
               </select>
             </div>
           </div>
-
-          {/* Mobile Filter Options Drawer */}
-          {isFilterOpen && (
-            <div className="sm:hidden border-t border-[#DED8CC] bg-[#FAF8F5] p-4 text-xs space-y-4">
-              <div>
-                <span className="font-mono text-[10px] uppercase text-[#77766C] block mb-2">FINISH</span>
-                <div className="flex gap-2">
-                  {FINISHES.map((f) => (
-                    <button
-                      key={f.id}
-                      onClick={() => handleFinishSelect(f.id)}
-                      className={`flex-1 py-1.5 border text-center font-mono rounded-[1px] ${
-                        selectedFinish === f.id
-                          ? 'bg-[#1F211D] text-white border-[#1F211D]'
-                          : 'bg-white text-[#1F211D] border-[#DED8CC]'
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <span className="font-mono text-[10px] uppercase text-[#77766C] block mb-2">FORMAT</span>
-                <div className="flex gap-2">
-                  {ORIENTATIONS.map((o) => (
-                    <button
-                      key={o.id}
-                      onClick={() => handleOrientationSelect(o.id)}
-                      className={`flex-1 py-1.5 border text-center font-mono rounded-[1px] ${
-                        selectedOrientation === o.id
-                          ? 'bg-[#1F211D] text-white border-[#1F211D]'
-                          : 'bg-white text-[#1F211D] border-[#DED8CC]'
-                      }`}
-                    >
-                      {o.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="pt-2 flex justify-between items-center border-t border-[#DED8CC]">
-                <button
-                  onClick={clearAllFilters}
-                  className="text-xs text-[#77766C] underline underline-offset-2"
-                >
-                  Reset filters
-                </button>
-                <button
-                  onClick={() => setIsFilterOpen(false)}
-                  className="px-4 py-1.5 bg-[#1F211D] text-white rounded-[2px]"
-                >
-                  Done
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       </section>
 
