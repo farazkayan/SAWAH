@@ -253,15 +253,25 @@ Deno.serve(async (req) => {
         }
 
         // Authoritatively attribute history record to the admin
-        if (atomicResult?.order?.id && requestingUser) {
-          await supabaseAdmin
+        if (atomicResult?.order?.id && !atomicResult.is_idempotent_retry && requestingUser) {
+          const { data: initialHist } = await supabaseAdmin
             .from("order_status_history")
-            .update({
-              actor: "admin",
-              actor_id: requestingUser.id,
-            })
+            .select("id")
             .eq("order_id", atomicResult.order.id)
-            .eq("notes", "Order created");
+            .eq("notes", "Order created")
+            .order("created_at", { ascending: true })
+            .limit(1)
+            .maybeSingle();
+
+          if (initialHist?.id) {
+            await supabaseAdmin
+              .from("order_status_history")
+              .update({
+                actor: "admin",
+                actor_id: requestingUser.id,
+              })
+              .eq("id", initialHist.id);
+          }
         }
 
         return new Response(
@@ -415,15 +425,25 @@ Deno.serve(async (req) => {
       }
 
       // PRESERVE ACTOR IDENTITY: Authoritatively stamp customer actor on initial history entry
-      if (atomicResult?.order?.id) {
-        await supabaseAdmin
+      if (atomicResult?.order?.id && !atomicResult.is_idempotent_retry) {
+        const { data: initialHist } = await supabaseAdmin
           .from("order_status_history")
-          .update({
-            actor: "customer",
-            actor_id: requestingUser.id,
-          })
+          .select("id")
           .eq("order_id", atomicResult.order.id)
-          .eq("notes", "Order created");
+          .eq("notes", "Order created")
+          .order("created_at", { ascending: true })
+          .limit(1)
+          .maybeSingle();
+
+        if (initialHist?.id) {
+          await supabaseAdmin
+            .from("order_status_history")
+            .update({
+              actor: "customer",
+              actor_id: requestingUser.id,
+            })
+            .eq("id", initialHist.id);
+        }
       }
 
       // Clear saved cart for customer on successful order creation
@@ -519,15 +539,23 @@ Deno.serve(async (req) => {
         }
 
         // Authoritatively stamp the trigger's latest history record with the verified admin actor
-        await supabaseAdmin
+        const { data: latestHist } = await supabaseAdmin
           .from("order_status_history")
-          .update({
-            actor: "admin",
-            actor_id: requestingUser.id,
-          })
+          .select("id")
           .eq("order_id", orderId)
           .order("created_at", { ascending: false })
-          .limit(1);
+          .limit(1)
+          .maybeSingle();
+
+        if (latestHist?.id) {
+          await supabaseAdmin
+            .from("order_status_history")
+            .update({
+              actor: "admin",
+              actor_id: requestingUser.id,
+            })
+            .eq("id", latestHist.id);
+        }
 
         return new Response(
           JSON.stringify({ success: true, order: adminFallbackOrder }),

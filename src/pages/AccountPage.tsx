@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useCustomerAuth } from '../context/AuthContext';
 import { useRouter } from '../context/RouterContext';
 import { CustomerOrder, OrderStatus, OrderStatusHistoryEntry } from '../types';
-import { fetchCustomerOrders, getOrderById } from '../services/order-service';
+import { fetchCustomerOrders, getOrderById, subscribeToCustomerOrder } from '../services/order-service';
 import { supabase, isSupabaseConfigured } from '../services/supabase';
 import { formatPrice, validateBangladeshiPhone } from '../utils/pricing';
 import {
@@ -165,47 +165,14 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
     }
   }, [selectedOrderId, loadOrderDetail]);
 
-  // Realtime subscription for selected order with 15s polling fallback
+  // Multiplexed Realtime subscription for selected order (subscribing to order_status_history and orders)
   useEffect(() => {
-    if (!selectedOrderId || !isSupabaseConfigured()) return;
-
-    // 1. Supabase Realtime channel on order_status_history and orders
-    const channel = supabase
-      .channel(`order-track-${selectedOrderId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'order_status_history',
-          filter: `order_id=eq.${selectedOrderId}`,
-        },
-        () => {
-          loadOrderDetail(selectedOrderId);
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'orders',
-          filter: `id=eq.${selectedOrderId}`,
-        },
-        () => {
-          loadOrderDetail(selectedOrderId);
-        }
-      )
-      .subscribe();
-
-    // 2. Fallback polling interval every 15 seconds
-    const interval = setInterval(() => {
+    if (!selectedOrderId) return;
+    const unsubscribe = subscribeToCustomerOrder(selectedOrderId, () => {
       loadOrderDetail(selectedOrderId);
-    }, 15000);
-
+    });
     return () => {
-      channel.unsubscribe();
-      clearInterval(interval);
+      unsubscribe();
     };
   }, [selectedOrderId, loadOrderDetail]);
 

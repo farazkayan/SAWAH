@@ -406,3 +406,95 @@ export async function getOrderById(orderId: string): Promise<CustomerOrder | nul
   const localOrders = getStoredOrders();
   return localOrders.find((o) => o.orderId === orderId) || null;
 }
+
+// ==============================================================================
+// REALTIME CUSTOMER ORDER TRACKING SUBSCRIPTION MANAGER
+// Multiplexed channel pooling: ensures single channel per order and clean cleanup
+// ==============================================================================
+interface OrderSubscriptionEntry {
+  listeners: Set<() => void>;
+  channel: any;
+  pollInterval: any;
+}
+
+const orderSubscriptions = new Map<string, OrderSubscriptionEntry>();
+
+export function subscribeToCustomerOrder(
+  orderId: string,
+  callback: () => void
+): () => void {
+  if (!orderId) return () => {};
+
+  let entry = orderSubscriptions.get(orderId);
+  if (!entry) {
+    const listeners = new Set<() => void>();
+    listeners.add(callback);
+
+    let channel: any = null;
+    if (isSupabaseConfigured()) {
+      try {
+        channel = supabase
+          .channel(`order-track-${orderId}`)
+          .on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: 'order_status_history',
+              filter: `order_id=eq.${orderId}`,
+            },
+            () => {
+              listeners.forEach((l) => l());
+            }
+          )
+          .on(
+            'postgres_changes',
+            {
+              event: 'UPDATE',
+              schema: 'public',
+              table: 'orders',
+              filter: `id=eq.${orderId}`,
+            },
+            () => {
+              listeners.forEach((l) => l());
+            }
+          )
+          .subscribe();
+      } catch (err) {
+        console.warn(`Failed to initialize Realtime channel for order ${orderId}:`, err);
+      }
+    }
+
+    // 15-second background polling fallback
+    const pollInterval = setInterval(() => {
+      listeners.forEach((l) => l());
+    }, 15000);
+
+    entry = { listeners, channel, pollInterval };
+    orderSubscriptions.set(orderId, entry);
+  } else {
+    entry.listeners.add(callback);
+  }
+
+  // Cleanup handler
+  return () => {
+    const currentEntry = orderSubscriptions.get(orderId);
+    if (!currentEntry) return;
+
+    currentEntry.listeners.delete(callback);
+
+    if (currentEntry.listeners.size === 0) {
+      if (currentEntry.pollInterval) {
+        clearInterval(currentEntry.pollInterval);
+      }
+      if (currentEntry.channel) {
+        try {
+          supabase.removeChannel(currentEntry.channel);
+        } catch (err) {
+          console.warn(`Error removing Realtime channel for order ${orderId}:`, err);
+        }
+      }
+      orderSubscriptions.delete(orderId);
+    }
+  };
+}
