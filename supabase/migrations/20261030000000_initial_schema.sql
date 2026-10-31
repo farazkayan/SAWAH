@@ -156,6 +156,21 @@ CREATE INDEX IF NOT EXISTS idx_artwork_assets_user ON public.artwork_assets(user
 CREATE INDEX IF NOT EXISTS idx_artwork_assets_guest ON public.artwork_assets(guest_session_id);
 CREATE INDEX IF NOT EXISTS idx_artwork_assets_storage_key ON public.artwork_assets(storage_key);
 
+-- 4.1 GUEST UPLOAD AUTHORIZATION SESSIONS
+CREATE TABLE IF NOT EXISTS public.guest_upload_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  session_token TEXT NOT NULL UNIQUE,
+  purpose TEXT NOT NULL DEFAULT 'custom_framing_checkout' CHECK (purpose IN ('custom_framing_checkout', 'cart_customization')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+  expires_at TIMESTAMPTZ NOT NULL DEFAULT (timezone('utc'::text, now()) + interval '1 hour'),
+  upload_count INTEGER NOT NULL DEFAULT 0,
+  max_uploads INTEGER NOT NULL DEFAULT 5,
+  is_active BOOLEAN NOT NULL DEFAULT true
+);
+
+CREATE INDEX IF NOT EXISTS idx_guest_upload_sessions_token ON public.guest_upload_sessions(session_token);
+CREATE INDEX IF NOT EXISTS idx_guest_upload_sessions_active ON public.guest_upload_sessions(is_active, expires_at);
+
 -- ==============================================================================
 -- 5. ORDER NUMBER SEQUENCE (SW-XXXX)
 -- ==============================================================================
@@ -167,18 +182,18 @@ CREATE SEQUENCE IF NOT EXISTS public.order_number_seq
   CACHE 1;
 
 CREATE OR REPLACE FUNCTION public.next_order_reference()
-RETURNS RECORD
+RETURNS TABLE(order_number integer, order_id text)
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
 AS $$
 DECLARE
   next_num INTEGER;
   ref_text TEXT;
-  result RECORD;
 BEGIN
   next_num := nextval('public.order_number_seq');
   ref_text := 'SW-' || LPAD(next_num::TEXT, 4, '0');
-  SELECT next_num AS order_number, ref_text AS order_id INTO result;
-  RETURN result;
+  RETURN QUERY SELECT next_num, ref_text;
 END;
 $$;
 
@@ -223,13 +238,18 @@ CREATE TABLE IF NOT EXISTS public.orders (
 
   created_by TEXT NOT NULL DEFAULT 'online-store',
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+
+  -- Idempotency protection against duplicate checkout submissions
+  idempotency_key TEXT UNIQUE,
+  idempotency_payload_hash TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_orders_user ON public.orders(user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_phone ON public.orders(phone);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON public.orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_created_at ON public.orders(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_idempotency ON public.orders(idempotency_key);
 
 CREATE TABLE IF NOT EXISTS public.order_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -250,6 +270,201 @@ CREATE TABLE IF NOT EXISTS public.order_items (
 );
 
 CREATE INDEX IF NOT EXISTS idx_order_items_order ON public.order_items(order_id);
+
+-- Atomic PostgreSQL Order Creation with Idempotency Validation
+CREATE OR REPLACE FUNCTION public.create_order_atomic(
+  p_order jsonb,
+  p_items jsonb,
+  p_idempotency_key text DEFAULT NULL,
+  p_payload_hash text DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  existing_order_id TEXT;
+  existing_hash TEXT;
+  next_num INTEGER;
+  ref_text TEXT;
+  v_item jsonb;
+  created_order jsonb;
+  v_qty integer;
+  v_unit_price numeric;
+  v_total_price numeric;
+BEGIN
+  -- 1. Idempotency Check: prevent duplicate submissions with matching key
+  IF p_idempotency_key IS NOT NULL AND btrim(p_idempotency_key) <> '' THEN
+    SELECT id, idempotency_payload_hash INTO existing_order_id, existing_hash
+    FROM public.orders
+    WHERE idempotency_key = p_idempotency_key;
+
+    IF FOUND THEN
+      -- If payload hash was provided and conflicts with original payload, reject retry
+      IF p_payload_hash IS NOT NULL AND existing_hash IS NOT NULL AND existing_hash <> p_payload_hash THEN
+        RAISE EXCEPTION 'Idempotency conflict: key % was already used with a different order payload', p_idempotency_key
+          USING ERRCODE = '23505';
+      END IF;
+
+      -- Safely return previously committed order
+      SELECT to_jsonb(o.*) INTO created_order
+      FROM public.orders o
+      WHERE o.id = existing_order_id;
+
+      RETURN jsonb_build_object(
+        'is_idempotent_retry', true,
+        'order', created_order,
+        'items', (
+          SELECT COALESCE(jsonb_agg(to_jsonb(i.*)), '[]'::jsonb)
+          FROM public.order_items i
+          WHERE i.order_id = existing_order_id
+        )
+      );
+    END IF;
+  END IF;
+
+  -- 2. Line Items Validation
+  IF p_items IS NULL OR jsonb_array_length(p_items) = 0 THEN
+    RAISE EXCEPTION 'Order must contain at least one line item';
+  END IF;
+
+  -- 3. Atomic sequence acquisition for unified SW-XXXX reference
+  next_num := nextval('public.order_number_seq');
+  ref_text := 'SW-' || LPAD(next_num::TEXT, 4, '0');
+
+  -- 4. Insert Parent Order
+  INSERT INTO public.orders (
+    id,
+    order_number,
+    user_id,
+    guest_session_id,
+    customer_name,
+    phone,
+    address,
+    district,
+    city_zone,
+    delivery_method,
+    delivery_speed,
+    payment_method,
+    payment_status,
+    status,
+    quantity,
+    unit_price,
+    total_price,
+    bundle_savings,
+    delivery_charge,
+    grand_total,
+    amount_received,
+    balance_due,
+    packaging_checklist,
+    special_notes,
+    estimated_delivery_date,
+    product_type,
+    frame_color,
+    design_selected,
+    created_by,
+    idempotency_key,
+    idempotency_payload_hash
+  ) VALUES (
+    ref_text,
+    next_num,
+    CASE WHEN (p_order->>'user_id') IS NOT NULL AND (p_order->>'user_id') <> ''
+         THEN (p_order->>'user_id')::uuid ELSE NULL END,
+    p_order->>'guest_session_id',
+    COALESCE(p_order->>'customer_name', 'Guest'),
+    COALESCE(p_order->>'phone', ''),
+    COALESCE(p_order->>'address', ''),
+    COALESCE(p_order->>'district', 'Dhaka'),
+    COALESCE(p_order->>'city_zone', 'dhaka'),
+    COALESCE(p_order->>'delivery_method', 'Courier (Pathao)'),
+    COALESCE(p_order->>'delivery_speed', 'standard'),
+    COALESCE(p_order->>'payment_method', 'cash_on_delivery'),
+    COALESCE(p_order->>'payment_status', 'Unpaid'),
+    COALESCE(p_order->>'status', 'Pending'),
+    COALESCE((p_order->>'quantity')::integer, 1),
+    COALESCE((p_order->>'unit_price')::numeric, 499),
+    (p_order->>'total_price')::numeric,
+    COALESCE((p_order->>'bundle_savings')::numeric, 0),
+    COALESCE((p_order->>'delivery_charge')::numeric, 0),
+    (p_order->>'grand_total')::numeric,
+    COALESCE((p_order->>'amount_received')::numeric, 0),
+    COALESCE((p_order->>'balance_due')::numeric, (p_order->>'grand_total')::numeric),
+    COALESCE(p_order->'packaging_checklist', '[]'::jsonb),
+    p_order->>'special_notes',
+    CASE WHEN (p_order->>'estimated_delivery_date') IS NOT NULL AND (p_order->>'estimated_delivery_date') <> ''
+         THEN (p_order->>'estimated_delivery_date')::date ELSE NULL END,
+    COALESCE(p_order->>'product_type', 'A4 Framed Glossy Print'),
+    COALESCE(p_order->>'frame_color', 'Black'),
+    COALESCE(p_order->>'design_selected', 'Standard Print'),
+    COALESCE(p_order->>'created_by', 'online-store'),
+    p_idempotency_key,
+    p_payload_hash
+  );
+
+  -- 5. Insert All Relational Order Items (within same transaction)
+  FOR v_item IN SELECT * FROM jsonb_array_elements(p_items)
+  LOOP
+    v_qty := (v_item->>'quantity')::integer;
+    v_unit_price := (v_item->>'unit_price')::numeric;
+    v_total_price := (v_item->>'total_price')::numeric;
+
+    IF v_qty IS NULL OR v_qty <= 0 THEN
+      RAISE EXCEPTION 'Invalid order item quantity: %', v_qty;
+    END IF;
+
+    IF v_unit_price IS NULL OR v_unit_price < 0 THEN
+      RAISE EXCEPTION 'Invalid order item unit price: %', v_unit_price;
+    END IF;
+
+    INSERT INTO public.order_items (
+      order_id,
+      product_id,
+      product_name,
+      frame_finish,
+      orientation,
+      quantity,
+      unit_price,
+      total_price,
+      is_custom_frame,
+      custom_artwork_id,
+      custom_thumbnail_url,
+      custom_crop,
+      design_selected
+    ) VALUES (
+      ref_text,
+      COALESCE(v_item->>'product_id', 'a4-frame'),
+      COALESCE(v_item->>'product_name', 'A4 Frame'),
+      COALESCE(v_item->>'frame_finish', 'black'),
+      COALESCE(v_item->>'orientation', 'portrait'),
+      v_qty,
+      v_unit_price,
+      v_total_price,
+      COALESCE((v_item->>'is_custom_frame')::boolean, false),
+      CASE WHEN (v_item->>'custom_artwork_id') IS NOT NULL AND (v_item->>'custom_artwork_id') <> ''
+           THEN (v_item->>'custom_artwork_id')::uuid ELSE NULL END,
+      v_item->>'custom_thumbnail_url',
+      v_item->'custom_crop',
+      v_item->>'design_selected'
+    );
+  END LOOP;
+
+  -- 6. Fetch complete created order with lines
+  SELECT to_jsonb(o.*) INTO created_order
+  FROM public.orders o
+  WHERE o.id = ref_text;
+
+  RETURN jsonb_build_object(
+    'is_idempotent_retry', false,
+    'order', created_order,
+    'items', (
+      SELECT COALESCE(jsonb_agg(to_jsonb(i.*)), '[]'::jsonb)
+      FROM public.order_items i
+      WHERE i.order_id = ref_text
+    )
+  );
+END;
+$$;
 
 -- ==============================================================================
 -- 7. ADMIN SETTINGS
@@ -328,6 +543,7 @@ ALTER TABLE public.customer_addresses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.saved_carts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.saved_cart_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.artwork_assets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.guest_upload_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_settings ENABLE ROW LEVEL SECURITY;
@@ -394,11 +610,9 @@ CREATE POLICY "Customers can read their own orders"
   TO authenticated
   USING (auth.uid() = user_id);
 
--- Public / Edge Function order creation
-CREATE POLICY "Service or customer can insert orders"
-  ON public.orders FOR INSERT
-  TO anon, authenticated
-  WITH CHECK (true);
+-- Direct client-side INSERT is blocked for anon and non-admin customers to prevent
+-- price tampering, payment status manipulation, and unauthorized order creation.
+-- Order creation is authoritatively performed via create_order_atomic RPC / service_role.
 
 -- 9.6 order_items
 CREATE POLICY "Admins have full access to order items"
@@ -417,10 +631,8 @@ CREATE POLICY "Customers can view items of their orders"
     )
   );
 
-CREATE POLICY "Order items can be inserted with orders"
-  ON public.order_items FOR INSERT
-  TO anon, authenticated
-  WITH CHECK (true);
+-- Direct client-side INSERT is blocked for order items. Order items must be inserted
+-- atomically with parent orders through create_order_atomic RPC / service_role.
 
 -- 9.7 artwork_assets
 CREATE POLICY "Admins have full access to artwork assets"
@@ -434,10 +646,18 @@ CREATE POLICY "Users can view their own artwork"
   TO authenticated
   USING (auth.uid() = user_id);
 
-CREATE POLICY "Upload authorization can insert artwork assets"
-  ON public.artwork_assets FOR INSERT
-  TO anon, authenticated
-  WITH CHECK (true);
+-- Direct client-side INSERT is blocked; metadata is recorded through secure Edge Function.
+
+-- 9.8 guest_upload_sessions
+CREATE POLICY "Admins have full access to guest upload sessions"
+  ON public.guest_upload_sessions FOR ALL
+  TO authenticated
+  USING (public.current_user_is_admin())
+  WITH CHECK (public.current_user_is_admin());
+
+-- Grants for trusted functions
+GRANT EXECUTE ON FUNCTION public.next_order_reference TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.create_order_atomic TO authenticated, service_role;
 
 -- 9.8 admin_settings
 CREATE POLICY "Only admins can view settings"

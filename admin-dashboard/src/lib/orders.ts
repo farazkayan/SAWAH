@@ -63,8 +63,13 @@ export async function createOrder(
         throw new Error(`Failed to generate order ID: ${seqError?.message || 'Sequence error'}`);
       }
 
-      const orderNumber = seqData.order_number;
-      const orderId = seqData.order_id;
+      const seq = Array.isArray(seqData) ? seqData[0] : seqData;
+      const orderNumber = seq?.order_number;
+      const orderId = seq?.order_id;
+
+      if (!orderNumber || !orderId) {
+        throw new Error('Sequence failed to yield a valid order number and ID');
+      }
 
       // 2. Insert into orders table
       const { data, error } = await supabase

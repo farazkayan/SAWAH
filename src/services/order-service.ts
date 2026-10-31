@@ -14,6 +14,7 @@ export interface OrderSubmissionPayload {
   deliverySpeed: DeliverySpeed;
   paymentMethod: 'cash_on_delivery' | 'bank_transfer';
   specialNotes?: string;
+  idempotencyKey?: string;
 }
 
 /**
@@ -25,6 +26,8 @@ export async function submitOrder(
 ): Promise<{ success: boolean; order: CustomerOrder }> {
   const totalFrames = calculateCartFrameCount(payload.items);
   const pricingSnapshot = calculateFramePricing(payload.items);
+
+  const idempotencyKey = payload.idempotencyKey || `sw_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -41,6 +44,7 @@ export async function submitOrder(
           'Content-Type': 'application/json',
           apikey: supabaseKey,
           Authorization: `Bearer ${authToken}`,
+          'x-idempotency-key': idempotencyKey,
         },
         body: JSON.stringify({
           action: 'create-order',
@@ -49,6 +53,7 @@ export async function submitOrder(
           deliverySpeed: payload.deliverySpeed,
           paymentMethod: payload.paymentMethod,
           specialNotes: payload.specialNotes,
+          idempotencyKey,
         }),
       });
 

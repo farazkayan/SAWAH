@@ -5,7 +5,7 @@ import { getSignedUrl } from "npm:@aws-sdk/s3-request-presigner@3.750.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-guest-session-id",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-guest-session-id, x-upload-session-token, x-guest-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
@@ -73,13 +73,103 @@ Deno.serve(async (req) => {
       }
     }
 
-    const guestSessionHeader = req.headers.get("x-guest-session-id");
     const body = await req.json();
     const { action } = body;
 
-    // 1. GENERATE PRESIGNED UPLOAD URL
+    // Helper to resolve guest upload session
+    const rawSessionToken = (
+      req.headers.get("x-upload-session-token") ||
+      req.headers.get("x-guest-session-token") ||
+      req.headers.get("x-guest-session-id") ||
+      body.uploadSessionToken ||
+      body.guestSessionToken ||
+      body.guestSessionId ||
+      ""
+    ).trim();
+
+    async function getActiveGuestSession(token: string) {
+      if (!token) return null;
+      const { data, error } = await supabaseAdmin
+        .from("guest_upload_sessions")
+        .select("*")
+        .eq("session_token", token)
+        .maybeSingle();
+
+      if (error || !data) return null;
+      if (!data.is_active) return null;
+      if (new Date(data.expires_at).getTime() < Date.now()) return null;
+      return data;
+    }
+
+    // 1. ISSUE SHORT-LIVED GUEST UPLOAD AUTHORIZATION
+    if (action === "request-upload-authorization") {
+      const purpose = body.purpose || "custom_framing_checkout";
+      const sessionToken = crypto.randomUUID();
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString(); // 1 hour validity
+
+      const { data: sessionRecord, error: sessionErr } = await supabaseAdmin
+        .from("guest_upload_sessions")
+        .insert({
+          session_token: sessionToken,
+          purpose,
+          expires_at: expiresAt,
+          upload_count: 0,
+          max_uploads: 5,
+          is_active: true,
+        })
+        .select()
+        .single();
+
+      if (sessionErr) {
+        throw new Error(`Failed to initialize guest upload authorization: ${sessionErr.message}`);
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          uploadSessionToken: sessionRecord.session_token,
+          expiresAt: sessionRecord.expires_at,
+          maxUploads: sessionRecord.max_uploads,
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // 2. GENERATE PRESIGNED UPLOAD URL (Requires Auth or Active Guest Session)
     if (action === "create-upload-url") {
       const { contentType, fileSizeBytes, filename } = body;
+
+      // Authorization verification: user must be authenticated customer OR hold valid guest session
+      let guestSession = null;
+      if (!requestingUser) {
+        if (!rawSessionToken) {
+          return new Response(
+            JSON.stringify({
+              error: "Upload authorization required: Please obtain a valid checkout upload session token before uploading artwork.",
+            }),
+            { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        guestSession = await getActiveGuestSession(rawSessionToken);
+        if (!guestSession) {
+          return new Response(
+            JSON.stringify({
+              error: "Forbidden: Upload authorization session is invalid or has expired. Please refresh the page.",
+            }),
+            { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        if (guestSession.upload_count >= guestSession.max_uploads) {
+          return new Response(
+            JSON.stringify({
+              error: `Upload quota exceeded: Maximum of ${guestSession.max_uploads} artwork uploads allowed per guest session.`,
+            }),
+            { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+      }
 
       if (!contentType || !ALLOWED_CONTENT_TYPES.has(contentType.toLowerCase())) {
         return new Response(
@@ -97,7 +187,7 @@ Deno.serve(async (req) => {
         );
       }
 
-      // Generate secure non-guessable object key
+      // Generate secure non-guessable object key strictly controlled by server
       const fileExt = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
       const assetId = crypto.randomUUID();
       const storageKey = `artworks/${new Date().toISOString().slice(0, 10)}/${assetId}.${fileExt}`;
@@ -110,7 +200,7 @@ Deno.serve(async (req) => {
         ServerSideEncryption: "AES256",
         Metadata: {
           "asset-id": assetId,
-          "uploaded-by": requestingUser?.id || "guest",
+          "uploaded-by": requestingUser?.id || (guestSession ? `guest-${guestSession.id}` : "guest"),
         },
       });
 
@@ -123,7 +213,7 @@ Deno.serve(async (req) => {
         .insert({
           id: assetId,
           user_id: requestingUser?.id || null,
-          guest_session_id: requestingUser ? null : (guestSessionHeader || crypto.randomUUID()),
+          guest_session_id: requestingUser ? null : (guestSession ? guestSession.session_token : null),
           storage_key: storageKey,
           bucket_name: BUCKET_NAME,
           original_filename: filename || "artwork",
@@ -138,6 +228,14 @@ Deno.serve(async (req) => {
         throw new Error(`Database error storing artwork metadata: ${dbError.message}`);
       }
 
+      // Increment upload count on guest session if guest
+      if (guestSession) {
+        await supabaseAdmin
+          .from("guest_upload_sessions")
+          .update({ upload_count: guestSession.upload_count + 1 })
+          .eq("id", guestSession.id);
+      }
+
       return new Response(
         JSON.stringify({
           success: true,
@@ -150,13 +248,36 @@ Deno.serve(async (req) => {
       );
     }
 
-    // 2. CONFIRM UPLOAD SUCCESS
+    // 3. CONFIRM UPLOAD SUCCESS
     if (action === "confirm-upload") {
       const { assetId } = body;
       if (!assetId) {
         return new Response(
           JSON.stringify({ error: "Missing assetId parameter" }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Verify asset exists and caller is authorized
+      const { data: asset, error: fetchErr } = await supabaseAdmin
+        .from("artwork_assets")
+        .select("*")
+        .eq("id", assetId)
+        .maybeSingle();
+
+      if (fetchErr || !asset) {
+        return new Response(
+          JSON.stringify({ error: "Artwork asset not found" }),
+          { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const isOwner = requestingUser && asset.user_id === requestingUser.id;
+      const isGuestOwner = !requestingUser && rawSessionToken && asset.guest_session_id === rawSessionToken;
+      if (!isAdmin && !isOwner && !isGuestOwner) {
+        return new Response(
+          JSON.stringify({ error: "Forbidden: You are not authorized to confirm this artwork." }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
@@ -175,11 +296,10 @@ Deno.serve(async (req) => {
       );
     }
 
-    // 3. GENERATE SHORT-LIVED SIGNED DOWNLOAD URL (Admin or Owner Only)
+    // 4. GENERATE SHORT-LIVED SIGNED DOWNLOAD URL (Strictly Admin or Owner Only)
     if (action === "create-download-url") {
       const { assetId, storageKey } = body;
 
-      // Find the artwork
       let query = supabaseAdmin.from("artwork_assets").select("*");
       if (assetId) {
         query = query.eq("id", assetId);
@@ -200,11 +320,13 @@ Deno.serve(async (req) => {
         );
       }
 
-      // Authorization check: User must be an Admin OR the owner of the asset
+      // Authorization check: User must be an Admin OR authenticated asset owner OR authorized guest session owner
       const isOwner = requestingUser && asset.user_id === requestingUser.id;
-      if (!isAdmin && !isOwner) {
+      const isGuestOwner = !requestingUser && rawSessionToken && asset.guest_session_id === rawSessionToken;
+
+      if (!isAdmin && !isOwner && !isGuestOwner) {
         return new Response(
-          JSON.stringify({ error: "Forbidden: You are not authorized to view this artwork." }),
+          JSON.stringify({ error: "Forbidden: You are not authorized to download or view this artwork." }),
           { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
