@@ -144,27 +144,6 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
 
       {/* 2. Main Wall Stage Panel */}
       <div className="relative bg-[#FAF8F5] border border-[#DED8CC] p-5 sm:p-8 shadow-sm">
-        {/* Exhibition Header / Micro Label */}
-        <div className="flex items-center justify-between gap-2 pb-3 mb-2 border-b border-[#DED8CC] text-[9px] sm:text-[10px] font-mono tracking-[0.10em] sm:tracking-[0.14em] uppercase text-[#77766C]">
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                items.length > 0 ? 'bg-[#F15B3B] animate-pulse' : 'bg-[#77766C]'
-              }`}
-            />
-            <span>SAWAH / SHOWCASE EXHIBITION</span>
-          </div>
-          <span className="shrink-0 truncate font-mono">
-            {isLoading
-              ? 'LOADING ARCHIVE...'
-              : activeItem
-              ? `${activeItem.dimensions} · ${activeItem.orientation.toUpperCase()}`
-              : bothEmpty
-              ? 'STATUS · ARCHIVE CURATION'
-              : 'A4 CONTEMPORARY FRAMES'}
-          </span>
-        </div>
-
         {/* 3. The Physical Frame Silhouette Stage / Empty State Stage */}
         {isLoading ? (
           <div className="relative h-[340px] sm:h-[400px] w-full flex items-center justify-center animate-pulse">
@@ -186,7 +165,7 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
                   <div className="w-full h-full max-w-[320px] sm:max-w-[380px] max-h-[330px] sm:max-h-[370px] flex items-center justify-center">
                     <FramePreview
                       src={item.imagePath}
-                      alt={item.name}
+                      alt={`${item.name} · ${item.finishLabel}`}
                       finish={item.finish === 'white' ? 'white' : 'black'}
                       orientation={item.orientation}
                       dimensions={item.dimensions}
@@ -235,7 +214,7 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
         <div className="mt-4 pt-4 border-t border-[#DED8CC] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           {items.length > 0 && activeItem ? (
             <>
-              {/* Active Work Identity & Indicator Dots */}
+              {/* Indicator Dots */}
               <div className="flex items-center gap-4">
                 {items.length > 1 && (
                   <div className="flex items-center gap-1.5" role="tablist" aria-label="Showcase slides">
@@ -256,25 +235,10 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
                     ))}
                   </div>
                 )}
-
-                <div className="min-w-0">
-                  <span className="block text-xs font-medium text-[#1F211D] truncate">
-                    {activeItem.name}
-                  </span>
-                  <span className="block text-[10px] font-mono text-[#77766C] truncate">
-                    {activeItem.finishLabel} · {activeItem.orientationLabel}
-                  </span>
-                </div>
               </div>
 
-              {/* Pricing & Link */}
+              {/* View Frame Link */}
               <div className="flex items-center justify-between sm:justify-end gap-3 text-xs shrink-0">
-                <div className="text-left sm:text-right font-mono">
-                  <span className="font-semibold text-[#1F211D] text-sm">{formatPrice(activeItem.price)}</span>
-                  <span className="text-[11px] text-[#77766C] ml-1.5">
-                    (৳400 in sets)
-                  </span>
-                </div>
                 <Link
                   href={`/products/${activeItem.slug}`}
                   className="inline-flex items-center gap-1 text-xs font-semibold tracking-wider uppercase text-[#1F211D] hover:text-[#F15B3B] transition-colors cursor-pointer"

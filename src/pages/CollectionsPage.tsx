@@ -89,8 +89,6 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
             <div className="flex items-center gap-2 text-xs font-mono tracking-[0.16em] uppercase text-[#77766C]">
               <span className="w-1.5 h-1.5 bg-[#F15B3B] inline-block" />
               <span>CURATED SETS</span>
-              <span>/</span>
-              <span>2-FRAME PAIRS</span>
             </div>
 
             <h1 className="font-serif text-4xl sm:text-6xl font-normal text-[#1F211D] tracking-tight">
@@ -98,7 +96,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
             </h1>
 
             <p className="text-base sm:text-lg text-[#1F211D]/80 font-normal leading-relaxed">
-              Coordinated pairs of A4 frames designed to hang together. Save ৳99 when purchasing the complete set (৳899 total), or explore and order individual frames separately.
+              Coordinated A4 frames designed to hang together. Save with bundle pricing when purchasing the complete set, or explore and order individual frames separately.
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-mono text-[#77766C]">
@@ -330,13 +328,13 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
           <div className="max-w-2xl space-y-4">
             <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#F15B3B]">
               <Layers className="w-4 h-4" />
-              <span>GALLERY PAIRS</span>
+              <span>CURATED COLLECTIONS</span>
             </div>
             <h3 className="font-serif text-3xl sm:text-4xl font-normal text-[#1F211D]">
               Frames designed to hang together.
             </h3>
             <p className="text-xs sm:text-sm text-[#77766C] leading-relaxed">
-              Each collection pairs two complementary A4 frames that share the same clean profile and shatterproof optical acrylic glazing. Whether you mount them side by side or stacked, they arrive ready to hang with pre-installed hardware.
+              Each collection features complementary A4 frames that share the same clean profile and shatterproof optical acrylic glazing. Whether you mount them side by side or stacked, they arrive ready to hang with pre-installed hardware.
             </p>
             <div className="pt-4 flex flex-wrap items-center gap-4">
               <Link

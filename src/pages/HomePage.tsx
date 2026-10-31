@@ -3,6 +3,7 @@ import { Link } from '../context/RouterContext';
 import { Product, Collection } from '../types';
 import { getProducts, getCollections, getCollectionPricing, subscribeToCatalog } from '../services/product-service';
 import { CollectionCoverMedia } from '../components/ui/CollectionCoverMedia';
+import { FlowButton } from '../components/ui/flow-button';
 import { HeroShowcase } from '../components/home/HeroShowcase';
 import { ProductCarousel } from '../components/home/ProductCarousel';
 import { formatPrice } from '../utils/pricing';
@@ -43,14 +44,6 @@ export const HomePage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             {/* Editorial Copy Column */}
             <div className="lg:col-span-6 space-y-6 sm:space-y-8">
-              {/* Clean Unboxed Eyebrow */}
-              <div className="flex items-center gap-2 text-[10px] sm:text-xs font-mono tracking-[0.14em] uppercase text-[#77766C]">
-                <span className="w-1.5 h-1.5 bg-[#F15B3B] shrink-0" aria-hidden="true" />
-                <span>SAWAH</span>
-                <span className="text-[#DED8CC]">/</span>
-                <span>HANDMADE A4 FRAMES · DHAKA</span>
-              </div>
-
               {/* Canonical Headline */}
               <h1 className="font-serif text-5xl sm:text-6xl lg:text-[76px] xl:text-[84px] text-[#1F211D] leading-[0.98] tracking-[-0.01em] font-normal text-balance">
                 Your photos. <br />
@@ -64,13 +57,10 @@ export const HomePage: React.FC = () => {
 
               {/* Dual Shopping Destinations CTAs */}
               <div className="pt-2 flex flex-wrap items-center gap-4 sm:gap-5">
-                <Link
+                <FlowButton
                   href="/collections"
-                  className="px-7 py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-[0.12em] uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all inline-flex items-center gap-2.5 cursor-pointer shadow-xs"
-                >
-                  <span>Curated Collections</span>
-                  <ArrowRight className="w-4 h-4 stroke-[1.75]" />
-                </Link>
+                  text="Curated Collections"
+                />
 
                 <Link
                   href="/shop"
@@ -81,20 +71,11 @@ export const HomePage: React.FC = () => {
 
                 <Link
                   href="/custom-frame"
-                  className="px-4 py-4 text-xs font-mono tracking-wider uppercase text-[#77766C] hover:text-[#1F211D] inline-flex items-center gap-1.5 transition-colors"
+                  className="px-6 py-4 bg-[#FAF8F5] border border-[#DED8CC] hover:border-[#1F211D] text-[#1F211D] text-xs font-semibold tracking-[0.12em] uppercase rounded-[2px] hover:bg-white active:translate-y-[1px] transition-all inline-flex items-center gap-2 cursor-pointer shadow-2xs"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-[#F15B3B]" />
                   <span>Custom Studio</span>
                 </Link>
-              </div>
-
-              {/* Quiet Craft Highlights Strip */}
-              <div className="pt-4 border-t border-[#DED8CC] flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs font-mono text-[#77766C]">
-                <span>A4 Standard (210×297mm)</span>
-                <span className="text-[#DED8CC]">·</span>
-                <span>Optical Acrylic Glazing</span>
-                <span className="text-[#DED8CC]">·</span>
-                <span>From ৳499</span>
               </div>
             </div>
 
@@ -107,7 +88,26 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* ============================================================ */}
-      {/* 2. SECTION: CURATED EDITORIAL COLLECTIONS SHOWCASE            */}
+      {/* 2. SECTION: REAL HOMEPAGE PRODUCT CAROUSEL (Find your frame) */}
+      {/* ============================================================ */}
+      {loading ? (
+        <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-12 animate-pulse border-t border-[#DED8CC]">
+          <div className="h-8 bg-[#EBE6DC] w-48 mb-8" />
+          <div className="flex gap-6 overflow-hidden">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="w-[300px] h-[400px] bg-[#FAF8F5] border border-[#DED8CC] shrink-0 p-4" />
+            ))}
+          </div>
+        </section>
+      ) : featuredProducts.length > 0 ? (
+        <ProductCarousel
+          products={featuredProducts}
+          title="Find your frame."
+        />
+      ) : null}
+
+      {/* ============================================================ */}
+      {/* 3. SECTION: CURATED EDITORIAL COLLECTIONS SHOWCASE            */}
       {/* ============================================================ */}
       <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
         <div className="border-t border-[#DED8CC] pt-14 sm:pt-18 space-y-10">
@@ -116,15 +116,10 @@ export const HomePage: React.FC = () => {
               <div className="flex items-center gap-2 text-xs font-mono tracking-[0.16em] uppercase text-[#77766C]">
                 <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
                 <span>CURATED SETS</span>
-                <span>/</span>
-                <span>2-FRAME PAIRS</span>
               </div>
               <h2 className="font-serif text-3xl sm:text-5xl font-normal text-[#1F211D] tracking-tight">
                 Curated Collections.
               </h2>
-              <p className="text-sm text-[#1F211D]/80 leading-relaxed font-normal">
-                Coordinated sets of two A4 frames designed to hang together. Save ৳99 when purchasing the complete set (৳899 total), or explore individual designs.
-              </p>
             </div>
 
             {collections.length > 0 && (
@@ -171,14 +166,13 @@ export const HomePage: React.FC = () => {
                       </Link>
 
                       <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-mono tracking-wider uppercase text-[#F15B3B] font-semibold bg-[#F15B3B]/10 px-2 py-0.5 rounded-[1px]">
-                            {pricing.frameCount} FRAMES · SET
-                          </span>
-                          <span className="text-[10px] font-mono text-[#77766C]">
-                            Save {formatPrice(pricing.savings)}
-                          </span>
-                        </div>
+                        {pricing.savings > 0 && (
+                          <div className="flex items-center justify-end gap-2">
+                            <span className="text-[10px] font-mono text-[#77766C]">
+                              Save {formatPrice(pricing.savings)}
+                            </span>
+                          </div>
+                        )}
 
                         <h3 className="font-serif text-xl sm:text-2xl font-normal text-[#1F211D] mt-2 group-hover:text-[#F15B3B] transition-colors leading-snug">
                           <Link href={`/collections/${col.slug}`}>
@@ -251,27 +245,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* ============================================================ */}
-      {/* 3. SECTION: REAL HOMEPAGE PRODUCT CAROUSEL                    */}
-      {/* ============================================================ */}
-      {loading ? (
-        <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-12 animate-pulse">
-          <div className="h-8 bg-[#EBE6DC] w-48 mb-8" />
-          <div className="flex gap-6 overflow-hidden">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="w-[300px] h-[400px] bg-[#FAF8F5] border border-[#DED8CC] shrink-0 p-4" />
-            ))}
-          </div>
-        </section>
-      ) : featuredProducts.length > 0 ? (
-        <ProductCarousel
-          products={featuredProducts}
-          title="Find your frame."
-          subtitle="Essential configurations in matte black and studio satin white. Handcrafted with shatterproof optical acrylic glazing."
-        />
-      ) : null}
-
-      {/* ============================================================ */}
-      {/* 3. SECTION: PUT YOUR PHOTO IN THE PICTURE (Custom Studio)     */}
+      {/* 4. SECTION: PUT YOUR PHOTO IN THE PICTURE (Custom Studio)     */}
       {/* ============================================================ */}
       <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
         <div className="bg-[#1F211D] text-[#F4F0E8] border border-[#2E312B] rounded-[2px] overflow-hidden shadow-sm">

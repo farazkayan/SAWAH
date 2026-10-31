@@ -50,7 +50,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
         {/* Editorial Collection Image Stage */}
         <Link
           href={detailUrl}
-          className="block relative aspect-square sm:aspect-[4/5] bg-[#EFE9DF] border-b border-[#DED8CC] overflow-hidden cursor-pointer flex items-center justify-center p-6 sm:p-8"
+          className="block relative aspect-square bg-[#EFE9DF] border-b border-[#DED8CC] overflow-hidden cursor-pointer flex items-center justify-center p-6 sm:p-8"
           aria-label={`Explore collection: ${displayTitle}`}
         >
           <CollectionCoverMedia
@@ -65,16 +65,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
         {/* Clean Typographic Information */}
         <div className="p-5 sm:p-6 flex flex-col justify-between flex-1 bg-[#FAF8F5]">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-[10px] font-mono tracking-[0.14em] uppercase text-[#F15B3B] font-semibold bg-[#F15B3B]/10 px-2 py-0.5 rounded-[1px]">
-                {listing?.frameCount || 2} FRAMES · SET
-              </span>
-              {listing?.savingsAmount && listing.savingsAmount > 0 && (
+            {listing?.savingsAmount && listing.savingsAmount > 0 && (
+              <div className="flex items-center gap-2 mb-2">
                 <span className="text-[10px] font-mono text-[#77766C]">
                   Save {formatPrice(listing.savingsAmount)}
                 </span>
-              )}
-            </div>
+              </div>
+            )}
 
             <h3 className="font-serif text-2xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors leading-tight">
               <Link href={detailUrl}>
@@ -83,7 +80,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
             </h3>
 
             <p className="text-xs text-[#77766C] mt-2 line-clamp-2 leading-relaxed">
-              {listing?.description || 'Curated pair of coordinated A4 frames designed to hang together.'}
+              {listing?.description || 'Curated collection of coordinated A4 frames designed to hang together.'}
             </p>
           </div>
 

@@ -258,19 +258,6 @@ export const CustomFramePage: React.FC = () => {
           <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal text-[#1F211D] tracking-tight">
             Put your photo in the picture.
           </h1>
-          <p className="mt-3 text-sm sm:text-base text-[#1F211D]/80 leading-relaxed">
-            Upload any digital photograph from your phone or camera. We print your photo, cut the mat to size, and hand-mount it behind shatterproof acrylic glazing.
-          </p>
-
-          {/* Pricing Guarantee */}
-          <div className="mt-4 p-4 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] text-xs text-[#1F211D] space-y-1">
-            <span className="block font-semibold font-mono">
-              Free Photo Printing &amp; Hand-Mounting Included
-            </span>
-            <p className="text-[#77766C] leading-relaxed">
-              Standard frame bundle pricing applies: ৳499 for your first frame, and ৳400 for every additional piece. No upload or customization surcharges.
-            </p>
-          </div>
 
           {/* Upload Error Banner */}
           {uploadError && (
@@ -341,9 +328,6 @@ export const CustomFramePage: React.FC = () => {
                 <span className="index-label text-[#1F211D]">
                   FRAME FINISH
                 </span>
-                <span className="text-xs text-[#77766C] font-mono">
-                  {frameFinish === 'black' ? 'Matte Charcoal' : 'Studio Satin White'}
-                </span>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -378,9 +362,6 @@ export const CustomFramePage: React.FC = () => {
                       <div className="min-w-0">
                         <span className="block text-xs font-semibold">
                           {f.label}
-                        </span>
-                        <span className={`block text-[10px] truncate ${isSelected ? 'text-[#DED8CC]' : 'text-[#77766C]'}`}>
-                          {f.sublabel}
                         </span>
                       </div>
                     </button>

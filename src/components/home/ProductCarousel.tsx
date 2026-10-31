@@ -13,7 +13,7 @@ interface ProductCarouselProps {
 export const ProductCarousel: React.FC<ProductCarouselProps> = ({
   products,
   title = 'Find your frame.',
-  subtitle = 'Handmade A4 frames in black and white. Portrait and landscape orientations with shatterproof optical acrylic glazing.',
+  subtitle,
 }) => {
   if (!products || products.length === 0) {
     return null;
@@ -79,7 +79,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
 
   return (
     <section className="w-full overflow-hidden" aria-label="Product Carousel">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 border-t border-[#DED8CC] pt-14 sm:pt-18">
         {/* Carousel Header with Navigation Controls */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 pb-4 border-b border-[#DED8CC] gap-4">
           <div>

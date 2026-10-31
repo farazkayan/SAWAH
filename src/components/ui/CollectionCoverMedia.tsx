@@ -208,12 +208,6 @@ export const CollectionCoverMedia: React.FC<CollectionCoverMediaProps> = ({
         </div>
       )}
 
-      {/* Floating Badge in bottom corner */}
-      <div className="absolute bottom-2.5 right-2.5 z-20">
-        <span className="text-[10px] font-mono tracking-wider uppercase text-[#1F211D] bg-white/95 backdrop-blur-xs px-2 py-0.5 border border-[#DED8CC] shadow-2xs rounded-[1px]">
-          2 Frames Included
-        </span>
-      </div>
     </div>
   );
 };

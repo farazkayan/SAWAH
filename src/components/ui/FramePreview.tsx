@@ -108,7 +108,7 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
   // Presentation Stage container styles
   const stageClasses = {
     'stage-square': 'aspect-square',
-    'stage-editorial': 'aspect-square sm:aspect-[4/5]',
+    'stage-editorial': 'aspect-square',
     'stage-natural': isLandscape ? 'aspect-[297/210]' : 'aspect-[210/297]',
     raw: 'w-full h-full',
   }[aspectRatio];
@@ -119,8 +119,8 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
         ? 'w-[300px] sm:w-[350px] h-auto max-w-[90%]'
         : 'h-[280px] sm:h-[320px] w-auto max-h-[90%]'
       : isLandscape
-      ? 'w-[88%] max-h-[76%]'
-      : 'h-[84%] max-w-[70%]';
+      ? 'w-[80%] h-auto max-h-[75%]'
+      : 'h-[76%] w-auto max-w-[75%]';
 
   return (
     <div

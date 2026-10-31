@@ -166,7 +166,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
               {/* Gallery wall metadata strip */}
               <div className="mt-6 pt-4 border-t border-[#DED8CC] flex flex-wrap items-center justify-between text-xs font-mono text-[#77766C] gap-2">
-                <span>COORDINATED 2-FRAME SET</span>
+                <span>COORDINATED CURATED SET</span>
                 <span>ISO A4 STANDARD · 210 × 297 MM EACH</span>
               </div>
             </div>
@@ -215,7 +215,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   <div>
                     <span className="font-medium text-[#1F211D]">Glazing: </span>
                     <span className="text-[#77766C]">
-                      Lightweight 2mm shatterproof optical acrylic glazing on both frames
+                      Lightweight 2mm shatterproof optical acrylic glazing on all frames
                     </span>
                   </div>
                 </div>
@@ -461,9 +461,6 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
                     />
                   </div>
-                  <span className="text-[10px] font-mono tracking-wider uppercase text-[#77766C] block">
-                    {pricing.frameCount} FRAMES · SET
-                  </span>
                   <h3 className="font-serif text-xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors mt-0.5">
                     {col.title}
                   </h3>
