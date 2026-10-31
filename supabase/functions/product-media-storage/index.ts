@@ -1,14 +1,56 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
-import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand, DeleteObjectCommand } from "npm:@aws-sdk/client-s3@3.750.0";
+import {
+  S3Client,
+  PutObjectCommand,
+  HeadObjectCommand,
+  GetObjectCommand,
+  DeleteObjectCommand,
+} from "npm:@aws-sdk/client-s3@3.750.0";
 import { getSignedUrl } from "npm:@aws-sdk/s3-request-presigner@3.750.0";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Max-Age": "86400",
-};
+// CORS is intentionally restricted to SAWAH's admin origins.
+// CORS is not an authentication mechanism; every non-preflight request still
+// requires a valid Supabase user token and an admin_users record below.
+const ALLOWED_ORIGINS = new Set([
+  "https://admin.sawah.farazkh.dev",
+  "https://adminsawah.pages.dev",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+]);
+
+const ALLOWED_REQUEST_HEADERS = [
+  "authorization",
+  "x-client-info",
+  "apikey",
+  "content-type",
+  "x-supabase-api-version",
+].join(", ");
+
+function getCorsHeaders(origin: string | null): Headers {
+  const headers = new Headers({
+    "Access-Control-Allow-Headers": ALLOWED_REQUEST_HEADERS,
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+  });
+
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+  }
+
+  return headers;
+}
+
+function jsonResponse(
+  req: Request,
+  payload: Record<string, unknown>,
+  status = 200,
+): Response {
+  const headers = getCorsHeaders(req.headers.get("Origin"));
+  headers.set("Content-Type", "application/json; charset=utf-8");
+  return new Response(JSON.stringify(payload), { status, headers });
+}
 
 const BUCKET_NAME = "sawah-product-media";
 const B2_ENDPOINT = Deno.env.get("B2_ENDPOINT") || Deno.env.get("B2_ARTWORKS_ENDPOINT") || "https://s3.eu-central-003.backblazeb2.com";
@@ -19,10 +61,11 @@ const B2_APP_KEY = Deno.env.get("B2_APP_KEY") || Deno.env.get("B2_ARTWORKS_APPLI
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 
-function getS3Client() {
+function getS3Client(): S3Client {
   if (!B2_KEY_ID || !B2_APP_KEY) {
-    throw new Error("Backblaze B2 credentials are not configured in environment.");
+    throw new Error("Backblaze B2 credentials are not configured in the Edge Function environment.");
   }
+
   return new S3Client({
     region: B2_REGION,
     endpoint: B2_ENDPOINT,
@@ -40,244 +83,293 @@ const ALLOWED_CONTENT_TYPES = new Set([
   "image/webp",
 ]);
 
-const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB max
+const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB
 
-function isValidUUID(str: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(str);
+type EntityType = "product" | "collection";
+
+function isValidUUID(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+function isEntityType(value: unknown): value is EntityType {
+  return value === "product" || value === "collection";
+}
+
+function getEntityPrefix(entityType: EntityType, entityId: string): string {
+  return entityType === "product"
+    ? `products/${entityId}/`
+    : `collections/${entityId}/`;
 }
 
 function verifyMagicBytes(bytes: Uint8Array, contentType: string): boolean {
   if (bytes.length < 12) return false;
 
   if (contentType === "image/jpeg") {
-    // JPEG starts with FF D8 FF
-    return bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF;
+    return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
   }
 
   if (contentType === "image/png") {
-    // PNG starts with 89 50 4E 47 0D 0A 1A 0A
-    return (
-      bytes[0] === 0x89 &&
-      bytes[1] === 0x50 &&
-      bytes[2] === 0x4E &&
-      bytes[3] === 0x47 &&
-      bytes[4] === 0x0D &&
-      bytes[5] === 0x0A &&
-      bytes[6] === 0x1A &&
-      bytes[7] === 0x0A
-    );
+    return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
   }
 
   if (contentType === "image/webp") {
-    // WebP: RIFF at bytes 0-3 and WEBP at bytes 8-11
-    const isRiff =
-      bytes[0] === 0x52 &&
-      bytes[1] === 0x49 &&
-      bytes[2] === 0x46 &&
-      bytes[3] === 0x46;
-    const isWebp =
-      bytes[8] === 0x57 &&
-      bytes[9] === 0x45 &&
-      bytes[10] === 0x42 &&
-      bytes[11] === 0x50;
+    const isRiff = bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
+    const isWebp = bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
     return isRiff && isWebp;
   }
 
   return false;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(async (req: Request): Promise<Response> => {
+  const origin = req.headers.get("Origin");
+  const corsHeaders = getCorsHeaders(origin);
+
+  // Reject unknown browser origins. Requests without an Origin header can
+  // still be made by non-browser clients, but they must pass admin auth.
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return jsonResponse(req, { error: "Origin not allowed" }, 403);
+  }
+
+  // The gateway is configured with verify_jwt = false for this function so
+  // unauthenticated browser preflight can reach this handler. Actual POST
+  // requests are authenticated explicitly below.
   if (req.method === "OPTIONS") {
-    return new Response("ok", { status: 200, headers: corsHeaders });
+    const requestedMethod = req.headers.get("Access-Control-Request-Method");
+    if (requestedMethod && requestedMethod.toUpperCase() !== "POST") {
+      return new Response(null, { status: 405, headers: corsHeaders });
+    }
+
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  if (req.method !== "POST") {
+    corsHeaders.set("Allow", "POST, OPTIONS");
+    corsHeaders.set("Content-Type", "application/json; charset=utf-8");
+    return new Response(JSON.stringify({ error: "Method not allowed" }), {
+      status: 405,
+      headers: corsHeaders,
+    });
   }
 
   try {
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      throw new Error("Supabase service credentials are not configured in the Edge Function environment.");
+    }
+
     const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-      auth: { persistSession: false },
+      auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    // 1. Mandatory Admin Authentication
+    // 1. Mandatory administrator authentication.
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Unauthorized: Missing Authorization header" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const bearerMatch = authHeader?.match(/^Bearer\s+(.+)$/i);
+    const token = bearerMatch?.[1]?.trim();
+
+    if (!token) {
+      return jsonResponse(req, { error: "Unauthorized: Missing or invalid Authorization header" }, 401);
     }
 
-    const token = authHeader.replace("Bearer ", "").trim();
-    const { data: { user }, error: userErr } = await supabaseAdmin.auth.getUser(token);
+    const {
+      data: { user },
+      error: userErr,
+    } = await supabaseAdmin.auth.getUser(token);
 
     if (userErr || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized: Invalid auth token" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse(req, { error: "Unauthorized: Invalid auth token" }, 401);
     }
 
-    const { data: adminRecord } = await supabaseAdmin
+    const { data: adminRecord, error: adminErr } = await supabaseAdmin
       .from("admin_users")
       .select("id, role")
       .eq("user_id", user.id)
       .maybeSingle();
 
-    if (!adminRecord) {
-      return new Response(JSON.stringify({ error: "Forbidden: Administrator privileges required" }), {
-        status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    if (adminErr) {
+      throw new Error(`Failed to verify administrator permissions: ${adminErr.message}`);
     }
 
-    const body = await req.json();
-    const { action } = body;
+    if (!adminRecord) {
+      return jsonResponse(req, { error: "Forbidden: Administrator privileges required" }, 403);
+    }
 
-    // =========================================================================
-    // 2. ACTION: CREATE PRESIGNED UPLOAD URL
-    // =========================================================================
+    let body: Record<string, unknown>;
+    try {
+      const parsed = await req.json();
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return jsonResponse(req, { error: "Request body must be a JSON object" }, 400);
+      }
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return jsonResponse(req, { error: "Request body must contain valid JSON" }, 400);
+    }
+
+    const action = body.action;
+
+    // 2. Create a short-lived presigned upload URL.
     if (action === "create-upload-url") {
       const { entityType, entityId, filename, contentType, fileSizeBytes } = body;
 
-      if (entityType !== "product" && entityType !== "collection") {
-        return new Response(JSON.stringify({ error: "Invalid entityType. Must be 'product' or 'collection'." }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (!isEntityType(entityType)) {
+        return jsonResponse(req, {
+          error: "Invalid entityType. Must be 'product' or 'collection'.",
+        }, 400);
       }
 
-      if (!entityId || !isValidUUID(entityId)) {
-        return new Response(JSON.stringify({ error: "Invalid entityId. Must be a valid UUID." }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (!isValidUUID(entityId)) {
+        return jsonResponse(req, {
+          error: "Invalid entityId. Must be a valid UUID.",
+        }, 400);
       }
 
-      if (!contentType || !ALLOWED_CONTENT_TYPES.has(contentType.toLowerCase())) {
-        return new Response(JSON.stringify({ error: "Unsupported image type. Use JPEG, PNG, or WebP." }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      const normalizedContentType = typeof contentType === "string"
+        ? contentType.toLowerCase().trim()
+        : "";
+
+      if (!ALLOWED_CONTENT_TYPES.has(normalizedContentType)) {
+        return jsonResponse(req, {
+          error: "Unsupported image type. Use JPEG, PNG, or WebP.",
+        }, 400);
       }
 
-      if (fileSizeBytes && fileSizeBytes > MAX_FILE_SIZE_BYTES) {
-        return new Response(JSON.stringify({ error: "Image file exceeds 25 MB limit." }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (fileSizeBytes !== undefined) {
+        if (typeof fileSizeBytes !== "number" || !Number.isFinite(fileSizeBytes) || fileSizeBytes <= 0) {
+          return jsonResponse(req, { error: "fileSizeBytes must be a positive number." }, 400);
+        }
+        if (fileSizeBytes > MAX_FILE_SIZE_BYTES) {
+          return jsonResponse(req, { error: "Image file exceeds 25 MB limit." }, 400);
+        }
       }
 
-      const ext = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
-      const storageKey = entityType === "product"
-        ? `products/${entityId}/${Date.now()}-${crypto.randomUUID()}.${ext}`
-        : `collections/${entityId}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+      const extension = normalizedContentType === "image/png"
+        ? "png"
+        : normalizedContentType === "image/webp"
+        ? "webp"
+        : "jpg";
 
+      const storageKey = `${getEntityPrefix(entityType, entityId)}${Date.now()}-${crypto.randomUUID()}.${extension}`;
       const s3 = getS3Client();
+      const safeFilename = typeof filename === "string" && filename.length > 0
+        ? encodeURIComponent(filename.slice(0, 200))
+        : "image";
+
       const command = new PutObjectCommand({
         Bucket: BUCKET_NAME,
         Key: storageKey,
-        ContentType: contentType,
+        ContentType: normalizedContentType,
         Metadata: {
           "entity-type": entityType,
           "entity-id": entityId,
           "uploaded-by": user.id,
-          "original-filename": encodeURIComponent(filename || "image"),
+          "original-filename": safeFilename,
         },
       });
 
       const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 900 });
 
-      return new Response(
-        JSON.stringify({
-          success: true,
-          uploadUrl,
-          storageKey,
-          expiresInSeconds: 900,
-        }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return jsonResponse(req, {
+        success: true,
+        uploadUrl,
+        storageKey,
+        expiresInSeconds: 900,
+      });
     }
 
-    // =========================================================================
-    // 3. ACTION: COMPLETE UPLOAD & VERIFY CONTENT
-    // =========================================================================
+    // 3. Verify the uploaded object and persist its catalog record.
     if (action === "complete-upload") {
       const { entityType, entityId, storageKey, altText } = body;
 
-      if (!storageKey || typeof storageKey !== "string") {
-        return new Response(JSON.stringify({ error: "storageKey is required" }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (!isEntityType(entityType) || !isValidUUID(entityId)) {
+        return jsonResponse(req, { error: "A valid entityType and entityId are required." }, 400);
       }
 
-      // Strict namespace binding validation
-      const expectedPrefix = entityType === "product" ? `products/${entityId}/` : `collections/${entityId}/`;
-      if (!storageKey.startsWith(expectedPrefix)) {
-        return new Response(JSON.stringify({ error: "Storage key namespace does not match specified entity ID." }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (typeof storageKey !== "string" || storageKey.length === 0) {
+        return jsonResponse(req, { error: "storageKey is required" }, 400);
+      }
+
+      const expectedPrefix = getEntityPrefix(entityType, entityId);
+      if (!storageKey.startsWith(expectedPrefix) || storageKey.length <= expectedPrefix.length) {
+        return jsonResponse(req, {
+          error: "Storage key namespace does not match specified entity ID.",
+        }, 400);
       }
 
       const s3 = getS3Client();
-
-      // 3.1 Verify object existence and metadata via HeadObject
       let head;
+
       try {
-        head = await s3.send(new HeadObjectCommand({ Bucket: BUCKET_NAME, Key: storageKey }));
-      } catch (err: any) {
-        return new Response(JSON.stringify({ error: `Uploaded object not found in B2: ${err.message}` }), {
-          status: 404,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        head = await s3.send(new HeadObjectCommand({
+          Bucket: BUCKET_NAME,
+          Key: storageKey,
+        }));
+      } catch (err) {
+        console.error("B2 HeadObject failed:", err);
+        return jsonResponse(req, { error: "Uploaded object was not found in B2." }, 404);
       }
 
-      const contentLength = head.ContentLength || 0;
-      const contentType = (head.ContentType || "image/webp").toLowerCase();
+      const contentLength = head.ContentLength ?? 0;
+      const verifiedContentType = (head.ContentType ?? "").split(";")[0].trim().toLowerCase();
 
-      // 3.2 Magic Byte Binary Signature Validation (first 512 bytes)
+      if (contentLength <= 0 || contentLength > MAX_FILE_SIZE_BYTES) {
+        await s3.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: storageKey }));
+        return jsonResponse(req, {
+          error: "Uploaded image is empty or exceeds the 25 MB limit.",
+        }, 400);
+      }
+
+      if (!ALLOWED_CONTENT_TYPES.has(verifiedContentType)) {
+        await s3.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: storageKey }));
+        return jsonResponse(req, {
+          error: "Unsupported uploaded image type. Use JPEG, PNG, or WebP.",
+        }, 400);
+      }
+
+      // Verify the actual binary signature, not just the declared MIME type.
       try {
-        const getRange = await s3.send(new GetObjectCommand({
+        const rangedObject = await s3.send(new GetObjectCommand({
           Bucket: BUCKET_NAME,
           Key: storageKey,
           Range: "bytes=0-511",
         }));
 
-        const chunk = await getRange.Body?.transformToByteArray();
-        if (!chunk || !verifyMagicBytes(chunk, contentType)) {
-          // Delete corrupted/fraudulent binary from B2 immediately
+        const bytes = await rangedObject.Body?.transformToByteArray();
+        if (!bytes || !verifyMagicBytes(bytes, verifiedContentType)) {
           await s3.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: storageKey }));
-          return new Response(JSON.stringify({ error: "Invalid image content: Binary header does not match declared image type." }), {
-            status: 400,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          });
+          return jsonResponse(req, {
+            error: "Invalid image content: binary header does not match declared image type.",
+          }, 400);
         }
-      } catch (err: any) {
-        return new Response(JSON.stringify({ error: `Failed to inspect image binary: ${err.message}` }), {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      } catch (err) {
+        console.error("B2 image binary inspection failed:", err);
+        return jsonResponse(req, { error: "Failed to inspect uploaded image binary." }, 500);
       }
 
-      // 3.3 Persist verified record to Supabase
+      const normalizedAltText = typeof altText === "string" ? altText.slice(0, 500) : "";
+
       if (entityType === "product") {
-        // Query next display order
-        const { data: existingImages } = await supabaseAdmin
+        const { data: existingImages, error: imagesErr } = await supabaseAdmin
           .from("product_images")
           .select("display_order")
           .eq("product_id", entityId)
           .order("display_order", { ascending: false })
           .limit(1);
 
-        const nextOrder = existingImages && existingImages.length > 0 ? (existingImages[0].display_order + 1) : 0;
+        if (imagesErr) {
+          throw new Error(`Failed to read existing product images: ${imagesErr.message}`);
+        }
+
+        const nextOrder = existingImages && existingImages.length > 0
+          ? existingImages[0].display_order + 1
+          : 0;
 
         const { data: newImage, error: dbErr } = await supabaseAdmin
           .from("product_images")
           .insert({
             product_id: entityId,
             storage_key: storageKey,
-            alt_text: altText || "",
+            alt_text: normalizedAltText,
             display_order: nextOrder,
-            content_type: contentType,
+            content_type: verifiedContentType,
             file_size_bytes: contentLength,
           })
           .select()
@@ -287,79 +379,67 @@ Deno.serve(async (req) => {
           throw new Error(`Database error saving product image: ${dbErr.message}`);
         }
 
-        return new Response(
-          JSON.stringify({ success: true, image: newImage }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      } else {
-        // Collection cover image update
-        const { data: updatedCollection, error: colErr } = await supabaseAdmin
-          .from("collections")
-          .update({ cover_image_key: storageKey })
-          .eq("id", entityId)
-          .select()
-          .single();
-
-        if (colErr) {
-          throw new Error(`Database error updating collection cover: ${colErr.message}`);
-        }
-
-        return new Response(
-          JSON.stringify({ success: true, collection: updatedCollection }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+        return jsonResponse(req, { success: true, image: newImage });
       }
+
+      const { data: updatedCollection, error: collectionErr } = await supabaseAdmin
+        .from("collections")
+        .update({ cover_image_key: storageKey })
+        .eq("id", entityId)
+        .select()
+        .single();
+
+      if (collectionErr) {
+        throw new Error(`Database error updating collection cover: ${collectionErr.message}`);
+      }
+
+      return jsonResponse(req, { success: true, collection: updatedCollection });
     }
 
-    // =========================================================================
-    // 4. ACTION: DELETE IMAGE
-    // =========================================================================
+    // 4. Delete a product gallery image record.
     if (action === "delete-image") {
       const { imageId } = body;
-      if (!imageId || !isValidUUID(imageId)) {
-        return new Response(JSON.stringify({ error: "Invalid imageId UUID." }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (!isValidUUID(imageId)) {
+        return jsonResponse(req, { error: "Invalid imageId UUID." }, 400);
       }
 
-      // Fetch image record to retrieve storage key
-      const { data: img } = await supabaseAdmin
+      const { data: image, error: imageErr } = await supabaseAdmin
         .from("product_images")
         .select("id, storage_key, product_id")
         .eq("id", imageId)
         .maybeSingle();
 
-      if (!img) {
-        return new Response(JSON.stringify({ success: true, message: "Image already deleted" }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+      if (imageErr) {
+        throw new Error(`Failed to fetch product image: ${imageErr.message}`);
+      }
+
+      if (!image) {
+        return jsonResponse(req, {
+          success: true,
+          message: "Image already deleted",
         });
       }
 
-      // Delete database row (trigger handle_product_image_after_delete automatically promotes next image)
-      const { error: delErr } = await supabaseAdmin
+      const { error: deleteErr } = await supabaseAdmin
         .from("product_images")
         .delete()
         .eq("id", imageId);
 
-      if (delErr) {
-        throw new Error(`Failed to delete image record: ${delErr.message}`);
+      if (deleteErr) {
+        throw new Error(`Failed to delete image record: ${deleteErr.message}`);
       }
 
-      return new Response(
-        JSON.stringify({ success: true, message: "Image removed successfully" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      // The database trigger promotes the next gallery image when necessary.
+      return jsonResponse(req, {
+        success: true,
+        message: "Image removed successfully",
+      });
     }
 
-    return new Response(JSON.stringify({ error: `Unknown action: ${action}` }), {
-      status: 400,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  } catch (err: any) {
-    return new Response(
-      JSON.stringify({ error: err?.message || "Internal server error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return jsonResponse(req, { error: `Unknown action: ${String(action)}` }, 400);
+  } catch (err) {
+    console.error("product-media-storage error:", err);
+    const message = err instanceof Error ? err.message : "Internal server error";
+    return jsonResponse(req, { error: message }, 500);
   }
 });

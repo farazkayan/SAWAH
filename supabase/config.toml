@@ -34,3 +34,6 @@ verify_jwt = false
 
 [functions.artwork-retention-cleanup]
 verify_jwt = false
+
+[functions.product-media-storage]
+verify_jwt = false

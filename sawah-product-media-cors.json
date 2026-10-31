@@ -1,0 +1,1 @@
+[{\"corsRuleName\":\"sawahAdminProductUploads\",\"allowedOrigins\":[\"https://admin.sawah.farazkh.dev\"],\"allowedHeaders\":[\"*\"],\"allowedOperations\":[\"s3_put\"],\"maxAgeSeconds\":3600}]
