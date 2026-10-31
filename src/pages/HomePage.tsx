@@ -15,13 +15,16 @@ import { ArrowRight, Sparkles, Upload } from 'lucide-react';
 const FLOWING_FRAME_PATH =
   'M1.12756 531.57C28.0893 516.8 74.8013 483.241 115.862 435.167M115.862 435.167C142.71 403.734 167.142 366.095 182.056 323.447C229.212 188.604 -65.6747 303.582 53.6794 397.09C73.8056 412.858 94.5052 425.626 115.862 435.167ZM115.862 435.167C221.157 482.211 342.426 450.85 489.709 314.125C517.752 288.093 540.139 265.319 557.876 245.305M557.876 245.305C652.19 138.884 615.024 110.493 597.546 85.1004C576.782 54.9327 401.867 14.2899 417.559 188.351C424.308 263.214 481.985 261.608 557.876 245.305ZM557.876 245.305C646.667 226.232 760.389 187.041 846.65 226.667M846.65 226.667C858.081 231.918 869.031 238.554 879.376 246.804C1034.5 370.518 957.576 540.884 843.253 562.658C768.137 576.964 767.606 395.943 846.65 226.667ZM846.65 226.667C887.908 138.309 950.848 53.1511 1036.18 0.642822';
 
+import { A4PictureFrame } from '../components/ui/A4PictureFrame';
+import { calculateRibbonRepeatCount } from '../utils/frame-math';
+
 interface FlowingCatalogueItemProps {
   product: Product;
 }
 
-const FlowingCatalogueItem: React.FC<FlowingCatalogueItemProps> = ({ product }) => {
-  const [imgError, setImgError] = useState(false);
+const FlowingCatalogueItem: React.FC<FlowingCatalogueItemProps> = React.memo(({ product }) => {
   const isLandscape = product.orientation === 'landscape';
+  const finish = product.finish === 'white' ? 'white' : 'black';
   const mediaUrl = getProductMediaUrl(product.imagePath);
 
   return (
@@ -31,73 +34,19 @@ const FlowingCatalogueItem: React.FC<FlowingCatalogueItemProps> = ({ product }) 
       draggable={false}
       aria-label={`View ${product.name}`}
     >
-      <div
-        className={`overflow-hidden rounded-[1.5px] bg-[#FAF8F5] border border-[#1F211D]/15 shadow-2xs transition-transform duration-200 ease-out group-hover:scale-130 flex items-center justify-center ${
-          isLandscape
-            ? 'w-13 sm:w-15 md:w-16 lg:w-17 aspect-[297/210]'
-            : 'w-9 sm:w-11 md:w-12 lg:w-13 aspect-[210/297]'
-        }`}
-      >
-        {!imgError && mediaUrl ? (
-          <img
-            src={mediaUrl}
-            alt={product.name}
-            className="w-full h-full object-cover select-none pointer-events-none"
-            draggable={false}
-            onError={() => setImgError(true)}
-          />
-        ) : (
-          <svg
-            viewBox={isLandscape ? '0 0 297 210' : '0 0 210 297'}
-            className="w-full h-full object-cover select-none pointer-events-none"
-            aria-hidden="true"
-          >
-            <rect
-              width={isLandscape ? 297 : 210}
-              height={isLandscape ? 210 : 297}
-              fill={product.finish === 'white' ? '#FAF8F5' : '#191A18'}
-            />
-            <rect
-              x={isLandscape ? 10 : 8}
-              y={isLandscape ? 10 : 8}
-              width={isLandscape ? 277 : 194}
-              height={isLandscape ? 190 : 281}
-              fill="#F5F2EB"
-              stroke={product.finish === 'white' ? '#E2DDD4' : '#2D2E2B'}
-              strokeWidth="1.2"
-            />
-            <circle
-              cx={isLandscape ? 148 : 105}
-              cy={isLandscape ? 82 : 112}
-              r={isLandscape ? 28 : 34}
-              fill="#F15B3B"
-              opacity="0.95"
-            />
-            <path
-              d={
-                isLandscape
-                  ? 'M 58 160 Q 110 90 170 120 T 240 160 Z'
-                  : 'M 50 215 L 50 148 A 45 45 0 0 1 148 148 L 148 215 Z'
-              }
-              fill={product.finish === 'white' ? '#1F211D' : '#2D2E2B'}
-            />
-            <text
-              x={isLandscape ? 148 : 105}
-              y={isLandscape ? 182 : 248}
-              fontFamily="Georgia, serif"
-              fontSize={isLandscape ? '9' : '10'}
-              fill={product.finish === 'white' ? '#1F211D' : '#88857C'}
-              textAnchor="middle"
-              letterSpacing="0.14em"
-            >
-              SAWAH
-            </text>
-          </svg>
-        )}
-      </div>
+      <A4PictureFrame
+        src={mediaUrl}
+        alt={product.name}
+        name={product.name}
+        finish={finish}
+        orientation={isLandscape ? 'landscape' : 'portrait'}
+        size="ribbon"
+        showMat={true}
+        showGlassSheen={true}
+      />
     </Link>
   );
-};
+});
 
 export const HomePage: React.FC = () => {
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
@@ -126,12 +75,8 @@ export const HomePage: React.FC = () => {
     return unsubscribe;
   }, [loadData]);
 
-  // Dense continuous ribbon repetition logic: guarantees path is populated with ~40 items
   const repeatCount = useMemo(() => {
-    const count = allProducts.length;
-    if (count <= 0) return 1;
-    const TARGET_RIBBON_ITEMS = 40;
-    return Math.max(1, Math.ceil(TARGET_RIBBON_ITEMS / count));
+    return calculateRibbonRepeatCount(allProducts.length, 40);
   }, [allProducts.length]);
 
   return (

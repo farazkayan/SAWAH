@@ -9,24 +9,12 @@ import React, {
   useRef,
 } from 'react';
 import {
-  motion,
-  MotionValue,
-  SpringOptions,
   useAnimationFrame,
-  useMotionValue,
   useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-  useVelocity,
+  SpringOptions,
 } from 'motion/react';
 import { cn } from '../../lib/utils';
-
-// Custom wrap function
-const wrap = (min: number, max: number, value: number): number => {
-  const range = max - min;
-  return ((((value - min) % range) + range) % range) + min;
-};
+import { wrap } from '../../utils/frame-math';
 
 type PreserveAspectRatioAlign =
   | 'none'
@@ -95,110 +83,60 @@ export interface MarqueeAlongSvgPathProps {
 interface MarqueeItemProps {
   child: React.ReactNode;
   repeatIndex: number;
-  itemIndex: number;
-  totalItems: number;
-  baseOffset: MotionValue<number>;
+  itemKey: string;
   path: string;
-  easing?: (value: number) => number;
-  enableRollingZIndex: boolean;
-  calculateZIndex: (offsetDistance: number) => number | undefined;
-  cssVariableInterpolation?: CSSVariableInterpolation[];
   draggable: boolean;
   grabCursor: boolean;
   isHoveredRef: React.MutableRefObject<boolean>;
   itemRefs: React.MutableRefObject<Map<string, HTMLDivElement>>;
-  itemKey: string;
 }
 
 /**
- * Dedicated item component to ensure all React Hooks (useTransform, useMotionValue, useEffect)
- * are called strictly at the top level of their own component, never inside map loops.
+ * High-performance memoized item component.
+ * Holds its native DOM node in itemRefs so visual motion properties (offsetDistance, zIndex)
+ * are mutated directly during requestAnimationFrame without triggering React reconciliation
+ * or allocating MotionValue subscriptions.
  */
 const MarqueeItem = React.memo(function MarqueeItem({
   child,
   repeatIndex,
-  itemIndex,
-  totalItems,
-  baseOffset,
+  itemKey,
   path,
-  easing,
-  enableRollingZIndex,
-  calculateZIndex,
-  cssVariableInterpolation,
   draggable,
   grabCursor,
   isHoveredRef,
   itemRefs,
-  itemKey,
 }: MarqueeItemProps) {
-  // Create a unique offset transform for each item along the 0-100% path
-  const itemOffset = useTransform(baseOffset, (v) => {
-    const position = totalItems > 0 ? (itemIndex * 100) / totalItems : 0;
-    const wrappedValue = wrap(0, 100, v + position);
-    return `${easing ? easing(wrappedValue / 100) * 100 : wrappedValue}%`;
-  });
+  const handleMouseEnter = useCallback(() => {
+    isHoveredRef.current = true;
+  }, [isHoveredRef]);
 
-  // Create a motion value for the current numerical offset distance
-  const currentOffsetDistance = useMotionValue(0);
-
-  // Update z-index when offset distance changes
-  const zIndex = useTransform(currentOffsetDistance, (value) =>
-    calculateZIndex(value)
-  );
-
-  // Update current offset distance value when animation updates
-  useEffect(() => {
-    const unsubscribe = itemOffset.on('change', (value: string) => {
-      const match = value.match(/^([\d.]+)%$/);
-      if (match && match[1]) {
-        currentOffsetDistance.set(parseFloat(match[1]));
-      }
-    });
-    return () => {
-      unsubscribe();
-    };
-  }, [itemOffset, currentOffsetDistance]);
-
-  const cssVariables = useMemo(() => {
-    if (!cssVariableInterpolation || cssVariableInterpolation.length === 0) {
-      return {};
-    }
-    return Object.fromEntries(
-      cssVariableInterpolation.map(({ property, from, to }) => [
-        property,
-        useTransform(currentOffsetDistance, [0, 100], [from, to]),
-      ])
-    );
-  }, [cssVariableInterpolation, currentOffsetDistance]);
+  const handleMouseLeave = useCallback(() => {
+    isHoveredRef.current = false;
+  }, [isHoveredRef]);
 
   return (
-    <motion.div
+    <div
       ref={(el) => {
         if (el) itemRefs.current.set(itemKey, el);
         else itemRefs.current.delete(itemKey);
       }}
       className={cn(
-        'absolute top-0 left-0 touch-pan-y',
+        'absolute top-0 left-0 touch-pan-y pointer-events-auto',
         draggable && grabCursor && 'cursor-grab'
       )}
       style={{
         offsetPath: `path('${path}')`,
-        offsetDistance: itemOffset,
-        zIndex: enableRollingZIndex ? zIndex : undefined,
-        willChange: 'offset-distance',
+        contain: 'layout style',
         backfaceVisibility: 'hidden',
-        ...cssVariables,
+        transformOrigin: 'center center',
       }}
       aria-hidden={repeatIndex > 0}
-      onMouseEnter={() => {
-        isHoveredRef.current = true;
-      }}
-      onMouseLeave={() => {
-        isHoveredRef.current = false;
-      }}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       {child}
-    </motion.div>
+    </div>
   );
 });
 
@@ -220,11 +158,9 @@ export const MarqueeAlongSvgPath: React.FC<MarqueeAlongSvgPathProps> = ({
   easing,
   slowdownOnHover = false,
   slowDownFactor = 0.3,
-  slowDownSpringConfig = { damping: 50, stiffness: 400 },
   // Scroll defaults
   useScrollVelocity = false,
   scrollAwareDirection = false,
-  scrollSpringConfig = { damping: 50, stiffness: 400 },
   scrollContainer,
   // Items repetition
   repeat = 3,
@@ -238,15 +174,29 @@ export const MarqueeAlongSvgPath: React.FC<MarqueeAlongSvgPathProps> = ({
   enableRollingZIndex = true,
   zIndexBase = 1,
   zIndexRange = 10,
-  cssVariableInterpolation = [],
   // Responsive defaults
   responsive = false,
 }) => {
   const container = useRef<HTMLDivElement>(null);
   const marqueeContainerRef = useRef<HTMLDivElement>(null);
-  const baseOffset = useMotionValue(0);
   const pathRef = useRef<SVGPathElement>(null);
   const itemRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const lastZIndexRef = useRef<number[]>([]);
+
+  // Animation values stored in refs for zero React re-render overhead
+  const offsetRef = useRef(0);
+  const directionFactor = useRef(direction === 'normal' ? 1 : -1);
+  const isHovered = useRef(false);
+  const hoverFactor = useRef(1);
+
+  // Dragging state
+  const isDragging = useRef(false);
+  const dragVelocity = useRef(0);
+  const lastPointerPosition = useRef({ x: 0, y: 0 });
+
+  // Scroll tracking state
+  const lastScrollPos = useRef(0);
+  const smoothScrollVelocity = useRef(0);
 
   const shouldReduceMotion = useReducedMotion();
 
@@ -254,44 +204,7 @@ export const MarqueeAlongSvgPath: React.FC<MarqueeAlongSvgPathProps> = ({
   const generatedId = useId();
   const id = pathId || `marquee-path-${generatedId.replace(/[:]/g, '')}`;
 
-  // Responsive scaling using direct DOM manipulation (no state re-renders)
-  useEffect(() => {
-    if (!responsive) return;
-    const [, , vbWidth, vbHeight] = viewBox.split(' ').map(Number);
-    const originalWidth = vbWidth || 1040;
-    const originalHeight = vbHeight || 570;
-
-    const updateScale = () => {
-      const wrapper = container.current;
-      const marqueeContainer = marqueeContainerRef.current;
-      if (!wrapper || !marqueeContainer) return;
-
-      const wrapperWidth = wrapper.clientWidth;
-      const wrapperHeight = wrapper.clientHeight;
-      if (wrapperWidth === 0) return;
-
-      const scaleX = wrapperWidth / originalWidth;
-      const scaleY = wrapperHeight > 0 ? wrapperHeight / originalHeight : scaleX;
-      const scale = wrapperHeight > 0 ? Math.min(scaleX, scaleY) : scaleX;
-
-      const scaledWidth = originalWidth * scale;
-      const scaledHeight = originalHeight * scale;
-
-      const offsetX = (wrapperWidth - scaledWidth) / 2;
-      const offsetY = wrapperHeight > 0 ? (wrapperHeight - scaledHeight) / 2 : 0;
-
-      marqueeContainer.style.width = `${originalWidth}px`;
-      marqueeContainer.style.height = `${originalHeight}px`;
-      marqueeContainer.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
-      marqueeContainer.style.transformOrigin = 'top left';
-    };
-
-    updateScale();
-    window.addEventListener('resize', updateScale);
-    return () => window.removeEventListener('resize', updateScale);
-  }, [responsive, viewBox]);
-
-  // Create an array of items
+  // Stable flattened items array
   const items = useMemo(() => {
     const childrenArray = React.Children.toArray(children);
     if (childrenArray.length === 0) return [];
@@ -312,112 +225,168 @@ export const MarqueeAlongSvgPath: React.FC<MarqueeAlongSvgPathProps> = ({
     );
   }, [children, repeat]);
 
-  // Function to calculate z-index based on offset distance
-  const calculateZIndex = useCallback(
-    (offsetDistance: number) => {
-      if (!enableRollingZIndex) {
-        return undefined;
-      }
-      const normalizedDistance = offsetDistance / 100;
-      return Math.floor(zIndexBase + normalizedDistance * zIndexRange);
-    },
-    [enableRollingZIndex, zIndexBase, zIndexRange]
-  );
+  // Efficient responsive scaling with ResizeObserver (no window resize event spam)
+  useEffect(() => {
+    if (!responsive) return;
+    const [, , vbWidth, vbHeight] = viewBox.split(' ').map(Number);
+    const originalWidth = vbWidth || 1040;
+    const originalHeight = vbHeight || 570;
 
-  // Scroll tracking
-  const { scrollY } = useScroll(
-    scrollContainer && typeof scrollContainer === 'object' && 'current' in scrollContainer
-      ? { container: scrollContainer as RefObject<HTMLDivElement | null> }
-      : {}
-  );
+    const wrapper = container.current;
+    const marqueeContainer = marqueeContainerRef.current;
+    if (!wrapper || !marqueeContainer) return;
 
-  const scrollVelocity = useVelocity(scrollY);
-  const smoothVelocity = useSpring(scrollVelocity, scrollSpringConfig);
+    const updateScale = () => {
+      const wrapperWidth = wrapper.clientWidth;
+      const wrapperHeight = wrapper.clientHeight;
+      if (wrapperWidth === 0) return;
 
-  // Hover and drag state tracking
-  const isHovered = useRef(false);
-  const isDragging = useRef(false);
-  const dragVelocity = useRef(0);
+      const scaleX = wrapperWidth / originalWidth;
+      const scaleY = wrapperHeight > 0 ? wrapperHeight / originalHeight : scaleX;
+      const scale = wrapperHeight > 0 ? Math.min(scaleX, scaleY) : scaleX;
 
-  // Direction factor
-  const directionFactor = useRef(direction === 'normal' ? 1 : -1);
+      const scaledWidth = originalWidth * scale;
+      const scaledHeight = originalHeight * scale;
 
-  // Motion values for animation
-  const hoverFactorValue = useMotionValue(1);
-  const defaultVelocity = useMotionValue(1);
-  const smoothHoverFactor = useSpring(hoverFactorValue, slowDownSpringConfig);
+      const offsetX = (wrapperWidth - scaledWidth) / 2;
+      const offsetY = wrapperHeight > 0 ? (wrapperHeight - scaledHeight) / 2 : 0;
 
-  const velocityFactor = useTransform(
-    useScrollVelocity ? smoothVelocity : defaultVelocity,
-    [0, 1000],
-    [0, 5],
-    { clamp: false }
-  );
+      marqueeContainer.style.width = `${originalWidth}px`;
+      marqueeContainer.style.height = `${originalHeight}px`;
+      marqueeContainer.style.transform = `translate3d(${offsetX}px, ${offsetY}px, 0) scale(${scale})`;
+      marqueeContainer.style.transformOrigin = 'top left';
+    };
 
-  // Animation frame handler
-  useAnimationFrame((_, delta) => {
-    if (shouldReduceMotion) {
-      return;
+    updateScale();
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        updateScale();
+      });
+      resizeObserver.observe(wrapper);
+    } else {
+      window.addEventListener('resize', updateScale);
     }
+
+    return () => {
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+      } else {
+        window.removeEventListener('resize', updateScale);
+      }
+    };
+  }, [responsive, viewBox]);
+
+  // Lightweight passive scroll tracker
+  useEffect(() => {
+    if (!useScrollVelocity && !scrollAwareDirection) return;
+
+    const getScrollY = (): number => {
+      if (scrollContainer && typeof scrollContainer === 'object' && 'current' in scrollContainer) {
+        return (scrollContainer as RefObject<HTMLElement | null>).current?.scrollTop || 0;
+      }
+      return window.scrollY || 0;
+    };
+
+    lastScrollPos.current = getScrollY();
+
+    const handleScroll = () => {
+      const currentScroll = getScrollY();
+      const delta = currentScroll - lastScrollPos.current;
+      lastScrollPos.current = currentScroll;
+
+      smoothScrollVelocity.current = delta;
+
+      if (scrollAwareDirection && !isDragging.current) {
+        if (delta > 1) {
+          directionFactor.current = 1;
+        } else if (delta < -1) {
+          directionFactor.current = -1;
+        }
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [useScrollVelocity, scrollAwareDirection, scrollContainer]);
+
+  // Ultra-lean per-frame update loop: 0 React re-renders, 0 MotionValue subscriptions
+  useAnimationFrame((_, delta) => {
+    if (shouldReduceMotion) return;
+
+    // Smooth hover factor lerp
+    const targetHover = isHovered.current && slowdownOnHover ? slowDownFactor : 1;
+    hoverFactor.current += (targetHover - hoverFactor.current) * 0.12;
+
+    // Decay scroll velocity impulse smoothly
+    smoothScrollVelocity.current *= 0.92;
+
+    let moveBy = 0;
 
     if (isDragging.current && draggable) {
-      baseOffset.set(baseOffset.get() + dragVelocity.current);
+      moveBy = dragVelocity.current;
       dragVelocity.current *= 0.9;
-      if (Math.abs(dragVelocity.current) < 0.01) {
+      if (Math.abs(dragVelocity.current) < 0.005) {
         dragVelocity.current = 0;
       }
-      return;
-    }
-
-    // Update hover factor
-    if (isHovered.current) {
-      hoverFactorValue.set(slowdownOnHover ? slowDownFactor : 1);
     } else {
-      hoverFactorValue.set(1);
-    }
+      const timeStep = Math.min(delta / 1000, 0.05); // Clamp frame delta to prevent jumps
+      let speed = baseVelocity * timeStep * hoverFactor.current;
 
-    let moveBy =
-      directionFactor.current *
-      baseVelocity *
-      (delta / 1000) *
-      smoothHoverFactor.get();
-
-    if (scrollAwareDirection && !isDragging.current) {
-      if (velocityFactor.get() < 0) {
-        directionFactor.current = -1;
-      } else if (velocityFactor.get() > 0) {
-        directionFactor.current = 1;
-      }
-    }
-
-    moveBy += directionFactor.current * moveBy * velocityFactor.get();
-
-    if (draggable) {
-      moveBy += dragVelocity.current;
-
-      if (dragAwareDirection && Math.abs(dragVelocity.current) > 0.1) {
-        directionFactor.current = Math.sign(dragVelocity.current);
+      if (useScrollVelocity) {
+        const scrollBoost = Math.min(Math.abs(smoothScrollVelocity.current) * 0.05, 3);
+        speed += speed * scrollBoost;
       }
 
-      if (!isDragging.current && Math.abs(dragVelocity.current) > 0.01) {
+      moveBy = directionFactor.current * speed;
+
+      if (draggable && Math.abs(dragVelocity.current) > 0.01) {
+        moveBy += dragVelocity.current;
         dragVelocity.current *= dragVelocityDecay;
-      } else if (!isDragging.current) {
+      } else if (draggable) {
         dragVelocity.current = 0;
       }
     }
 
-    baseOffset.set(baseOffset.get() + moveBy);
+    offsetRef.current = wrap(0, 100, offsetRef.current + moveBy);
+
+    // Apply offset-distance directly to cached element refs in a single pass
+    const total = items.length;
+    if (total === 0) return;
+
+    const base = offsetRef.current;
+    const step = 100 / total;
+
+    for (let i = 0; i < total; i++) {
+      const item = items[i];
+      const el = itemRefs.current.get(item.key);
+      if (!el) continue;
+
+      const rawPct = wrap(0, 100, base + i * step);
+      const finalPct = easing ? easing(rawPct / 100) * 100 : rawPct;
+
+      // Update offsetDistance directly
+      el.style.offsetDistance = `${finalPct.toFixed(2)}%`;
+
+      // Update z-index only when the integer value changes
+      if (enableRollingZIndex) {
+        const z = Math.floor(zIndexBase + (finalPct / 100) * zIndexRange);
+        if (lastZIndexRef.current[i] !== z) {
+          el.style.zIndex = String(z);
+          lastZIndexRef.current[i] = z;
+        }
+      }
+    }
   });
 
-  // Pointer event handlers for dragging
-  const lastPointerPosition = useRef({ x: 0, y: 0 });
-
+  // Pointer drag interactions
   const handlePointerDown = (e: React.PointerEvent) => {
     if (!draggable) return;
     try {
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     } catch {
-      // Ignore if setPointerCapture fails on certain touch devices
+      // Ignored
     }
 
     if (grabCursor) {
@@ -440,6 +409,10 @@ export const MarqueeAlongSvgPath: React.FC<MarqueeAlongSvgPathProps> = ({
     const projectedDelta = deltaX > 0 ? deltaDist : -deltaDist;
 
     dragVelocity.current = projectedDelta * dragSensitivity;
+    if (dragAwareDirection && Math.abs(dragVelocity.current) > 0.05) {
+      directionFactor.current = Math.sign(dragVelocity.current);
+    }
+
     lastPointerPosition.current = currentPosition;
   };
 
@@ -448,7 +421,7 @@ export const MarqueeAlongSvgPath: React.FC<MarqueeAlongSvgPathProps> = ({
     try {
       (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
     } catch {
-      // Ignore if pointer capture release fails
+      // Ignored
     }
     isDragging.current = false;
 
@@ -468,7 +441,7 @@ export const MarqueeAlongSvgPath: React.FC<MarqueeAlongSvgPathProps> = ({
     >
       <div
         ref={marqueeContainerRef}
-        className="relative"
+        className="relative pointer-events-none"
         style={{ contain: 'layout style' }}
       >
         <svg
@@ -490,24 +463,17 @@ export const MarqueeAlongSvgPath: React.FC<MarqueeAlongSvgPathProps> = ({
           />
         </svg>
 
-        {items.map(({ child, repeatIndex, itemIndex, key }) => (
+        {items.map(({ repeatIndex, key, child }) => (
           <MarqueeItem
             key={key}
+            itemKey={key}
             child={child}
             repeatIndex={repeatIndex}
-            itemIndex={itemIndex}
-            totalItems={items.length}
-            baseOffset={baseOffset}
             path={path}
-            easing={easing}
-            enableRollingZIndex={enableRollingZIndex}
-            calculateZIndex={calculateZIndex}
-            cssVariableInterpolation={cssVariableInterpolation}
             draggable={draggable}
             grabCursor={grabCursor}
             isHoveredRef={isHovered}
             itemRefs={itemRefs}
-            itemKey={key}
           />
         ))}
       </div>
