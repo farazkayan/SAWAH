@@ -8,15 +8,15 @@
 --   5. Seed initial products, collections, and associations idempotently with deterministic UUIDs.
 --   6. Register catalog tables with Supabase Realtime publication.
 
--- ==============================================================================
+-- ============================================================================== 
 -- 1. SAVED CART ITEMS BACKWARDS COMPATIBILITY
--- ==============================================================================
+-- ============================================================================== 
 ALTER TABLE public.saved_cart_items
   ALTER COLUMN selected_mat DROP NOT NULL;
 
--- ==============================================================================
+-- ============================================================================== 
 -- 2. CATALOG ENUMS & DOMAIN TYPES
--- ==============================================================================
+-- ============================================================================== 
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'catalog_item_status') THEN
@@ -33,9 +33,9 @@ BEGIN
 END;
 $$;
 
--- ==============================================================================
+-- ============================================================================== 
 -- 3. CATALOG TABLES
--- ==============================================================================
+-- ============================================================================== 
 
 -- 3.1 Products Table
 CREATE TABLE IF NOT EXISTS public.products (
@@ -122,9 +122,9 @@ CREATE TABLE IF NOT EXISTS public.collection_products (
 CREATE INDEX IF NOT EXISTS idx_col_prods_collection ON public.collection_products(collection_id, sort_order);
 CREATE INDEX IF NOT EXISTS idx_col_prods_product ON public.collection_products(product_id);
 
--- ==============================================================================
+-- ============================================================================== 
 -- 4. TIMESTAMPS & INTEGRITY TRIGGERS
--- ==============================================================================
+-- ============================================================================== 
 
 -- 4.1 Automated updated_at trigger
 CREATE OR REPLACE FUNCTION public.handle_updated_at()
@@ -301,9 +301,9 @@ CREATE TRIGGER on_products_prevent_unpublish_bundle_member
   BEFORE UPDATE OR DELETE ON public.products
   FOR EACH ROW EXECUTE FUNCTION public.prevent_unpublishing_bundle_product();
 
--- ==============================================================================
+-- ============================================================================== 
 -- 5. REORDER RPC (HARDENED SECURITY DEFINER)
--- ==============================================================================
+-- ============================================================================== 
 CREATE OR REPLACE FUNCTION public.reorder_product_images(
   p_product_id UUID,
   p_image_ids UUID[]
@@ -381,9 +381,9 @@ $$;
 REVOKE ALL ON FUNCTION public.reorder_product_images(UUID, UUID[]) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.reorder_product_images(UUID, UUID[]) TO authenticated;
 
--- ==============================================================================
+-- ============================================================================== 
 -- 6. PERMISSIONS & ROW LEVEL SECURITY (RLS)
--- ==============================================================================
+-- ============================================================================== 
 
 -- Explicit table-level grants
 GRANT SELECT ON TABLE public.products TO anon, authenticated;
@@ -464,9 +464,9 @@ CREATE POLICY "Admin full access collection products" ON public.collection_produ
   USING (public.current_user_is_admin())
   WITH CHECK (public.current_user_is_admin());
 
--- ==============================================================================
+-- ============================================================================== 
 -- 7. IDEMPOTENT CATALOG SEEDING (DETERMINISTIC UUIDS)
--- ==============================================================================
+-- ============================================================================== 
 
 -- 7.1 Seed Products
 INSERT INTO public.products (
@@ -561,6 +561,9 @@ ON CONFLICT (id) DO UPDATE SET
   attributes = EXCLUDED.attributes;
 
 -- 7.2 Seed Collections
+-- Purchasable bundles are inserted/upserted as drafts first. Their publishing
+-- validation requires two published member products, but those memberships
+-- cannot exist until section 7.3 has inserted the junction rows.
 INSERT INTO public.collections (
   id, slug, title, tagline, description, lead_story, curatorial_note, status, featured, is_purchasable, sort_order
 ) VALUES
@@ -572,9 +575,9 @@ INSERT INTO public.collections (
   'Two A4 frames in matte black — one portrait, one landscape. Designed to hang together as a pair.',
   'The Black Collection pairs one portrait and one landscape A4 frame in matte charcoal black. Together, they create a balanced diptych for photographs, sketches, and prints.',
   'Recommended hanging: hang portrait and landscape frames 50mm apart at eye level (around 145cm from the floor).',
-  'published',
+  'draft',
   true,
-  true, -- Diptych bundle purchasable
+  true, -- Diptych bundle purchasable; publish after its two products are linked
   1
 ),
 (
@@ -585,9 +588,9 @@ INSERT INTO public.collections (
   'Two A4 frames in studio white — one portrait, one landscape. Bright and subtle on any wall.',
   'The White Collection pairs one portrait and one landscape A4 frame in studio satin white. The subtle finish lets your photos stand out with a soft, clean border.',
   'Recommended hanging: hang portrait and landscape frames 50mm apart at eye level (around 145cm from the floor).',
-  'published',
+  'draft',
   true,
-  true, -- Diptych bundle purchasable
+  true, -- Diptych bundle purchasable; publish after its two products are linked
   2
 ),
 (
@@ -622,7 +625,12 @@ ON CONFLICT (id) DO UPDATE SET
   description = EXCLUDED.description,
   lead_story = EXCLUDED.lead_story,
   curatorial_note = EXCLUDED.curatorial_note,
-  status = EXCLUDED.status,
+  -- Keep purchasable bundles in draft until their memberships are seeded.
+  -- Non-purchasable editorial collections retain their configured status.
+  status = CASE
+    WHEN EXCLUDED.is_purchasable THEN 'draft'::public.catalog_item_status
+    ELSE EXCLUDED.status
+  END,
   is_purchasable = EXCLUDED.is_purchasable;
 
 -- 7.3 Seed Collection Products Junction
@@ -641,9 +649,20 @@ INSERT INTO public.collection_products (collection_id, product_id, sort_order) V
 ('c1a10001-0000-0000-0000-000000000004', 'e1a10001-0000-0000-0000-000000000004', 1)
 ON CONFLICT (collection_id, product_id) DO NOTHING;
 
--- ==============================================================================
+-- 7.4 Publish purchasable bundles only after their two published products
+-- have been inserted into collection_products. The validation trigger now
+-- sees exactly two published frames for each bundle.
+UPDATE public.collections
+SET status = 'published'
+WHERE id IN (
+  'c1a10001-0000-0000-0000-000000000001',
+  'c1a10001-0000-0000-0000-000000000002'
+)
+AND is_purchasable = true;
+
+-- ============================================================================== 
 -- 8. REALTIME REGISTRATION
--- ==============================================================================
+-- ============================================================================== 
 DO $$
 BEGIN
   BEGIN

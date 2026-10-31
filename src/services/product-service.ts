@@ -36,7 +36,7 @@ function mapDbProduct(raw: any): Product {
     slug: raw.slug,
     name: raw.name,
     collectionId: primaryColId,
-    tagline: raw.tagline || `${raw.dimensions || 'A4'} · Contemporary Handcrafted Frame`,
+    tagline: raw.tagline || `${raw.dimensions || 'A4'} ┬╖ Contemporary Handcrafted Frame`,
     description: raw.description || '',
     basePrice: raw.base_price || 499,
     imagePath: primaryImg ? getProductMediaUrl(primaryImg.storage_key) : `/images/products/${raw.slug}.webp`,
@@ -45,7 +45,7 @@ function mapDbProduct(raw: any): Product {
     frameTone: raw.finish || 'black',
     finish: raw.finish || 'black',
     orientation: raw.orientation || 'portrait',
-    dimensions: raw.dimensions || '210 × 297 mm',
+    dimensions: raw.dimensions || '210 ├ù 297 mm',
     profileDepth: raw.profile_depth || '24mm',
     profileWidth: raw.profile_width || '20mm',
     glazingDefault: raw.glazing || 'Clear Optical Acrylic Glazing',
@@ -53,8 +53,8 @@ function mapDbProduct(raw: any): Product {
     availableVariants: [
       {
         id: `v-${raw.id}`,
-        sizeName: `A4 ${raw.orientation === 'landscape' ? 'Landscape' : 'Portrait'} · ${raw.dimensions || '210 × 297 mm'}`,
-        dimensions: raw.dimensions || '210 × 297 mm',
+        sizeName: `A4 ${raw.orientation === 'landscape' ? 'Landscape' : 'Portrait'} ┬╖ ${raw.dimensions || '210 ├ù 297 mm'}`,
+        dimensions: raw.dimensions || '210 ├ù 297 mm',
         price: raw.base_price || 499,
         inStock: true,
       },
@@ -108,17 +108,22 @@ export async function getProducts(): Promise<Product[]> {
         .eq('status', 'published')
         .order('sort_order', { ascending: true });
 
-      if (!error && data && data.length > 0) {
+      // An empty array is a successful result: it means there are no published products.
+      if (!error && data) {
         const mapped = data.map(mapDbProduct);
         cachedProducts = { data: mapped, timestamp: now };
         return mapped;
+      }
+
+      if (error) {
+        console.warn('[ProductService] Database fetch failed, using fallback cache:', error);
       }
     } catch (err) {
       console.warn('[ProductService] Database fetch failed, using fallback cache:', err);
     }
   }
 
-  // Pre-activation or offline fallback
+  // Pre-activation or offline fallback (only reached when Supabase is unavailable or the query fails)
   const fallback = INITIAL_PRODUCTS;
   cachedProducts = { data: fallback, timestamp: now };
   return fallback;
@@ -179,16 +184,22 @@ export async function getCollections(): Promise<Collection[]> {
         .eq('status', 'published')
         .order('sort_order', { ascending: true });
 
-      if (!error && data && data.length > 0) {
+      // An empty array is a successful result: it means there are no published collections.
+      if (!error && data) {
         const mapped = data.map(mapDbCollection);
         cachedCollections = { data: mapped, timestamp: now };
         return mapped;
+      }
+
+      if (error) {
+        console.warn('[ProductService] Collections database fetch failed, using fallback cache:', error);
       }
     } catch (err) {
       console.warn('[ProductService] Collections database fetch failed, using fallback cache:', err);
     }
   }
 
+  // Pre-activation or offline fallback (only reached when Supabase is unavailable or the query fails)
   const fallback = INITIAL_COLLECTIONS;
   cachedCollections = { data: fallback, timestamp: now };
   return fallback;
@@ -240,7 +251,7 @@ export async function getAllCatalogListings(): Promise<CatalogListing[]> {
     slug: p.slug,
     kind: 'individual',
     title: p.name,
-    subtitle: `${p.dimensions} · Shatterproof Acrylic`,
+    subtitle: `${p.dimensions} ┬╖ Shatterproof Acrylic`,
     description: p.description,
     price: p.basePrice,
     imagePath: p.imagePath,
@@ -269,7 +280,7 @@ export async function getAllCatalogListings(): Promise<CatalogListing[]> {
       slug: col.slug,
       kind: 'collection',
       title: col.title,
-      subtitle: `${pricing.frameCount} Frames Pair Set · Complete Curated Wall`,
+      subtitle: `${pricing.frameCount} Frames Pair Set ┬╖ Complete Curated Wall`,
       description: col.description,
       price: pricing.basePrice,
       imagePath: col.imagePath,
@@ -277,7 +288,7 @@ export async function getAllCatalogListings(): Promise<CatalogListing[]> {
       badgeLabel: 'COLLECTION',
       finish,
       orientation,
-      dimensions: `${pricing.frameCount} × A4 (210 × 297 mm)`,
+      dimensions: `${pricing.frameCount} ├ù A4 (210 ├ù 297 mm)`,
       frameCount: pricing.frameCount,
       includedProductIds: col.productIds || [],
       includedProducts: includedProds,
