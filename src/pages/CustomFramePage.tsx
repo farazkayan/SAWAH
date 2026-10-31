@@ -215,7 +215,6 @@ export const CustomFramePage: React.FC = () => {
         quantity,
         imagePath: thumbnailDataUrl || imageSrc,
         frameTone: frameFinish === 'black' ? 'ebonized' : 'neutral',
-        selectedMat: 'Custom Mount (A4)',
         isCustomFrame: true,
         frameFinish,
         orientation,

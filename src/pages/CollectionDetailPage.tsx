@@ -103,7 +103,6 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
       quantity: setQuantity,
       imagePath: collection.imagePath,
       frameTone: collection.id.includes('black') ? 'black' : 'white',
-      selectedMat: 'White Mat Window',
       isCollection: true,
       collectionId: collection.id,
       frameCount: pricing.frameCount,
@@ -126,7 +125,6 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
       quantity: 1,
       imagePath: prod.imagePath,
       frameTone: prod.frameTone,
-      selectedMat: 'White Mat Window',
     });
 
     setAddedProductId(prod.id);

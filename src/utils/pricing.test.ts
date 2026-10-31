@@ -135,7 +135,6 @@ test('calculateCartFrameCount accurately sums physical frames across mixed items
       quantity: 2,
       imagePath: '/images/products/a4-black-portrait.webp',
       frameTone: 'black',
-      selectedMat: 'No Mat',
     },
     {
       id: 'item-2',
@@ -148,7 +147,6 @@ test('calculateCartFrameCount accurately sums physical frames across mixed items
       quantity: 3,
       imagePath: '/images/products/a4-white-landscape.webp',
       frameTone: 'white',
-      selectedMat: 'White Mat',
     },
   ];
 
@@ -235,7 +233,6 @@ test('calculateFramePricing handles whole-cart mixed items (black, white, portra
       quantity: 2,
       imagePath: '/images/products/a4-black-portrait.webp',
       frameTone: 'black',
-      selectedMat: 'No Mat',
     },
     {
       id: 'item-white-portrait',
@@ -248,7 +245,6 @@ test('calculateFramePricing handles whole-cart mixed items (black, white, portra
       quantity: 1,
       imagePath: '/images/products/a4-white-portrait.webp',
       frameTone: 'white',
-      selectedMat: 'White Mat',
     },
     {
       id: 'item-black-landscape',
@@ -261,7 +257,6 @@ test('calculateFramePricing handles whole-cart mixed items (black, white, portra
       quantity: 1,
       imagePath: '/images/products/a4-black-landscape.webp',
       frameTone: 'black',
-      selectedMat: 'No Mat',
     },
     {
       id: 'custom-art-1',
@@ -274,7 +269,6 @@ test('calculateFramePricing handles whole-cart mixed items (black, white, portra
       quantity: 1,
       imagePath: 'data:image/jpeg;base64,...',
       frameTone: 'neutral',
-      selectedMat: 'Custom Mount',
       isCustomFrame: true,
       customArtworkId: 'art-123',
     },

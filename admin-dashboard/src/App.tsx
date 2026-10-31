@@ -17,12 +17,30 @@ import { OrderDetail } from './components/OrderDetail';
 import { EditOrder } from './components/EditOrder';
 import { ToastContainer } from './components/Toast';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ProductsList } from './components/catalog/ProductsList';
+import { ProductEditor } from './components/catalog/ProductEditor';
+import { CollectionsList } from './components/catalog/CollectionsList';
+import { CollectionEditor } from './components/catalog/CollectionEditor';
 import { Order, AdminSettings } from './types';
 import { subscribeToOrders } from './lib/orders';
 import { subscribeToSettings } from './lib/settings';
 import { motion, AnimatePresence } from 'motion/react';
 
-type Page = 'dashboard' | 'new-order' | 'all-orders' | 'pending' | 'completed' | 'cancelled' | 'settings' | 'finance';
+type Page = 
+  | 'dashboard' 
+  | 'new-order' 
+  | 'all-orders' 
+  | 'pending' 
+  | 'completed' 
+  | 'cancelled' 
+  | 'settings' 
+  | 'finance'
+  | 'products'
+  | 'product-new'
+  | 'product-edit'
+  | 'collections'
+  | 'collection-new'
+  | 'collection-edit';
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -31,6 +49,8 @@ function AppContent() {
   const [settings, setSettings] = useState<AdminSettings | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
+  const [selectedProductId, setSelectedProductId] = useState<string | undefined>(undefined);
+  const [selectedCollectionId, setSelectedCollectionId] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (user) {
@@ -152,6 +172,44 @@ function AppContent() {
               )}
               {currentPage === 'finance' && (
                 <Finance onPageChange={(page) => setCurrentPage(page as Page)} />
+              )}
+              {currentPage === 'products' && (
+                <ProductsList
+                  onEditProduct={(p) => {
+                    setSelectedProductId(p.id);
+                    setCurrentPage('product-edit');
+                  }}
+                  onNewProduct={() => {
+                    setSelectedProductId(undefined);
+                    setCurrentPage('product-new');
+                  }}
+                />
+              )}
+              {(currentPage === 'product-new' || currentPage === 'product-edit') && (
+                <ProductEditor
+                  productId={selectedProductId}
+                  onBack={() => setCurrentPage('products')}
+                  onSaved={() => setCurrentPage('products')}
+                />
+              )}
+              {currentPage === 'collections' && (
+                <CollectionsList
+                  onEditCollection={(c) => {
+                    setSelectedCollectionId(c.id);
+                    setCurrentPage('collection-edit');
+                  }}
+                  onNewCollection={() => {
+                    setSelectedCollectionId(undefined);
+                    setCurrentPage('collection-new');
+                  }}
+                />
+              )}
+              {(currentPage === 'collection-new' || currentPage === 'collection-edit') && (
+                <CollectionEditor
+                  collectionId={selectedCollectionId}
+                  onBack={() => setCurrentPage('collections')}
+                  onSaved={() => setCurrentPage('collections')}
+                />
               )}
             </motion.div>
           </AnimatePresence>

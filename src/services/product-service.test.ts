@@ -11,14 +11,14 @@ import {
 import { calculateCartFrameCount, calculateFramePricing } from '../utils/pricing';
 import { CartItem } from '../types';
 
-test('getAllCatalogListings returns exactly 8 items (4 collections + 4 individual products)', async () => {
+test('getAllCatalogListings returns exactly 6 shop offerings (2 purchasable diptych collections + 4 individual products)', async () => {
   const listings = await getAllCatalogListings();
-  assert.equal(listings.length, 8, 'Should have 8 total offerings');
+  assert.equal(listings.length, 6, 'Should have 6 total offerings (2 purchasable bundles + 4 individual frames)');
 
   const collections = listings.filter((l) => l.kind === 'collection');
   const individuals = listings.filter((l) => l.kind === 'individual');
 
-  assert.equal(collections.length, 4, 'Should have 4 collection offerings');
+  assert.equal(collections.length, 2, 'Should have 2 purchasable collection bundle offerings (The Black Collection, The White Collection)');
   assert.equal(individuals.length, 4, 'Should have 4 individual frame offerings');
 
   for (const col of collections) {
@@ -56,11 +56,11 @@ test('getProductsByCollection resolves matching individual products for each col
 
 test('searchAndFilterCatalogListings filters by itemKind correctly', async () => {
   const onlyCollections = await searchAndFilterCatalogListings({ itemKind: 'collection' });
-  assert.equal(onlyCollections.length, 4);
+  assert.equal(onlyCollections.length, 2, 'Should filter to the 2 purchasable collections');
   assert.ok(onlyCollections.every((l) => l.kind === 'collection'));
 
   const onlyIndividuals = await searchAndFilterCatalogListings({ itemKind: 'individual' });
-  assert.equal(onlyIndividuals.length, 4);
+  assert.equal(onlyIndividuals.length, 4, 'Should filter to the 4 individual frame offerings');
   assert.ok(onlyIndividuals.every((l) => l.kind === 'individual'));
 });
 
@@ -77,7 +77,6 @@ test('cart frame counting and pricing handles collection items correctly', () =>
     quantity: 1,
     imagePath: '/images/collections/collection-black.webp',
     frameTone: 'black',
-    selectedMat: 'White Mat Window',
     isCollection: true,
     frameCount: 2,
   };
@@ -102,7 +101,6 @@ test('cart frame counting and pricing handles collection items correctly', () =>
     quantity: 1,
     imagePath: '/images/products/a4-white-portrait.webp',
     frameTone: 'white',
-    selectedMat: 'White Mat Window',
   };
 
   const combinedItems = [collectionCartItem, individualCartItem];

@@ -8,11 +8,6 @@ import { ProductCard } from '../components/product/ProductCard';
 import { formatPrice, calculateFramePricing } from '../utils/pricing';
 import { Plus, Minus, Check, ChevronDown, Sparkles } from 'lucide-react';
 
-const MAT_OPTIONS = [
-  { id: 'white', label: 'White Mat Window' },
-  { id: 'none', label: 'Full Bleed (No Mat)' },
-];
-
 export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const { navigate } = useRouter();
   const { addItem } = useCart();
@@ -22,7 +17,6 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const [related, setRelated] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [selectedMat, setSelectedMat] = useState<string>(MAT_OPTIONS[0].label);
   const [quantity, setQuantity] = useState<number>(1);
   const [addedFeedback, setAddedFeedback] = useState(false);
 
@@ -111,7 +105,6 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
       frameTone: product.finish,
       frameFinish: product.finish,
       orientation: product.orientation,
-      selectedMat,
     });
 
     setAddedFeedback(true);
@@ -167,7 +160,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 aspectRatio={isLandscape ? '4/3' : '3/4'}
                 frameTone={product.finish}
                 dimensions={isLandscape ? '297 × 210 mm' : '210 × 297 mm'}
-                showMatting={selectedMat.includes('Mat')}
+                showMatting={false}
                 priority={true}
               />
             </div>
@@ -315,37 +308,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               </div>
             </div>
 
-            {/* 5. Matting Selection */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-mono text-[11px] tracking-wider uppercase text-[#1F211D] font-medium">
-                  PHOTO MAT BORDER
-                </span>
-                <span className="text-[#77766C] font-mono text-[11px]">Clean white border</span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                {MAT_OPTIONS.map((mat) => {
-                  const isSelected = selectedMat === mat.label;
-                  return (
-                    <button
-                      key={mat.id}
-                      type="button"
-                      onClick={() => setSelectedMat(mat.label)}
-                      className={`py-2.5 px-2 text-center border text-[11px] sm:text-xs transition-colors cursor-pointer rounded-[2px] ${
-                        isSelected
-                          ? 'border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] font-semibold ring-1 ring-[#1F211D]'
-                          : 'border-[#DED8CC] bg-white text-[#77766C] hover:border-[#1F211D]'
-                      }`}
-                    >
-                      {mat.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 6. Unified Quantity & Add to Bag CTA */}
+            {/* Unified Quantity & Add to Bag CTA */}
             <div className="space-y-3 pt-2">
               <div className="flex items-center gap-3">
                 {/* Stepper */}

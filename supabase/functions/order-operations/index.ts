@@ -121,7 +121,9 @@ Deno.serve(async (req) => {
       let totalFrames = 0;
       for (const item of items) {
         const qty = Number(item.quantity) || 0;
-        const multiplier = item.frameCount && item.frameCount > 0 ? item.frameCount : 1;
+        const multiplier = item.frameCount && item.frameCount > 0 
+          ? item.frameCount 
+          : (item.isCollection || !!item.collectionId || (typeof item.productId === "string" && item.productId.startsWith("col-")) ? 2 : 1);
         totalFrames += Math.max(0, qty * multiplier);
       }
 
@@ -332,14 +334,143 @@ Deno.serve(async (req) => {
         );
       }
 
-      // Calculate authoritative server-side totals (Never trust client pricing)
-      let totalFrames = 0;
+      // -----------------------------------------------------------------------
+      // DECOMPOSE CART ITEMS & VALIDATE BUNDLES
+      // -----------------------------------------------------------------------
+      type PhysicalFrame = {
+        product_id: string;
+        product_name: string;
+        frame_finish: string;
+        orientation: string;
+        design_selected: string;
+        is_custom_frame: boolean;
+        custom_artwork_id?: string | null;
+        custom_thumbnail_url?: string | null;
+        custom_crop?: any;
+      };
+
+      const physicalFrames: PhysicalFrame[] = [];
+
       for (const item of items) {
         const qty = Math.max(1, Math.floor(Number(item.quantity) || 1));
-        const multiplier = item.frameCount && item.frameCount > 0 ? item.frameCount : 1;
-        totalFrames += qty * multiplier;
+        const isCollection = item.isCollection || !!item.collectionId || (typeof item.productId === "string" && item.productId.startsWith("col-"));
+
+        if (isCollection) {
+          const collectionIdentifier = (item.collectionId || (typeof item.productId === "string" ? item.productId.replace(/^col-/, "") : "") || item.productId || "").trim();
+          const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(collectionIdentifier);
+
+          let query = supabaseAdmin
+            .from("collections")
+            .select(`
+              id, title, slug, is_purchasable, status,
+              collection_products (
+                sort_order,
+                product:products (
+                  id, name, slug, finish, orientation, status
+                )
+              )
+            `);
+
+          if (isUuid) {
+            query = query.eq("id", collectionIdentifier);
+          } else {
+            query = query.eq("slug", collectionIdentifier);
+          }
+
+          const { data: collection, error: colErr } = await query.maybeSingle();
+
+          if (colErr || !collection) {
+            // Fallback for hardcoded seeds before migration or fallback mode
+            const isHardcodedPurchasable = collectionIdentifier === "black-collection" || collectionIdentifier === "white-collection";
+            if (!isHardcodedPurchasable) {
+              return new Response(
+                JSON.stringify({ error: "Collection not found or not eligible for purchase as a bundle." }),
+                { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+              );
+            }
+            const isWhite = collectionIdentifier === "white-collection";
+            const finish = isWhite ? "white" : "black";
+            const colTitle = isWhite ? "The White Collection" : "The Black Collection";
+
+            for (let q = 0; q < qty; q++) {
+              physicalFrames.push({
+                product_id: isWhite ? "e1a10001-0000-0000-0000-000000000003" : "e1a10001-0000-0000-0000-000000000001",
+                product_name: `${colTitle} — Frame 1 (Portrait)`,
+                frame_finish: finish,
+                orientation: "portrait",
+                design_selected: colTitle,
+                is_custom_frame: false,
+              });
+              physicalFrames.push({
+                product_id: isWhite ? "e1a10001-0000-0000-0000-000000000004" : "e1a10001-0000-0000-0000-000000000002",
+                product_name: `${colTitle} — Frame 2 (Landscape)`,
+                frame_finish: finish,
+                orientation: "landscape",
+                design_selected: colTitle,
+                is_custom_frame: false,
+              });
+            }
+          } else {
+            if (!collection.is_purchasable || collection.status !== "published") {
+              return new Response(
+                JSON.stringify({ error: `Collection "${collection.title}" is not available for purchase as a bundle.` }),
+                { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+              );
+            }
+
+            const rawMembers = ((collection.collection_products as any[]) || [])
+              .sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0))
+              .map((cp: any) => cp.product)
+              .filter((p: any) => p && p.status === "published");
+
+            if (rawMembers.length !== 2) {
+              return new Response(
+                JSON.stringify({ error: `Purchasable collection "${collection.title}" must contain exactly 2 published frames.` }),
+                { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+              );
+            }
+
+            for (let q = 0; q < qty; q++) {
+              for (let idx = 0; idx < rawMembers.length; idx++) {
+                const member = rawMembers[idx];
+                physicalFrames.push({
+                  product_id: member.id,
+                  product_name: `${collection.title} — ${member.name}`,
+                  frame_finish: member.finish || (item.frameFinish === "white" ? "white" : "black"),
+                  orientation: member.orientation || (idx === 0 ? "portrait" : "landscape"),
+                  design_selected: collection.title,
+                  is_custom_frame: false,
+                });
+              }
+            }
+          }
+        } else {
+          // Standard individual product frame
+          for (let q = 0; q < qty; q++) {
+            physicalFrames.push({
+              product_id: item.productId || "a4-frame",
+              product_name: item.name || "A4 Frame",
+              frame_finish: item.frameFinish === "white" ? "white" : "black",
+              orientation: item.orientation === "landscape" ? "landscape" : "portrait",
+              design_selected: item.isCustomFrame ? "Custom Customer Artwork" : (item.name || "A4 Contemporary Frame"),
+              is_custom_frame: !!item.isCustomFrame,
+              custom_artwork_id: item.customArtworkId || null,
+              custom_thumbnail_url: item.customThumbnailUrl || null,
+              custom_crop: item.customCrop || null,
+            });
+          }
+        }
       }
 
+      const totalFrames = physicalFrames.length;
+      if (totalFrames === 0) {
+        return new Response(
+          JSON.stringify({ error: "Cart has no physical frame items." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Calculate authoritative server-side totals (Never trust client pricing)
       const verifiedSubtotal = calculateAuthoritativeSubtotal(totalFrames);
       const verifiedSavings = totalFrames > 1 ? (totalFrames - 1) * SAVINGS_PER_ADDITIONAL_FRAME : 0;
       const cityZone = shippingAddress.cityZone === "outside" ? "outside" : "dhaka";
@@ -371,26 +502,32 @@ Deno.serve(async (req) => {
         packaging_checklist: [false, false, false, false, false, false],
         special_notes: specialNotes || shippingAddress.specialNotes || null,
         estimated_delivery_date: new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 10),
-        product_type: items[0]?.name || "A4 Framed Contemporary Art",
-        frame_color: items[0]?.frameFinish === "white" ? "White" : "Black",
-        design_selected: items[0]?.isCustomFrame ? "Custom Customer Artwork" : (items[0]?.name || "Standard"),
+        product_type: physicalFrames[0]?.product_name || "A4 Framed Contemporary Art",
+        frame_color: physicalFrames[0]?.frame_finish === "white" ? "White" : "Black",
+        design_selected: physicalFrames[0]?.design_selected || "Standard",
         created_by: "customer-account",
       };
 
-      const itemPayload = items.map((item: any) => ({
-        product_id: item.productId || "a4-frame",
-        product_name: item.name || "A4 Frame",
-        frame_finish: item.frameFinish === "white" ? "white" : "black",
-        orientation: item.orientation === "landscape" ? "landscape" : "portrait",
-        quantity: Math.max(1, Math.floor(Number(item.quantity) || 1)),
-        unit_price: Number(item.price) || FIRST_FRAME_PRICE,
-        total_price: (Number(item.price) || FIRST_FRAME_PRICE) * Math.max(1, Math.floor(Number(item.quantity) || 1)),
-        is_custom_frame: !!item.isCustomFrame,
-        custom_artwork_id: item.customArtworkId || null,
-        custom_thumbnail_url: item.customThumbnailUrl || null,
-        custom_crop: item.customCrop || null,
-        design_selected: item.name || "A4 Contemporary Frame",
-      }));
+      // Sequential Frame Price Allocation:
+      // Frame 1: ৳499. Frame 2..N: ৳400 each.
+      // Sum of itemPayload total_price === verifiedSubtotal with zero discrepancy!
+      const itemPayload = physicalFrames.map((frame, index) => {
+        const framePrice = index === 0 ? FIRST_FRAME_PRICE : ADDITIONAL_FRAME_PRICE;
+        return {
+          product_id: frame.product_id,
+          product_name: frame.product_name,
+          frame_finish: frame.frame_finish,
+          orientation: frame.orientation,
+          quantity: 1,
+          unit_price: framePrice,
+          total_price: framePrice,
+          is_custom_frame: frame.is_custom_frame,
+          custom_artwork_id: frame.custom_artwork_id,
+          custom_thumbnail_url: frame.custom_thumbnail_url,
+          custom_crop: frame.custom_crop,
+          design_selected: frame.design_selected,
+        };
+      });
 
       // Compute payload fingerprint to prevent idempotency key reuse with different order details
       const payloadHash = idempotencyKey

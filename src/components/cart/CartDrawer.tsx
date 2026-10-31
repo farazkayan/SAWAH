@@ -160,7 +160,7 @@ export const CartDrawer: React.FC = () => {
                         ? `${item.frameFinish === 'black' ? 'Matte Black' : 'Studio White'} · ${item.orientation === 'portrait' ? 'Portrait' : 'Landscape'}`
                         : item.isCollection
                         ? `Curated Collection · Set of ${item.frameCount || 2} Frames`
-                        : `${item.sizeName.split('·')[0].trim()} · ${item.selectedMat.replace('Archival ', '').replace('Gallery ', '')}`}
+                        : `${item.dimensions || item.sizeName}`}
                     </p>
                   </div>
 

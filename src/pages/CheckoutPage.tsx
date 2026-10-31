@@ -632,9 +632,7 @@ export const CheckoutPage: React.FC = () => {
                     <p className="text-[11px] text-[#77766C] mt-0.5 font-mono">
                       {item.isCustomFrame
                         ? `${item.frameFinish === 'black' ? 'Matte Black' : 'Studio White'} · ${item.orientation === 'portrait' ? 'Portrait' : 'Landscape'}`
-                        : item.isCollection
-                        ? `Curated Collection · Set of ${item.frameCount || 2} Frames`
-                        : `${item.sizeName.split('·')[0].trim()} · ${item.selectedMat.replace('Archival ', '').replace('Gallery ', '')}`}
+                        : `${item.sizeName?.split('·')[0].trim() || 'A4 Frame'} · ${item.frameFinish === 'white' ? 'Studio White' : 'Matte Black'}`}
                     </p>
                   </div>
                 </div>

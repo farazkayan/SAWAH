@@ -147,7 +147,7 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
                         ? `${item.frameFinish === 'black' ? 'Matte Black' : 'Studio White'} · ${item.orientation === 'portrait' ? 'Portrait' : 'Landscape'}`
                         : item.isCollection
                         ? `Curated Collection · Set of ${item.frameCount || 2} Frames`
-                        : `${item.sizeName.split('·')[0].trim()} · ${item.selectedMat.replace('Archival ', '').replace('Gallery ', '')}`}
+                        : `${item.sizeName?.split('·')[0].trim() || 'A4 Frame'} · ${item.frameFinish === 'white' ? 'Studio White' : 'Matte Black'}`}
                     </p>
                   </div>
                 </div>

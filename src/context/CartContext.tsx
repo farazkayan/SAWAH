@@ -27,13 +27,41 @@ interface CartContextType {
 
 const CART_STORAGE_KEY = 'sawah_cart_items';
 
+function normalizeStoredCart(items: any[]): CartItem[] {
+  if (!Array.isArray(items)) return [];
+  const mergedMap = new Map<string, CartItem>();
+
+  for (const raw of items) {
+    if (!raw || typeof raw !== 'object') continue;
+    const cleanId = raw.isCustomFrame
+      ? (raw.id || `custom-${raw.variantId}-${raw.customArtworkId || 'art'}`)
+      : (raw.id && !raw.id.includes('-White') && !raw.id.includes('-Full') && !raw.id.includes('-Clean')
+          ? raw.id
+          : `${raw.productId}-${raw.variantId}`);
+
+    const { selectedMat, ...cleanItem } = raw;
+    cleanItem.id = cleanId;
+
+    if (mergedMap.has(cleanId)) {
+      const existing = mergedMap.get(cleanId)!;
+      existing.quantity = Math.max(1, (existing.quantity || 1) + (cleanItem.quantity || 1));
+    } else {
+      mergedMap.set(cleanId, cleanItem as CartItem);
+    }
+  }
+
+  return Array.from(mergedMap.values());
+}
+
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [items, setItems] = useState<CartItem[]>(() => {
     try {
       const stored = localStorage.getItem(CART_STORAGE_KEY);
-      return stored ? JSON.parse(stored) : [];
+      if (!stored) return [];
+      const parsed = JSON.parse(stored);
+      return normalizeStoredCart(parsed);
     } catch {
       return [];
     }
@@ -56,7 +84,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         newItem.id ||
         (newItem.isCustomFrame
           ? `custom-${newItem.variantId}-${newItem.customArtworkId || Date.now()}`
-          : `${newItem.productId}-${newItem.variantId}-${newItem.selectedMat}`);
+          : `${newItem.productId}-${newItem.variantId}`);
       const existingIndex = prev.findIndex((i) => i.id === id);
 
       if (existingIndex > -1) {

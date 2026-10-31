@@ -12,7 +12,12 @@ import {
   X,
   Sun,
   Moon,
-  TrendingUp
+  TrendingUp,
+  Package,
+  Layers,
+  ChevronDown,
+  ChevronRight,
+  FolderTree
 } from 'lucide-react';
 import { useAuth } from '../lib/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -27,12 +32,22 @@ export function Sidebar({ currentPage, onPageChange }: SidebarProps) {
   const { logout, user } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
+  const [catalogExpanded, setCatalogExpanded] = useState(
+    currentPage.startsWith('product') || currentPage.startsWith('collection')
+  );
 
-  const menuItems = [
+  const isCatalogActive =
+    currentPage === 'products' ||
+    currentPage === 'product-new' ||
+    currentPage === 'product-edit' ||
+    currentPage === 'collections' ||
+    currentPage === 'collection-new' ||
+    currentPage === 'collection-edit';
+
+  const orderMenuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'new-order', label: 'New Order', icon: PlusCircle },
     { id: 'all-orders', label: 'All Orders', icon: ListOrdered },
-    { id: 'finance', label: 'Finance', icon: TrendingUp },
     { id: 'pending', label: 'Pending', icon: Clock },
     { id: 'completed', label: 'Completed', icon: CheckCircle2 },
     { id: 'cancelled', label: 'Cancelled', icon: XCircle },
@@ -75,7 +90,7 @@ export function Sidebar({ currentPage, onPageChange }: SidebarProps) {
 
         <nav className="flex-1 py-6 overflow-y-auto no-scrollbar">
           <ul className="space-y-1 px-4">
-            {menuItems.map((item) => (
+            {orderMenuItems.map((item) => (
               <li key={item.id}>
                 <button
                   onClick={() => handleNav(item.id)}
@@ -91,6 +106,79 @@ export function Sidebar({ currentPage, onPageChange }: SidebarProps) {
                 </button>
               </li>
             ))}
+
+            {/* Finance */}
+            <li>
+              <button
+                onClick={() => handleNav('finance')}
+                className={`
+                  w-full flex items-center gap-3 px-4 py-3 rounded-md transition-all text-sm font-medium
+                  ${currentPage === 'finance' 
+                    ? 'bg-sawah-cream text-sawah-bg shadow-lg' 
+                    : 'text-sawah-muted hover:text-sawah-cream hover:bg-sawah-card'}
+                `}
+              >
+                <TrendingUp size={18} />
+                Finance
+              </button>
+            </li>
+
+            {/* Expandable Catalog Section */}
+            <li className="pt-2">
+              <button
+                onClick={() => {
+                  setCatalogExpanded(!catalogExpanded);
+                  if (!catalogExpanded && !isCatalogActive) {
+                    handleNav('products');
+                  }
+                }}
+                className={`
+                  w-full flex items-center justify-between px-4 py-3 rounded-md transition-all text-sm font-medium
+                  ${isCatalogActive
+                    ? 'text-sawah-cream bg-sawah-card'
+                    : 'text-sawah-muted hover:text-sawah-cream hover:bg-sawah-card'}
+                `}
+              >
+                <div className="flex items-center gap-3">
+                  <FolderTree size={18} />
+                  <span>Catalog</span>
+                </div>
+                {catalogExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              </button>
+
+              {catalogExpanded && (
+                <ul className="pl-6 pr-2 pt-1 pb-1 space-y-1">
+                  <li>
+                    <button
+                      onClick={() => handleNav('products')}
+                      className={`
+                        w-full flex items-center gap-2.5 px-3 py-2 rounded text-xs transition-all font-medium
+                        ${currentPage === 'products' || currentPage === 'product-new' || currentPage === 'product-edit'
+                          ? 'bg-sawah-cream text-sawah-bg font-semibold shadow-xs'
+                          : 'text-sawah-muted hover:text-sawah-cream hover:bg-sawah-sidebar/60'}
+                      `}
+                    >
+                      <Package size={14} />
+                      <span>Products</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      onClick={() => handleNav('collections')}
+                      className={`
+                        w-full flex items-center gap-2.5 px-3 py-2 rounded text-xs transition-all font-medium
+                        ${currentPage === 'collections' || currentPage === 'collection-new' || currentPage === 'collection-edit'
+                          ? 'bg-sawah-cream text-sawah-bg font-semibold shadow-xs'
+                          : 'text-sawah-muted hover:text-sawah-cream hover:bg-sawah-sidebar/60'}
+                      `}
+                    >
+                      <Layers size={14} />
+                      <span>Collections</span>
+                    </button>
+                  </li>
+                </ul>
+              )}
+            </li>
           </ul>
 
           <div className="mt-8 px-4">

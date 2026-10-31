@@ -46,7 +46,6 @@ export const CollectionsPage: React.FC = () => {
       quantity: 1,
       imagePath: col.imagePath,
       frameTone: col.id.includes('black') ? 'black' : 'white',
-      selectedMat: 'White Mat Window',
       isCollection: true,
       collectionId: col.id,
       frameCount: pricing.frameCount,

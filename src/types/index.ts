@@ -10,14 +10,13 @@ export interface ProductVariant {
   dimensions: string;
   price: number;
   inStock: boolean;
-  matOption?: string;
 }
 
 export interface ProductSpecs {
   timberOrigin: string;
   glazing: string;
   hangingSystem: string;
-  matting: string;
+  matting?: string;
   weightEstimate: string;
 }
 
@@ -90,7 +89,7 @@ export interface CatalogFilterState {
 }
 
 export interface CartItem {
-  id: string; // unique item key (productId + variantId + mat)
+  id: string; // unique item key (productId + variantId)
   productId: string;
   variantId: string;
   name: string;
@@ -100,7 +99,7 @@ export interface CartItem {
   quantity: number;
   imagePath: string;
   frameTone: FrameTone;
-  selectedMat: string;
+  selectedMat?: string; // Optional legacy attribute; strictly ignored in new orders
   // Collection metadata
   isCollection?: boolean;
   collectionId?: string;

@@ -1,83 +1,202 @@
-import { PRODUCTS } from '../data/products';
-import { COLLECTIONS } from '../data/collections';
+import { supabase, isSupabaseConfigured } from './supabase';
+import { PRODUCTS as INITIAL_PRODUCTS } from '../data/products';
+import { COLLECTIONS as INITIAL_COLLECTIONS } from '../data/collections';
 import { Product, Collection, FilterState, CatalogListing, CatalogFilterState } from '../types';
 import { calculateFrameSubtotal, calculateBundleSavings } from '../utils/pricing';
+import { getProductMediaUrl } from '../utils/media';
 
-/**
- * Service interface for retrieving product and collection data.
- * Keeps UI components isolated from the concrete data source so a backend API
- * can be plugged in later without altering component trees.
- */
+interface CacheItem<T> {
+  data: T;
+  timestamp: number;
+}
+
+let cachedProducts: CacheItem<Product[]> | null = null;
+let cachedCollections: CacheItem<Collection[]> | null = null;
+const CACHE_TTL_MS = 60 * 1000; // 60 seconds
+
+function mapDbProduct(raw: any): Product {
+  const primaryImg = (raw.product_images || []).find((i: any) => i.is_primary) || (raw.product_images || [])[0];
+  const detailImgs = (raw.product_images || [])
+    .filter((i: any) => !primaryImg || i.id !== primaryImg.id)
+    .map((i: any) => getProductMediaUrl(i.storage_key));
+
+  const collectionIds = (raw.collection_products || []).map((cp: any) => cp.collection_id);
+  const primaryColId = collectionIds[0] || (raw.finish === 'black' ? 'black-collection' : 'white-collection');
+
+  const attrs = raw.attributes || {};
+  const materials = Array.isArray(attrs.materials) ? attrs.materials : [
+    'Contemporary Architectural Profile',
+    raw.finish === 'black' ? 'Matte Charcoal Finish' : 'Studio Satin White Finish',
+    'Clear Optical Acrylic Glazing',
+    'Dual Brass D-Ring Hardware',
+  ];
+
+  return {
+    id: raw.id,
+    slug: raw.slug,
+    name: raw.name,
+    collectionId: primaryColId,
+    tagline: raw.tagline || `${raw.dimensions || 'A4'} · Contemporary Handcrafted Frame`,
+    description: raw.description || '',
+    basePrice: raw.base_price || 499,
+    imagePath: primaryImg ? getProductMediaUrl(primaryImg.storage_key) : `/images/products/${raw.slug}.webp`,
+    detailImages: detailImgs,
+    materials,
+    frameTone: raw.finish || 'black',
+    finish: raw.finish || 'black',
+    orientation: raw.orientation || 'portrait',
+    dimensions: raw.dimensions || '210 × 297 mm',
+    profileDepth: raw.profile_depth || '24mm',
+    profileWidth: raw.profile_width || '20mm',
+    glazingDefault: raw.glazing || 'Clear Optical Acrylic Glazing',
+    featured: !!raw.featured,
+    availableVariants: [
+      {
+        id: `v-${raw.id}`,
+        sizeName: `A4 ${raw.orientation === 'landscape' ? 'Landscape' : 'Portrait'} · ${raw.dimensions || '210 × 297 mm'}`,
+        dimensions: raw.dimensions || '210 × 297 mm',
+        price: raw.base_price || 499,
+        inStock: true,
+      },
+    ],
+    specs: {
+      timberOrigin: attrs.timberOrigin || 'Contemporary architectural profile handcrafted with care in Dhaka',
+      glazing: raw.glazing || '2mm clear optical acrylic (lightweight, shatterproof, crystal clarity)',
+      hangingSystem: attrs.hangingSystem || 'Heavy-gauge braided wire with dual brass D-rings installed for hanging',
+      matting: attrs.matting || 'Precision mounting board with protective dust barrier',
+      weightEstimate: raw.weight_estimate || '1.1 kg',
+    },
+  };
+}
+
+function mapDbCollection(raw: any): Collection {
+  const memberProductIds = (raw.collection_products || [])
+    .sort((a: any, b: any) => a.sort_order - b.sort_order)
+    .map((cp: any) => cp.product_id);
+
+  return {
+    id: raw.id,
+    slug: raw.slug,
+    title: raw.title,
+    tagline: raw.tagline || '',
+    description: raw.description || '',
+    leadStory: raw.lead_story || '',
+    curatorialNote: raw.curatorial_note || '',
+    imagePath: raw.cover_image_key ? getProductMediaUrl(raw.cover_image_key) : `/images/collections/${raw.slug}.webp`,
+    productIds: memberProductIds,
+    productCount: memberProductIds.length,
+    featured: !!raw.featured,
+    isPurchasable: !!raw.is_purchasable,
+  };
+}
+
 export async function getProducts(): Promise<Product[]> {
-  return [...PRODUCTS];
+  const now = Date.now();
+  if (cachedProducts && (now - cachedProducts.timestamp < CACHE_TTL_MS)) {
+    return cachedProducts.data;
+  }
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase
+        .from('products')
+        .select(`
+          *,
+          product_images(*),
+          collection_products(collection_id, sort_order)
+        `)
+        .eq('status', 'published')
+        .order('sort_order', { ascending: true });
+
+      if (!error && data && data.length > 0) {
+        const mapped = data.map(mapDbProduct);
+        cachedProducts = { data: mapped, timestamp: now };
+        return mapped;
+      }
+    } catch (err) {
+      console.warn('[ProductService] Database fetch failed, using fallback cache:', err);
+    }
+  }
+
+  // Pre-activation or offline fallback
+  const fallback = INITIAL_PRODUCTS;
+  cachedProducts = { data: fallback, timestamp: now };
+  return fallback;
 }
 
 export async function getFeaturedProducts(): Promise<Product[]> {
-  return PRODUCTS.filter((p) => p.featured);
+  const prods = await getProducts();
+  return prods.filter((p) => p.featured);
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | undefined> {
-  return PRODUCTS.find((p) => p.slug === slug || p.id === slug);
+  const prods = await getProducts();
+  return prods.find((p) => p.slug === slug || p.id === slug);
 }
 
 export async function getProductsByCollection(collectionId: string): Promise<Product[]> {
   if (!collectionId || collectionId === 'all') {
-    return [...PRODUCTS];
+    return getProducts();
   }
 
-  const col = COLLECTIONS.find((c) => c.id === collectionId || c.slug === collectionId);
+  const collections = await getCollections();
+  const col = collections.find((c) => c.id === collectionId || c.slug === collectionId);
+  const prods = await getProducts();
+
   if (col && col.productIds && col.productIds.length > 0) {
-    return PRODUCTS.filter((p) => col.productIds!.includes(p.id));
+    return prods.filter((p) => col.productIds!.includes(p.id) || col.productIds!.includes(p.slug));
   }
 
   if (collectionId === 'black-collection') {
-    return PRODUCTS.filter((p) => p.finish === 'black');
+    return prods.filter((p) => p.finish === 'black');
   }
   if (collectionId === 'white-collection') {
-    return PRODUCTS.filter((p) => p.finish === 'white');
+    return prods.filter((p) => p.finish === 'white');
   }
   if (collectionId === 'portrait-gallery') {
-    return PRODUCTS.filter((p) => p.orientation === 'portrait');
+    return prods.filter((p) => p.orientation === 'portrait');
   }
   if (collectionId === 'landscape-editions') {
-    return PRODUCTS.filter((p) => p.orientation === 'landscape');
+    return prods.filter((p) => p.orientation === 'landscape');
   }
-  return PRODUCTS.filter((p) => p.collectionId === collectionId);
+  return prods.filter((p) => p.collectionId === collectionId);
 }
 
 export async function getCollections(): Promise<Collection[]> {
-  return COLLECTIONS.map((col) => {
-    let count = col.productIds ? col.productIds.length : 0;
-    if (count === 0) {
-      if (col.id === 'black-collection') {
-        count = PRODUCTS.filter((p) => p.finish === 'black').length;
-      } else if (col.id === 'white-collection') {
-        count = PRODUCTS.filter((p) => p.finish === 'white').length;
-      } else if (col.id === 'portrait-gallery') {
-        count = PRODUCTS.filter((p) => p.orientation === 'portrait').length;
-      } else if (col.id === 'landscape-editions') {
-        count = PRODUCTS.filter((p) => p.orientation === 'landscape').length;
-      } else {
-        count = PRODUCTS.filter((p) => p.collectionId === col.id).length;
-      }
-    }
+  const now = Date.now();
+  if (cachedCollections && (now - cachedCollections.timestamp < CACHE_TTL_MS)) {
+    return cachedCollections.data;
+  }
 
-    return {
-      ...col,
-      productCount: count,
-    };
-  });
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase
+        .from('collections')
+        .select(`
+          *,
+          collection_products(product_id, sort_order)
+        `)
+        .eq('status', 'published')
+        .order('sort_order', { ascending: true });
+
+      if (!error && data && data.length > 0) {
+        const mapped = data.map(mapDbCollection);
+        cachedCollections = { data: mapped, timestamp: now };
+        return mapped;
+      }
+    } catch (err) {
+      console.warn('[ProductService] Collections database fetch failed, using fallback cache:', err);
+    }
+  }
+
+  const fallback = INITIAL_COLLECTIONS;
+  cachedCollections = { data: fallback, timestamp: now };
+  return fallback;
 }
 
 export async function getCollectionBySlug(slug: string): Promise<Collection | undefined> {
-  const col = COLLECTIONS.find((c) => c.slug === slug || c.id === slug);
-  if (!col) return undefined;
-
-  const count = col.productIds ? col.productIds.length : (await getProductsByCollection(col.id)).length;
-  return {
-    ...col,
-    productCount: count,
-  };
+  const cols = await getCollections();
+  return cols.find((c) => c.slug === slug || c.id === slug);
 }
 
 export function getCollectionPricing(col: Collection | string): {
@@ -85,7 +204,10 @@ export function getCollectionPricing(col: Collection | string): {
   frameCount: number;
   savings: number;
 } {
-  const targetCol = typeof col === 'string' ? COLLECTIONS.find((c) => c.id === col || c.slug === col) : col;
+  const targetCol = typeof col === 'string'
+    ? (cachedCollections?.data || INITIAL_COLLECTIONS).find((c) => c.id === col || c.slug === col)
+    : col;
+
   const frameCount = targetCol?.productIds ? targetCol.productIds.length : 2;
   const price = calculateFrameSubtotal(frameCount) || 899;
   const savings = calculateBundleSavings(frameCount);
@@ -98,20 +220,22 @@ export function getCollectionPricing(col: Collection | string): {
 }
 
 export async function getRelatedProducts(productId: string, limit = 3): Promise<Product[]> {
-  const current = PRODUCTS.find((p) => p.id === productId);
-  if (!current) return PRODUCTS.slice(0, limit);
+  const prods = await getProducts();
+  const current = prods.find((p) => p.id === productId || p.slug === productId);
+  if (!current) return prods.slice(0, limit);
 
-  // Return the remaining products from the 4 configurations
-  return PRODUCTS.filter((p) => p.id !== productId).slice(0, limit);
+  return prods.filter((p) => p.id !== current.id && p.slug !== current.slug).slice(0, limit);
 }
 
 /**
  * Builds the complete unified catalogue of everything Sawah offers:
  * 1. Individual Frame Designs (with INDIVIDUAL badge)
- * 2. Complete Purchasable Collections (with COLLECTION badge)
+ * 2. Published Purchasable Collections (with COLLECTION badge)
  */
 export async function getAllCatalogListings(): Promise<CatalogListing[]> {
-  const individualListings: CatalogListing[] = PRODUCTS.map((p) => ({
+  const [prods, collections] = await Promise.all([getProducts(), getCollections()]);
+
+  const individualListings: CatalogListing[] = prods.map((p) => ({
     id: p.id,
     slug: p.slug,
     kind: 'individual',
@@ -128,25 +252,24 @@ export async function getAllCatalogListings(): Promise<CatalogListing[]> {
     frameCount: 1,
   }));
 
-  const collections = await getCollections();
-  const collectionListings: CatalogListing[] = collections.map((col) => {
-    const includedProds = PRODUCTS.filter((p) => col.productIds?.includes(p.id));
+  // Only list explicitly purchasable collections on the shop grid as bundles
+  const purchasableCollections = collections.filter((c) => Boolean(c.isPurchasable));
+  const collectionListings: CatalogListing[] = purchasableCollections.map((col) => {
+    const includedProds = prods.filter((p) => col.productIds?.includes(p.id) || col.productIds?.includes(p.slug));
     const pricing = getCollectionPricing(col);
 
-    // Determine finish uniformity
     const finishes = new Set(includedProds.map((p) => p.finish));
     const finish = finishes.size === 1 ? includedProds[0]?.finish : 'mixed';
 
-    // Determine orientation uniformity
     const orientations = new Set(includedProds.map((p) => p.orientation));
     const orientation = orientations.size === 1 ? includedProds[0]?.orientation : 'mixed';
 
     return {
-      id: `col-${col.id}`,
+      id: col.id,
       slug: col.slug,
       kind: 'collection',
       title: col.title,
-      subtitle: `Coordinated Set of ${pricing.frameCount} A4 Frames`,
+      subtitle: `${pricing.frameCount} Frames Pair Set · Complete Curated Wall`,
       description: col.description,
       price: pricing.basePrice,
       imagePath: col.imagePath,
@@ -156,7 +279,7 @@ export async function getAllCatalogListings(): Promise<CatalogListing[]> {
       orientation,
       dimensions: `${pricing.frameCount} × A4 (210 × 297 mm)`,
       frameCount: pricing.frameCount,
-      includedProductIds: col.productIds,
+      includedProductIds: col.productIds || [],
       includedProducts: includedProds,
       savingsAmount: pricing.savings,
     };
@@ -165,30 +288,28 @@ export async function getAllCatalogListings(): Promise<CatalogListing[]> {
   return [...collectionListings, ...individualListings];
 }
 
-/**
- * Filter and sort unified catalog listings for the All Products destination.
- */
 export async function searchAndFilterCatalogListings(
   filters: Partial<CatalogFilterState>
 ): Promise<CatalogListing[]> {
-  let results = await getAllCatalogListings();
+  const all = await getAllCatalogListings();
+  let results = [...all];
 
-  // 1. Offering type filter
+  // 1. Filter by itemKind
   if (filters.itemKind && filters.itemKind !== 'all') {
     results = results.filter((item) => item.kind === filters.itemKind);
   }
 
-  // 2. Finish filter
+  // 2. Filter by finish
   if (filters.finish && filters.finish !== 'all') {
     results = results.filter(
-      (item) => item.finish === filters.finish || (item.kind === 'collection' && item.finish === 'mixed')
+      (item) => item.finish === filters.finish || item.finish === 'mixed'
     );
   }
 
-  // 3. Orientation filter
+  // 3. Filter by orientation
   if (filters.orientation && filters.orientation !== 'all') {
     results = results.filter(
-      (item) => item.orientation === filters.orientation || (item.kind === 'collection' && item.orientation === 'mixed')
+      (item) => item.orientation === filters.orientation || item.orientation === 'mixed'
     );
   }
 
@@ -228,20 +349,11 @@ export async function searchAndFilterCatalogListings(
 }
 
 export async function searchAndFilterProducts(filters: Partial<FilterState>): Promise<Product[]> {
-  let results = [...PRODUCTS];
+  const allProds = await getProducts();
+  let results = [...allProds];
 
   if (filters.collectionId && filters.collectionId !== 'all') {
-    if (filters.collectionId === 'black-collection') {
-      results = results.filter((p) => p.finish === 'black');
-    } else if (filters.collectionId === 'white-collection') {
-      results = results.filter((p) => p.finish === 'white');
-    } else if (filters.collectionId === 'portrait-gallery') {
-      results = results.filter((p) => p.orientation === 'portrait');
-    } else if (filters.collectionId === 'landscape-editions') {
-      results = results.filter((p) => p.orientation === 'landscape');
-    } else {
-      results = results.filter((p) => p.collectionId === filters.collectionId);
-    }
+    results = await getProductsByCollection(filters.collectionId);
   }
 
   if (filters.finish && filters.finish !== 'all') {

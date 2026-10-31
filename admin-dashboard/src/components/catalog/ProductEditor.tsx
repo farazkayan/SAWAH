@@ -1,0 +1,492 @@
+import React, { useState, useEffect } from 'react';
+import {
+  AdminProduct,
+  AdminCollection,
+  createProduct,
+  updateProduct,
+  fetchCollections,
+  fetchProduct,
+  CatalogStatus,
+  FrameFinish,
+  FrameOrientation,
+} from '../../lib/catalog';
+import { ProductImageManager } from './ProductImageManager';
+import { showToast } from '../../lib/toast';
+import { ArrowLeft, Save, Loader2, Sparkles, ExternalLink } from 'lucide-react';
+
+interface ProductEditorProps {
+  productId?: string; // If undefined, new product
+  onBack: () => void;
+  onSaved: (product: AdminProduct) => void;
+}
+
+export const ProductEditor: React.FC<ProductEditorProps> = ({
+  productId,
+  onBack,
+  onSaved,
+}) => {
+  const [loading, setLoading] = useState(Boolean(productId));
+  const [saving, setSaving] = useState(false);
+  const [collections, setCollections] = useState<AdminCollection[]>([]);
+
+  // Form State
+  const [name, setName] = useState('');
+  const [slug, setSlug] = useState('');
+  const [tagline, setTagline] = useState('');
+  const [description, setDescription] = useState('');
+  const [basePrice, setBasePrice] = useState(499);
+  const [status, setStatus] = useState<CatalogStatus>('draft');
+  const [dimensions, setDimensions] = useState('210 × 297 mm');
+  const [finish, setFinish] = useState<FrameFinish>('black');
+  const [orientation, setOrientation] = useState<FrameOrientation>('portrait');
+  const [profileDepth, setProfileDepth] = useState('24mm');
+  const [profileWidth, setProfileWidth] = useState('20mm');
+  const [glazing, setGlazing] = useState('Clear Optical Acrylic Glazing');
+  const [weightEstimate, setWeightEstimate] = useState('1.1 kg');
+  const [featured, setFeatured] = useState(false);
+  const [sortOrder, setSortOrder] = useState(0);
+  const [selectedCollections, setSelectedCollections] = useState<string[]>([]);
+  const [images, setImages] = useState<any[]>([]);
+  const [currentProduct, setCurrentProduct] = useState<AdminProduct | null>(null);
+
+  useEffect(() => {
+    async function loadInitial() {
+      try {
+        const cols = await fetchCollections();
+        setCollections(cols);
+
+        if (productId) {
+          const prod = await fetchProduct(productId);
+          if (prod) {
+            setCurrentProduct(prod);
+            setName(prod.name);
+            setSlug(prod.slug);
+            setTagline(prod.tagline || '');
+            setDescription(prod.description || '');
+            setBasePrice(prod.base_price || 499);
+            setStatus(prod.status);
+            setDimensions(prod.dimensions || '');
+            setFinish(prod.finish || 'black');
+            setOrientation(prod.orientation || 'portrait');
+            setProfileDepth(prod.profile_depth || '24mm');
+            setProfileWidth(prod.profile_width || '20mm');
+            setGlazing(prod.glazing || 'Clear Optical Acrylic Glazing');
+            setWeightEstimate(prod.weight_estimate || '1.1 kg');
+            setFeatured(prod.featured);
+            setSortOrder(prod.sort_order || 0);
+            setSelectedCollections(prod.collection_ids || []);
+            setImages(prod.images || []);
+          }
+        }
+      } catch (err: any) {
+        showToast(`Error loading data: ${err.message}`, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadInitial();
+  }, [productId]);
+
+  // Auto slug generator if user is creating a new product and hasn't manually overwritten slug
+  const handleNameChange = (val: string) => {
+    setName(val);
+    if (!productId && !slug) {
+      const generated = val
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      setSlug(generated);
+    }
+  };
+
+  const handleToggleCollection = (colId: string) => {
+    setSelectedCollections((prev) =>
+      prev.includes(colId) ? prev.filter((id) => id !== colId) : [...prev, colId]
+    );
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      showToast('Please enter a product title', 'error');
+      return;
+    }
+    if (!slug.trim()) {
+      showToast('Please enter a URL slug', 'error');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload: Partial<AdminProduct> & { collection_ids: string[] } = {
+        name: name.trim(),
+        slug: slug.trim(),
+        tagline: tagline.trim() || null,
+        description: description.trim(),
+        base_price: Math.max(0, Math.floor(basePrice)),
+        status,
+        dimensions: dimensions.trim() || null,
+        finish,
+        orientation,
+        profile_depth: profileDepth.trim() || null,
+        profile_width: profileWidth.trim() || null,
+        glazing: glazing.trim() || null,
+        weight_estimate: weightEstimate.trim() || null,
+        featured,
+        sort_order: sortOrder,
+        collection_ids: selectedCollections,
+      };
+
+      let saved: AdminProduct;
+      if (productId) {
+        saved = await updateProduct(productId, payload);
+        showToast('Product updated successfully', 'success');
+      } else {
+        saved = await createProduct(payload);
+        showToast('Product created successfully', 'success');
+      }
+
+      onSaved(saved);
+    } catch (err: any) {
+      console.error(err);
+      showToast(`Save failed: ${err.message}`, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="py-20 flex flex-col items-center justify-center text-sawah-muted">
+        <Loader2 className="w-8 h-8 animate-spin text-sawah-cream mb-2" />
+        <span className="text-xs">Loading product details...</span>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSave} className="space-y-8 pb-16">
+      {/* Top action bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-sawah-border pb-4">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            className="p-2 text-sawah-muted hover:text-sawah-cream hover:bg-sawah-card rounded transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div>
+            <h2 className="text-xl font-serif text-sawah-cream">
+              {productId ? `Edit: ${name || 'Product'}` : 'New Picture Frame'}
+            </h2>
+            <p className="text-xs text-sawah-muted">
+              {productId ? `ID: ${productId}` : 'Create a new handcrafted offering for the catalog.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          {productId && slug && (
+            <a
+              href={`/products/${slug}`}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-secondary text-xs flex items-center gap-1.5 py-2 px-3"
+            >
+              <span>View on Store</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          )}
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="btn-primary text-xs flex items-center gap-2 py-2 px-5"
+          >
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            <span>{saving ? 'Saving...' : 'Save Product'}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Left Column: Form Details (8 cols) */}
+        <div className="lg:col-span-8 space-y-6">
+          {/* Card 1: Core Details */}
+          <div className="card space-y-4">
+            <h3 className="text-sm font-serif font-medium text-sawah-cream border-b border-sawah-border pb-2">
+              General Information
+            </h3>
+
+            <div>
+              <label className="label">Product Title *</label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => handleNameChange(e.target.value)}
+                placeholder="e.g. A4 Black Frame · Portrait"
+                className="input-field"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="label">URL Slug *</label>
+                <input
+                  type="text"
+                  required
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value)}
+                  placeholder="e.g. a4-black-portrait"
+                  className="input-field font-mono text-xs"
+                />
+                <span className="text-[10px] text-sawah-muted mt-1 block">
+                  Accessible at /products/{slug || '...'}
+                </span>
+              </div>
+
+              <div>
+                <label className="label">Base Price (BDT ৳) *</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                  value={basePrice}
+                  onChange={(e) => setBasePrice(parseInt(e.target.value, 10) || 0)}
+                  className="input-field font-mono"
+                />
+                <span className="text-[10px] text-sawah-muted mt-1 block">
+                  Standard Sawah frame price (1 pc = ৳499)
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <label className="label">Tagline (Short Summary)</label>
+              <input
+                type="text"
+                value={tagline}
+                onChange={(e) => setTagline(e.target.value)}
+                placeholder="e.g. Matte charcoal architectural profile · 210 × 297 mm"
+                className="input-field"
+              />
+            </div>
+
+            <div>
+              <label className="label">Full Craft Description</label>
+              <textarea
+                rows={4}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Describe the aesthetic and architectural details..."
+                className="input-field resize-y"
+              />
+            </div>
+          </div>
+
+          {/* Card 2: Physical Specifications (Fixed specs; zero fake options) */}
+          <div className="card space-y-4">
+            <h3 className="text-sm font-serif font-medium text-sawah-cream border-b border-sawah-border pb-2">
+              Physical Craft Specifications
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="label">Frame Finish</label>
+                <select
+                  value={finish}
+                  onChange={(e) => setFinish(e.target.value as FrameFinish)}
+                  className="input-field capitalize"
+                >
+                  <option value="black">Matte Black (Charcoal)</option>
+                  <option value="white">Studio White (Satin)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="label">Frame Orientation</label>
+                <select
+                  value={orientation}
+                  onChange={(e) => setOrientation(e.target.value as FrameOrientation)}
+                  className="input-field capitalize"
+                >
+                  <option value="portrait">Portrait (Vertical)</option>
+                  <option value="landscape">Landscape (Horizontal)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="label">Outer Dimensions</label>
+                <input
+                  type="text"
+                  value={dimensions}
+                  onChange={(e) => setDimensions(e.target.value)}
+                  placeholder="210 × 297 mm"
+                  className="input-field font-mono text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="label">Weight Estimate</label>
+                <input
+                  type="text"
+                  value={weightEstimate}
+                  onChange={(e) => setWeightEstimate(e.target.value)}
+                  placeholder="1.1 kg"
+                  className="input-field text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className="label">Profile Width</label>
+                <input
+                  type="text"
+                  value={profileWidth}
+                  onChange={(e) => setProfileWidth(e.target.value)}
+                  placeholder="20mm"
+                  className="input-field font-mono text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="label">Profile Depth</label>
+                <input
+                  type="text"
+                  value={profileDepth}
+                  onChange={(e) => setProfileDepth(e.target.value)}
+                  placeholder="24mm"
+                  className="input-field font-mono text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="label">Glazing Default</label>
+                <input
+                  type="text"
+                  value={glazing}
+                  onChange={(e) => setGlazing(e.target.value)}
+                  placeholder="Clear Optical Acrylic"
+                  className="input-field text-xs"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Card 3: Product Photographs & Gallery Manager */}
+          <div className="card">
+            <ProductImageManager
+              productId={productId}
+              images={images}
+              onImagesChange={setImages}
+            />
+          </div>
+        </div>
+
+        {/* Right Column: Visibility & Collections (4 cols) */}
+        <div className="lg:col-span-4 space-y-6">
+          {/* Publishing Card */}
+          <div className="card space-y-4">
+            <h3 className="text-sm font-serif font-medium text-sawah-cream border-b border-sawah-border pb-2">
+              Visibility & Publishing
+            </h3>
+
+            <div>
+              <label className="label">Status</label>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as CatalogStatus)}
+                className="input-field uppercase font-mono text-xs"
+              >
+                <option value="draft">Draft (Hidden from store)</option>
+                <option value="published">Published (Visible on store)</option>
+                <option value="archived">Archived (Catalog retired)</option>
+              </select>
+            </div>
+
+            <div className="pt-2">
+              <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={featured}
+                  onChange={(e) => setFeatured(e.target.checked)}
+                  className="w-4 h-4 rounded bg-sawah-sidebar border-sawah-border text-sawah-cream focus:ring-0"
+                />
+                <span className="text-xs font-medium text-sawah-cream">
+                  Featured on Homepage
+                </span>
+              </label>
+              <p className="text-[11px] text-sawah-muted mt-1 ml-6">
+                Featured frames appear on the homepage showcase reel.
+              </p>
+            </div>
+
+            <div>
+              <label className="label">Display Priority (Sort Order)</label>
+              <input
+                type="number"
+                value={sortOrder}
+                onChange={(e) => setSortOrder(parseInt(e.target.value, 10) || 0)}
+                className="input-field font-mono text-xs"
+              />
+              <span className="text-[10px] text-sawah-muted mt-1 block">
+                Lower numbers appear first on the shop grid.
+              </span>
+            </div>
+          </div>
+
+          {/* Collections Association Card */}
+          <div className="card space-y-4">
+            <h3 className="text-sm font-serif font-medium text-sawah-cream border-b border-sawah-border pb-2">
+              Collection Membership
+            </h3>
+            <p className="text-xs text-sawah-muted">
+              Assign this frame to curated diptych sets or galleries.
+            </p>
+
+            {collections.length === 0 ? (
+              <p className="text-xs text-sawah-muted italic">No collections available yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {collections.map((col) => {
+                  const isChecked = selectedCollections.includes(col.id);
+                  return (
+                    <label
+                      key={col.id}
+                      className={`flex items-start gap-2.5 p-2 rounded border cursor-pointer transition-colors ${
+                        isChecked
+                          ? 'border-sawah-cream bg-sawah-sidebar/60'
+                          : 'border-sawah-border bg-sawah-sidebar/20 hover:border-sawah-muted'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => handleToggleCollection(col.id)}
+                        className="w-4 h-4 mt-0.5 rounded bg-sawah-sidebar border-sawah-border text-sawah-cream focus:ring-0"
+                      />
+                      <div className="min-w-0">
+                        <span className="text-xs font-medium text-sawah-cream block truncate">
+                          {col.title}
+                        </span>
+                        <span className="text-[10px] text-sawah-muted font-mono block">
+                          /collections/{col.slug}
+                        </span>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </form>
+  );
+};

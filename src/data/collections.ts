@@ -43,7 +43,7 @@ export const COLLECTIONS: Collection[] = [
     imagePath: '/images/collections/collection-portrait.webp',
     productIds: ['a4-black-portrait', 'a4-white-portrait'],
     featured: true,
-    isPurchasable: true,
+    isPurchasable: false,
     leadStory:
       'The Portrait Gallery pairs two vertical A4 frames: one in matte black and one in studio white. Hang them side by side or across adjoining walls.',
     curatorialNote:
@@ -59,7 +59,7 @@ export const COLLECTIONS: Collection[] = [
     imagePath: '/images/collections/collection-landscape.webp',
     productIds: ['a4-black-landscape', 'a4-white-landscape'],
     featured: true,
-    isPurchasable: true,
+    isPurchasable: false,
     leadStory:
       'The Landscape Editions pairs two horizontal A4 frames in matte black and studio white, ideal for wide prints, architectural drawings, and panorama photos.',
     curatorialNote:
