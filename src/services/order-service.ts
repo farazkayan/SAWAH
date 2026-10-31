@@ -2,7 +2,8 @@ import { CustomerOrder, ShippingDetails, CartItem, DeliverySpeed } from '../type
 import { calculateCartFrameCount, calculateFramePricing } from '../utils/pricing';
 import { supabase, isSupabaseConfigured } from './supabase';
 
-const STORAGE_KEY = 'sawah_demo_orders';
+const STORAGE_KEY = 'sawah_confirmed_orders';
+const LEGACY_STORAGE_KEY = 'sawah_demo_orders';
 
 export interface OrderSubmissionPayload {
   items: CartItem[];
@@ -15,103 +16,132 @@ export interface OrderSubmissionPayload {
   paymentMethod: 'cash_on_delivery' | 'bank_transfer';
   specialNotes?: string;
   idempotencyKey?: string;
+  guestSessionId?: string;
 }
 
 /**
  * Submits an order through the Supabase order operations backend.
- * Falls back to secure local state if Supabase environment variables are pending configuration.
+ * Validates the authoritative server response and guarantees no fake order confirmation.
  */
 export async function submitOrder(
   payload: OrderSubmissionPayload
-): Promise<{ success: boolean; order: CustomerOrder }> {
-  const totalFrames = calculateCartFrameCount(payload.items);
-  const pricingSnapshot = calculateFramePricing(payload.items);
+): Promise<{ success: boolean; order: CustomerOrder; isIdempotentRetry?: boolean }> {
+  if (!payload.items || payload.items.length === 0) {
+    throw new Error('Your cart is empty. Please add items before checking out.');
+  }
 
-  const idempotencyKey = payload.idempotencyKey || `sw_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+  if (!payload.shippingAddress || !payload.shippingAddress.fullName || !payload.shippingAddress.addressLine) {
+    throw new Error('Please provide complete recipient and delivery address details.');
+  }
+
+  const idempotencyKey = payload.idempotencyKey?.trim() || `sw_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-  if (isSupabaseConfigured() && supabaseUrl && supabaseKey) {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const authToken = session?.access_token || supabaseKey;
-
-      const fnUrl = `${supabaseUrl.replace(/\/+$/, '')}/functions/v1/order-operations`;
-      const res = await fetch(fnUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: supabaseKey,
-          Authorization: `Bearer ${authToken}`,
-          'x-idempotency-key': idempotencyKey,
-        },
-        body: JSON.stringify({
-          action: 'create-order',
-          items: payload.items,
-          shippingAddress: payload.shippingAddress,
-          deliverySpeed: payload.deliverySpeed,
-          paymentMethod: payload.paymentMethod,
-          specialNotes: payload.specialNotes,
-          idempotencyKey,
-        }),
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && data.order) {
-          const dbOrder = data.order;
-          const confirmedOrder: CustomerOrder = {
-            orderId: dbOrder.id, // SW-XXXX
-            createdAt: dbOrder.created_at || new Date().toISOString(),
-            items: payload.items,
-            subtotal: Number(dbOrder.total_price),
-            savings: Number(dbOrder.bundle_savings),
-            deliveryFee: Number(dbOrder.delivery_charge),
-            total: Number(dbOrder.grand_total),
-            totalFrames: dbOrder.quantity,
-            bundleTierLabel: `${dbOrder.quantity} ${dbOrder.quantity === 1 ? 'frame' : 'frames'}`,
-            shippingAddress: payload.shippingAddress,
-            deliverySpeed: payload.deliverySpeed,
-            paymentMethod: payload.paymentMethod,
-            status: 'confirmed',
-          };
-
-          saveLocalOrder(confirmedOrder);
-          return { success: true, order: confirmedOrder };
-        }
-      }
-    } catch (err) {
-      console.warn('Backend order submission encountered error, utilizing local resilient path:', err);
-    }
+  if (!isSupabaseConfigured() || !supabaseUrl || !supabaseKey) {
+    throw new Error('Checkout service is currently unconfigured or unavailable. Please verify connection.');
   }
 
-  // Resilient fallback order generation matching SW-XXXX sequence format
-  const nextNum = Math.floor(1000 + Math.random() * 9000);
-  const orderId = `SW-${nextNum}`;
+  const { data: { session } } = await supabase.auth.getSession();
+  const authToken = session?.access_token || supabaseKey;
 
-  const newOrder: CustomerOrder = {
-    orderId,
-    createdAt: new Date().toISOString(),
+  const fnUrl = `${supabaseUrl.replace(/\/+$/, '')}/functions/v1/order-operations`;
+  
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    apikey: supabaseKey,
+    Authorization: `Bearer ${authToken}`,
+    'x-idempotency-key': idempotencyKey,
+  };
+
+  const guestSessionId = payload.guestSessionId || (() => {
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        return sessionStorage.getItem('sawah_upload_session_token') || undefined;
+      }
+    } catch {}
+    return undefined;
+  })();
+
+  if (guestSessionId) {
+    headers['x-guest-session-id'] = guestSessionId;
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(fnUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        action: 'create-order',
+        items: payload.items,
+        shippingAddress: payload.shippingAddress,
+        deliverySpeed: payload.deliverySpeed,
+        paymentMethod: payload.paymentMethod,
+        specialNotes: payload.specialNotes,
+        idempotencyKey,
+        guestSessionId,
+      }),
+    });
+  } catch (err: any) {
+    const isFetchFailure = err instanceof TypeError || (err?.message && err.message.toLowerCase().includes('fetch'));
+    const message = isFetchFailure
+      ? 'Network or CORS connection error: Unable to reach the order service. Please check your network connection and retry.'
+      : (err?.message || 'Failed to submit order due to a network connection issue.');
+    throw new Error(message);
+  }
+
+  if (!res.ok) {
+    let serverErrorMessage = `Order placement failed (status ${res.status})`;
+    try {
+      const errJson = await res.json();
+      if (errJson?.error) {
+        serverErrorMessage = errJson.error;
+      }
+    } catch {
+      try {
+        const text = await res.text();
+        if (text) serverErrorMessage = text;
+      } catch {}
+    }
+    throw new Error(serverErrorMessage);
+  }
+
+  let data: any;
+  try {
+    data = await res.json();
+  } catch {
+    throw new Error('Order verification failed: Invalid response format received from order service.');
+  }
+
+  if (!data?.success || !data?.order || !data?.order?.id) {
+    throw new Error(data?.error || 'Order placement was not confirmed by the server.');
+  }
+
+  const dbOrder = data.order;
+  if (typeof dbOrder.id !== 'string' || !dbOrder.id.startsWith('SW-')) {
+    throw new Error(`Server returned an invalid order reference (${dbOrder.id}). Order not verified.`);
+  }
+
+  const confirmedOrder: CustomerOrder = {
+    orderId: dbOrder.id, // Strictly server-issued SW-XXXX
+    createdAt: dbOrder.created_at || new Date().toISOString(),
     items: payload.items,
-    subtotal: payload.subtotal,
-    savings: payload.savings ?? pricingSnapshot.savings,
-    deliveryFee: payload.deliveryFee,
-    total: payload.total,
-    totalFrames,
-    bundleTierLabel: pricingSnapshot.tierLabel,
+    subtotal: Number(dbOrder.total_price),
+    savings: Number(dbOrder.bundle_savings),
+    deliveryFee: Number(dbOrder.delivery_charge),
+    total: Number(dbOrder.grand_total),
+    totalFrames: dbOrder.quantity,
+    bundleTierLabel: `${dbOrder.quantity} ${dbOrder.quantity === 1 ? 'frame' : 'frames'}`,
     shippingAddress: payload.shippingAddress,
     deliverySpeed: payload.deliverySpeed,
     paymentMethod: payload.paymentMethod,
     status: 'confirmed',
   };
 
-  saveLocalOrder(newOrder);
-
-  return {
-    success: true,
-    order: newOrder,
-  };
+  saveLocalOrder(confirmedOrder);
+  return { success: true, order: confirmedOrder, isIdempotentRetry: !!data.isIdempotentRetry };
 }
 
 function saveLocalOrder(order: CustomerOrder) {
@@ -128,7 +158,7 @@ function saveLocalOrder(order: CustomerOrder) {
 
 export function getStoredOrders(): CustomerOrder[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];

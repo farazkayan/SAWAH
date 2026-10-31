@@ -5,8 +5,9 @@ import { getSignedUrl } from "npm:@aws-sdk/s3-request-presigner@3.750.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-guest-session-id, x-upload-session-token, x-guest-session-token",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-guest-session-id, x-upload-session-token, x-guest-session-token, x-idempotency-key, idempotency-key",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "86400",
 };
 
 const BUCKET_NAME = "sawah-customer-artworks";
@@ -45,7 +46,7 @@ const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB max
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { status: 200, headers: corsHeaders });
   }
 
   try {

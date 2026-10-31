@@ -33,6 +33,17 @@ export const CheckoutPage: React.FC = () => {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // Stable idempotency key for the current checkout attempt session
+  const [checkoutAttemptId, setCheckoutAttemptId] = useState<string>(() =>
+    `sw_checkout_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
+  );
+
+  // If cart contents change, regenerate attempt key so updated cart gets a fresh key
+  const cartFingerprint = items.map((i) => `${i.id}:${i.quantity}`).join(',');
+  useEffect(() => {
+    setCheckoutAttemptId(`sw_checkout_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`);
+  }, [cartFingerprint]);
+
   // Auto-populate when authenticated customer profile is available
   useEffect(() => {
     if (profile) {
@@ -77,6 +88,8 @@ export const CheckoutPage: React.FC = () => {
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
+
     setFormError(null);
 
     if (!fullName.trim()) {
@@ -115,14 +128,28 @@ export const CheckoutPage: React.FC = () => {
         },
         deliverySpeed,
         paymentMethod,
+        idempotencyKey: checkoutAttemptId,
       });
 
-      if (response.success) {
+      // Strict validation: Require server success and server-issued SW-XXXX orderId
+      if (
+        response &&
+        response.success &&
+        response.order &&
+        typeof response.order.orderId === 'string' &&
+        response.order.orderId.startsWith('SW-')
+      ) {
         clearCart();
         navigate(`/order-confirmation/${response.order.orderId}`);
+      } else {
+        throw new Error('Order verification failed: Backend did not return a confirmed order reference.');
       }
-    } catch {
-      setFormError('A temporary issue occurred. Please retry.');
+    } catch (err: any) {
+      console.error('[Checkout Submission Error]', err);
+      const userMessage = err?.message || 'Failed to submit order. Please check your network connection and retry.';
+      setFormError(userMessage);
+      // Note: Cart is NOT cleared on error.
+      // Note: checkoutAttemptId is retained so retrying the same checkout preserves the idempotency key.
     } finally {
       setSubmitting(false);
     }
@@ -160,9 +187,15 @@ export const CheckoutPage: React.FC = () => {
         <div className="lg:col-span-7">
           <form onSubmit={handleSubmitOrder} className="space-y-8">
             {formError && (
-              <div className="p-3.5 bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2 rounded-[2px]">
-                <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-                <span>{formError}</span>
+              <div
+                role="alert"
+                className="p-4 bg-red-50 border border-red-200 text-xs text-red-800 flex items-start gap-2.5 rounded-[2px]"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+                <div className="flex-1 space-y-1">
+                  <span className="font-semibold block text-red-900">Checkout could not be completed</span>
+                  <p>{formError}</p>
+                </div>
               </div>
             )}
 
@@ -417,9 +450,16 @@ export const CheckoutPage: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all disabled:opacity-50 cursor-pointer shadow-xs"
+              className="w-full py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all disabled:opacity-50 cursor-pointer shadow-xs disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
-              {submitting ? 'Placing Order...' : `Place Order · ${formatPrice(finalTotal)}`}
+              {submitting ? (
+                <>
+                  <div className="w-3.5 h-3.5 border-2 border-[#F4F0E8] border-t-transparent rounded-full animate-spin" />
+                  <span>Verifying &amp; Placing Order...</span>
+                </>
+              ) : (
+                `Place Order · ${formatPrice(finalTotal)}`
+              )}
             </button>
           </form>
         </div>
