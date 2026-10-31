@@ -5,7 +5,8 @@ import { getProducts, getCollections, getCollectionPricing, subscribeToCatalog }
 import { CollectionCoverMedia } from '../components/ui/CollectionCoverMedia';
 import { FlowButton } from '../components/ui/flow-button';
 import { HeroShowcase } from '../components/home/HeroShowcase';
-import { ProductCarousel } from '../components/home/ProductCarousel';
+import { PictureRailGallery, adaptProductsToPictureRailItems } from '../components/ui/picture-rail-gallery';
+import { EditorialMarquee } from '../components/home/EditorialMarquee';
 import { formatPrice } from '../utils/pricing';
 import { ArrowRight, Sparkles, Upload } from 'lucide-react';
 
@@ -88,22 +89,41 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* ============================================================ */}
-      {/* 2. SECTION: REAL HOMEPAGE PRODUCT CAROUSEL (Find your frame) */}
+      {/* TRANSITION: EDITORIAL CONTINUOUS TEXT MARQUEE                */}
+      {/* ============================================================ */}
+      <EditorialMarquee />
+
+      {/* ============================================================ */}
+      {/* 2. SECTION: PICTURE RAIL GALLERY (Your walls, in a new light)*/}
       {/* ============================================================ */}
       {loading ? (
         <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-12 animate-pulse border-t border-[#DED8CC]">
-          <div className="h-8 bg-[#EBE6DC] w-48 mb-8" />
-          <div className="flex gap-6 overflow-hidden">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="w-[300px] h-[400px] bg-[#FAF8F5] border border-[#DED8CC] shrink-0 p-4" />
-            ))}
+          <div className="flex flex-col items-center gap-3 mb-8 text-center">
+            <div className="h-3 bg-[#EBE6DC] w-48 rounded-[1px]" />
+            <div className="h-10 bg-[#EBE6DC] w-80 sm:w-96 rounded-[1px]" />
+          </div>
+          <div className="h-[360px] bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] flex items-center justify-center">
+            <div className="h-1 bg-[#EBE6DC] w-full max-w-xl" />
           </div>
         </section>
       ) : featuredProducts.length > 0 ? (
-        <ProductCarousel
-          products={featuredProducts}
-          title="Find your frame."
-        />
+        <div className="border-t border-[#DED8CC]">
+          <PictureRailGallery
+            items={adaptProductsToPictureRailItems(featuredProducts)}
+            eyebrow="SAWAH · CONTEMPORARY FRAMING"
+            heading="Your walls, in a new light."
+            caption="Find the frame that feels like yours."
+            action={
+              <Link
+                href="/shop"
+                className="inline-flex items-center gap-2 rounded-[2px] bg-[#1F211D] px-6 py-3.5 text-xs font-semibold tracking-[0.14em] uppercase text-[#F4F0E8] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all cursor-pointer shadow-xs"
+              >
+                <span>Explore frames</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            }
+          />
+        </div>
       ) : null}
 
       {/* ============================================================ */}

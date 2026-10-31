@@ -7,7 +7,7 @@ export interface FramePreviewProps {
   finish?: 'black' | 'white';
   orientation?: 'portrait' | 'landscape';
   dimensions?: string;
-  aspectRatio?: 'stage-square' | 'stage-editorial' | 'stage-natural' | 'raw';
+  aspectRatio?: 'stage-square' | 'stage-editorial' | 'stage-natural' | 'raw' | 'gallery-fill';
   priority?: boolean;
   className?: string;
   showGlassSheen?: boolean;
@@ -105,26 +105,37 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
   // Physical Frame Proportions: True ISO 216 A4 ratio (1 : √2 ≈ 210 × 297 mm)
   const frameAspectClass = isLandscape ? 'aspect-[297/210]' : 'aspect-[210/297]';
 
-  // Presentation Stage container styles
-  const stageClasses = {
-    'stage-square': 'aspect-square',
-    'stage-editorial': 'aspect-square',
-    'stage-natural': isLandscape ? 'aspect-[297/210]' : 'aspect-[210/297]',
-    raw: 'w-full h-full',
-  }[aspectRatio];
+  const isGalleryFill = aspectRatio === 'gallery-fill';
 
-  const frameSizeClasses =
-    aspectRatio === 'raw'
-      ? isLandscape
-        ? 'w-[300px] sm:w-[350px] h-auto max-w-[90%]'
-        : 'h-[280px] sm:h-[320px] w-auto max-h-[90%]'
-      : isLandscape
-      ? 'w-[80%] h-auto max-h-[75%]'
-      : 'h-[76%] w-auto max-w-[75%]';
+  // Presentation Stage container styles
+  const stageClasses = isGalleryFill
+    ? 'w-full h-full p-0 bg-transparent'
+    : {
+        'stage-square': 'aspect-square',
+        'stage-editorial': 'aspect-square',
+        'stage-natural': isLandscape ? 'aspect-[297/210]' : 'aspect-[210/297]',
+        raw: 'w-full h-full',
+      }[aspectRatio];
+
+  const frameSizeClasses = isGalleryFill
+    ? 'w-full h-full'
+    : aspectRatio === 'raw'
+    ? isLandscape
+      ? 'w-[300px] sm:w-[350px] h-auto max-w-[90%]'
+      : 'h-[280px] sm:h-[320px] w-auto max-h-[90%]'
+    : isLandscape
+    ? 'w-[80%] h-auto max-h-[75%]'
+    : 'h-[76%] w-auto max-w-[75%]';
+
+  const borderSizeClasses = isGalleryFill
+    ? 'border-[6px] sm:border-[8px]'
+    : 'border-[10px] sm:border-[12px] md:border-[13px]';
 
   return (
     <div
-      className={`relative w-full overflow-hidden bg-[#F2EDE4]/70 select-none flex items-center justify-center p-6 sm:p-8 transition-colors duration-300 ${stageClasses} ${className}`}
+      className={`relative w-full overflow-hidden select-none flex items-center justify-center transition-colors duration-300 ${
+        isGalleryFill ? stageClasses : `bg-[#F2EDE4]/70 p-6 sm:p-8 ${stageClasses}`
+      } ${className}`}
       data-testid="frame-preview-stage"
     >
       {/* Physical Frame Object */}
@@ -132,68 +143,34 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
         className={`relative transition-transform duration-300 ${frameAspectClass} ${frameSizeClasses}`}
         style={{
           boxShadow: isBlack
-            ? '0 20px 42px -12px rgba(22, 23, 20, 0.38), 0 8px 18px -4px rgba(22, 23, 20, 0.22), 0 2px 4px rgba(22, 23, 20, 0.12)'
-            : '0 20px 40px -12px rgba(110, 105, 95, 0.28), 0 7px 16px -4px rgba(110, 105, 95, 0.18), 0 1px 3px rgba(110, 105, 95, 0.12)',
+            ? '0 2px 5px rgba(20,20,18,0.14), 0 8px 24px -4px rgba(20,20,18,0.28), 0 16px 42px -8px rgba(20,20,18,0.18)'
+            : '0 2px 5px rgba(100,95,85,0.1), 0 8px 20px -4px rgba(100,95,85,0.2), 0 16px 36px -8px rgba(100,95,85,0.12)',
         }}
       >
-        {/* Solid Moulding Structure with layered bevels & finish styling */}
+        {/* Solid Moulding Structure with authentic contemporary physical profile */}
         <div
           className={`absolute inset-0 rounded-[1px] transition-colors duration-200 ${
             isBlack
-              ? 'bg-[#151513] border-[10px] sm:border-[12px] md:border-[13px] border-[#181816]'
-              : 'bg-[#FAF8F5] border-[10px] sm:border-[12px] md:border-[13px] border-[#FAF8F5]'
+              ? `bg-[#191A18] ${borderSizeClasses} border-[#191A18]`
+              : `bg-[#FAF8F5] ${borderSizeClasses} border-[#FAF8F5]`
           }`}
           style={{
-            // Edge definition outline so white frames never wash out into light surfaces
+            // Clean edge definition without dirty borders or artificial halos
             outline: isBlack
-              ? '1px solid rgba(255, 255, 255, 0.08)'
-              : '1px solid #D6CFBF',
+              ? '1px solid rgba(0, 0, 0, 0.85)'
+              : '1px solid #E2DCD2',
             boxShadow: isBlack
-              ? 'inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -1px 0 rgba(0,0,0,0.6)'
-              : 'inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,0,0,0.06)',
+              ? 'inset 0 1px 0 rgba(255,255,255,0.09), inset 0 -1px 0 rgba(0,0,0,0.35), inset 1px 0 0 rgba(255,255,255,0.02), inset -1px 0 0 rgba(0,0,0,0.25)'
+              : 'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(0,0,0,0.04), inset 1px 0 0 rgba(255,255,255,0.5), inset -1px 0 0 rgba(0,0,0,0.03)',
           }}
         >
-          {/* Subtle 45° Miter Corner Joinery Indicators */}
+          {/* Inner Rabbet Opening: Narrow, Controlled Physical Bevel (No thick black hole or dirty line) */}
           <div
-            className="absolute top-0 left-0 w-3 h-3 pointer-events-none"
-            style={{
-              background: isBlack
-                ? 'linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 60%)'
-                : 'linear-gradient(135deg, rgba(0,0,0,0.08) 0%, transparent 60%)',
-            }}
-          />
-          <div
-            className="absolute top-0 right-0 w-3 h-3 pointer-events-none"
-            style={{
-              background: isBlack
-                ? 'linear-gradient(225deg, rgba(255,255,255,0.12) 0%, transparent 60%)'
-                : 'linear-gradient(225deg, rgba(0,0,0,0.08) 0%, transparent 60%)',
-            }}
-          />
-          <div
-            className="absolute bottom-0 left-0 w-3 h-3 pointer-events-none"
-            style={{
-              background: isBlack
-                ? 'linear-gradient(45deg, rgba(255,255,255,0.12) 0%, transparent 60%)'
-                : 'linear-gradient(45deg, rgba(0,0,0,0.08) 0%, transparent 60%)',
-            }}
-          />
-          <div
-            className="absolute bottom-0 right-0 w-3 h-3 pointer-events-none"
-            style={{
-              background: isBlack
-                ? 'linear-gradient(315deg, rgba(255,255,255,0.12) 0%, transparent 60%)'
-                : 'linear-gradient(315deg, rgba(0,0,0,0.08) 0%, transparent 60%)',
-            }}
-          />
-
-          {/* Inner Rabbet Opening & Depth Shadow */}
-          <div
-            className="relative w-full h-full overflow-hidden bg-[#F7F5EE] flex items-center justify-center"
+            className="relative w-full h-full overflow-hidden bg-[#FAF8F5] flex items-center justify-center rounded-[0.5px]"
             style={{
               boxShadow: isBlack
-                ? 'inset 0 2px 5px rgba(0,0,0,0.7), inset 0 0 0 1px rgba(0,0,0,0.9)'
-                : 'inset 0 2px 4px rgba(0,0,0,0.12), inset 0 0 0 1px rgba(0,0,0,0.14)',
+                ? 'inset 0 1px 2px rgba(0,0,0,0.22), inset 0 0 0 1px rgba(0,0,0,0.24)'
+                : 'inset 0 1px 1.5px rgba(0,0,0,0.04), inset 0 0 0 1px #E8E3DA',
             }}
           >
             {/* 1. Real Uploaded Artwork (when resolved and loaded) */}
@@ -205,7 +182,7 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
                 loading={priority ? 'eager' : 'lazy'}
                 onLoad={() => setImageLoaded(true)}
                 onError={() => setImageFailed(true)}
-                className={`absolute inset-0 w-full h-full object-contain pointer-events-none select-none transition-opacity duration-300 z-10 ${
+                className={`absolute inset-0 w-full h-full object-cover pointer-events-none select-none transition-opacity duration-300 z-10 ${
                   imageLoaded ? 'opacity-100' : 'opacity-0'
                 }`}
               />
@@ -216,13 +193,13 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
               <FallbackArtwork orientation={effectiveOrientation} />
             )}
 
-            {/* 3. Optical Acrylic Crystal Glazing Sheen */}
+            {/* 3. Optical Acrylic Clear Glazing: Subtle Ambient Glint (Artwork remains crisp and unobstructed) */}
             {showGlassSheen && (
               <div
                 className="absolute inset-0 pointer-events-none z-20"
                 style={{
                   background:
-                    'linear-gradient(130deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.05) 24%, transparent 46%)',
+                    'linear-gradient(135deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 20%, transparent 45%)',
                 }}
                 aria-hidden="true"
               />

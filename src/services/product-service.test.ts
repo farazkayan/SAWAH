@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   getAllCatalogListings,
+  getCollectionCatalogListings,
   getCollectionPricing,
   getCollections,
   getCollectionBySlug,
@@ -11,22 +12,15 @@ import {
 import { calculateCartFrameCount, calculateFramePricing } from '../utils/pricing';
 import { CartItem } from '../types';
 
-test('getAllCatalogListings returns exactly 6 shop offerings (2 purchasable diptych collections + 4 individual products)', async () => {
+test('getAllCatalogListings returns all published individual frame products (4 frames, no collections)', async () => {
   const listings = await getAllCatalogListings();
-  assert.equal(listings.length, 6, 'Should have 6 total offerings (2 purchasable bundles + 4 individual frames)');
+  assert.equal(listings.length, 4, 'Should have exactly 4 individual frame offerings in the main catalog');
 
   const collections = listings.filter((l) => l.kind === 'collection');
   const individuals = listings.filter((l) => l.kind === 'individual');
 
-  assert.equal(collections.length, 2, 'Should have 2 purchasable collection bundle offerings (The Black Collection, The White Collection)');
-  assert.equal(individuals.length, 4, 'Should have 4 individual frame offerings');
-
-  for (const col of collections) {
-    assert.equal(col.badgeLabel, 'COLLECTION');
-    assert.equal(col.price, 899, '2-frame collection should cost ৳899');
-    assert.equal(col.savingsAmount, 99, '2-frame collection should save ৳99');
-    assert.ok(col.detailUrl.startsWith('/collections/'));
-  }
+  assert.equal(collections.length, 0, 'Main catalog must never display collections as separate product cards');
+  assert.equal(individuals.length, 4, 'Should have all 4 individual frame offerings');
 
   for (const ind of individuals) {
     assert.equal(ind.badgeLabel, 'INDIVIDUAL');
@@ -35,28 +29,26 @@ test('getAllCatalogListings returns exactly 6 shop offerings (2 purchasable dipt
   }
 });
 
-test('getCollectionPricing computes price and savings based on authoritative Sawah pricing', () => {
-  const pricing = getCollectionPricing('black-collection');
-  assert.equal(pricing.frameCount, 2);
-  assert.equal(pricing.basePrice, 899); // 499 + 400
-  assert.equal(pricing.savings, 99);
+test('getCollectionCatalogListings returns the 2 purchasable diptych collections', async () => {
+  const collections = await getCollectionCatalogListings();
+  assert.equal(collections.length, 2, 'Should have 2 purchasable collection bundle offerings (The Black Collection, The White Collection)');
+
+  for (const col of collections) {
+    assert.equal(col.kind, 'collection');
+    assert.equal(col.badgeLabel, 'COLLECTION');
+    assert.equal(col.price, 899, '2-frame collection should cost ৳899');
+    assert.equal(col.savingsAmount, 99, '2-frame collection should save ৳99');
+    assert.ok(col.detailUrl.startsWith('/collections/'));
+  }
 });
 
-test('getProductsByCollection resolves matching individual products for each collection', async () => {
-  const blackProducts = await getProductsByCollection('black-collection');
-  assert.equal(blackProducts.length, 2);
-  assert.ok(blackProducts.some((p) => p.id === 'a4-black-portrait'));
-  assert.ok(blackProducts.some((p) => p.id === 'a4-black-landscape'));
+test('searchAndFilterCatalogListings returns individual frames by default and filters by itemKind correctly', async () => {
+  const defaultListings = await searchAndFilterCatalogListings({});
+  assert.equal(defaultListings.length, 4, 'Default Shop / All Products view must contain exactly the 4 individual frames');
+  assert.ok(defaultListings.every((l) => l.kind === 'individual'));
 
-  const whiteProducts = await getProductsByCollection('white-collection');
-  assert.equal(whiteProducts.length, 2);
-  assert.ok(whiteProducts.some((p) => p.id === 'a4-white-portrait'));
-  assert.ok(whiteProducts.some((p) => p.id === 'a4-white-landscape'));
-});
-
-test('searchAndFilterCatalogListings filters by itemKind correctly', async () => {
   const onlyCollections = await searchAndFilterCatalogListings({ itemKind: 'collection' });
-  assert.equal(onlyCollections.length, 2, 'Should filter to the 2 purchasable collections');
+  assert.equal(onlyCollections.length, 2, 'Should filter to the 2 purchasable collections when requested');
   assert.ok(onlyCollections.every((l) => l.kind === 'collection'));
 
   const onlyIndividuals = await searchAndFilterCatalogListings({ itemKind: 'individual' });

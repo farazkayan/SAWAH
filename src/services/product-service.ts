@@ -302,19 +302,21 @@ export async function getRelatedProducts(productId: string, limit = 3): Promise<
 }
 
 /**
- * Builds the complete unified catalogue of everything Sawah offers:
- * 1. Individual Frame Designs (with INDIVIDUAL badge)
- * 2. Published Purchasable Collections (with COLLECTION badge)
+/**
+ * Builds the official catalogue of physical products offered by SAWAH.
+ * Products are individual physical frames. Collections are organizational groupings only.
+ * When a customer opens Shop / All Products, it returns every published individual frame,
+ * exactly once, never combining or displaying collections as product cards.
  */
 export async function getAllCatalogListings(): Promise<CatalogListing[]> {
-  const [prods, collections] = await Promise.all([getProducts(), getCollections()]);
+  const prods = await getProducts();
 
   const individualListings: CatalogListing[] = prods.map((p) => ({
     id: p.id,
     slug: p.slug,
     kind: 'individual',
     title: p.name,
-    subtitle: `${p.dimensions} ┬╖ Shatterproof Acrylic`,
+    subtitle: `${p.dimensions} · Shatterproof Acrylic`,
     description: p.description,
     price: p.basePrice,
     imagePath: p.imagePath,
@@ -326,9 +328,18 @@ export async function getAllCatalogListings(): Promise<CatalogListing[]> {
     frameCount: 1,
   }));
 
-  // Only list explicitly purchasable collections on the shop grid as bundles
+  return individualListings;
+}
+
+/**
+ * Returns purchasable diptych collections for dedicated collection views or bundles.
+ * Collections are organizational groupings of frames, not individual products.
+ */
+export async function getCollectionCatalogListings(): Promise<CatalogListing[]> {
+  const [prods, collections] = await Promise.all([getProducts(), getCollections()]);
   const purchasableCollections = collections.filter((c) => Boolean(c.isPurchasable));
-  const collectionListings: CatalogListing[] = purchasableCollections.map((col) => {
+
+  return purchasableCollections.map((col) => {
     const includedProds = prods.filter((p) => col.productIds?.includes(p.id) || col.productIds?.includes(p.slug));
     const pricing = getCollectionPricing(col);
 
@@ -343,7 +354,7 @@ export async function getAllCatalogListings(): Promise<CatalogListing[]> {
       slug: col.slug,
       kind: 'collection',
       title: col.title,
-      subtitle: `${pricing.frameCount} Frames Pair Set ┬╖ Complete Curated Wall`,
+      subtitle: `${pricing.frameCount} Frames Pair Set · Complete Curated Wall`,
       description: col.description,
       price: pricing.basePrice,
       imagePath: col.imagePath,
@@ -351,22 +362,35 @@ export async function getAllCatalogListings(): Promise<CatalogListing[]> {
       badgeLabel: 'COLLECTION',
       finish,
       orientation,
-      dimensions: `${pricing.frameCount} ├ù A4 (210 ├ù 297 mm)`,
+      dimensions: `${pricing.frameCount} × A4 (210 × 297 mm)`,
       frameCount: pricing.frameCount,
       includedProductIds: col.productIds || [],
       includedProducts: includedProds,
       savingsAmount: pricing.savings,
     };
   });
-
-  return [...collectionListings, ...individualListings];
 }
 
 export async function searchAndFilterCatalogListings(
   filters: Partial<CatalogFilterState>
 ): Promise<CatalogListing[]> {
-  const all = await getAllCatalogListings();
-  let results = [...all];
+  // If explicitly filtering for collections, query collection offerings.
+  // In all other cases (including default, 'all', or 'individual'), query the individual
+  // frame products only so that "All Products" contains only individual frames.
+  let pool: CatalogListing[];
+  if (filters.itemKind === 'collection') {
+    pool = await getCollectionCatalogListings();
+  } else if ((filters as any).includeCollections) {
+    const [individuals, collections] = await Promise.all([
+      getAllCatalogListings(),
+      getCollectionCatalogListings(),
+    ]);
+    pool = [...collections, ...individuals];
+  } else {
+    pool = await getAllCatalogListings();
+  }
+
+  let results = [...pool];
 
   // 1. Filter by itemKind
   if (filters.itemKind && filters.itemKind !== 'all') {
@@ -410,7 +434,7 @@ export async function searchAndFilterCatalogListings(
     } else if (filters.sortBy === 'name') {
       results.sort((a, b) => a.title.localeCompare(b.title));
     } else {
-      // 'featured': collections first, then individual items
+      // 'featured': individual items ordered naturally, or collections first if pool has mixed
       results.sort((a, b) => {
         if (a.kind === 'collection' && b.kind !== 'collection') return -1;
         if (a.kind !== 'collection' && b.kind === 'collection') return 1;

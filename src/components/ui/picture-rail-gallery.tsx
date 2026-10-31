@@ -12,6 +12,7 @@ import { Link, useRouter } from '../../context/RouterContext';
 import { Product } from '../../types';
 import { getProductMediaUrl } from '../../utils/media';
 import { formatPrice } from '../../utils/pricing';
+import { FramePreview } from './FramePreview';
 import { ArrowRight, X, ExternalLink } from 'lucide-react';
 
 export interface PictureRailItem {
@@ -130,8 +131,8 @@ interface ItemShape {
 
 function shapeOf(item: PictureRailItem): ItemShape {
   const aspect = clamp(item.aspect ?? 210 / 297, 0.4, 2.5);
-  const frame = item.frame ?? 'black';
-  const mold = frame === 'oak' ? 0.068 : frame === 'white' ? 0.058 : 0.046;
+  const frame = item.frame === 'white' ? 'white' : 'black';
+  const mold = frame === 'white' ? 0.058 : 0.046;
   const mat = item.mat ? 0.08 : 0;
   const matB = item.mat ? 0.02 : 0;
   const sqrtAspect = Math.sqrt(aspect);
@@ -140,8 +141,8 @@ function shapeOf(item: PictureRailItem): ItemShape {
     mold,
     mat,
     matB,
-    w: sqrtAspect + 2 * (mold + mat),
-    h: 1 / sqrtAspect + 2 * (mold + mat) + matB,
+    w: sqrtAspect,
+    h: 1 / sqrtAspect,
   };
 }
 
@@ -536,170 +537,40 @@ function FallbackArt({ aspect }: { aspect: number }) {
 // 5. Front Artwork Presentation inside the Hanging Frame
 function FrameArt({
   item,
-  shape,
-  unit,
-  lit,
-  lightRef,
-  glareRef,
   dimRef,
 }: {
   item: PictureRailItem;
-  shape: ItemShape;
-  unit: number;
+  shape?: ItemShape;
+  unit?: number;
   lit?: number;
   lightRef?: React.Ref<HTMLSpanElement>;
   glareRef?: React.Ref<HTMLSpanElement>;
   dimRef?: React.Ref<HTMLSpanElement>;
 }) {
-  const moldPx = Math.max(2, shape.mold * unit);
-  const matPx = shape.mat * unit;
-  const matBPx = shape.matB * unit;
-  const fixtureW = clamp(shape.w * unit * 0.46, 30, 190);
-  const fixtureHood = clamp(unit * 0.05, 4, 12);
-  const fixtureArm = clamp(unit * 0.07, 5, 20);
-  const fixtureTotal = fixtureArm + fixtureHood;
-  const bevelOffset = clamp(unit * 0.012, 1, 3);
-  const [failed, setFailed] = useState(false);
+  const isLandscape = (item.aspect ?? 0.707) > 1;
+  const finish = item.frame === 'white' ? 'white' : 'black';
 
   return (
-    <>
-      <Fixture width={fixtureW} hood={fixtureHood} arm={fixtureArm} />
+    <div className="relative w-full h-full select-none">
+      {/* Real Physical Code-Generated Frame via SAWAH FramePreview */}
+      <FramePreview
+        src={item.image}
+        alt={item.title}
+        finish={finish}
+        orientation={isLandscape ? 'landscape' : 'portrait'}
+        aspectRatio="gallery-fill"
+        showGlassSheen={true}
+        className="w-full h-full"
+      />
 
+      {/* Subtle Ambient Dimming Overlay for background non-focused frames */}
       <span
-        className="absolute inset-0 block rounded-[1.5px]"
-        style={{
-          boxShadow:
-            shape.frame === 'white'
-              ? '0 0 0 1px #D6CFBF, 0 12px 28px -6px rgba(110,105,95,0.22)'
-              : '0 0 0 0.8px rgba(0,0,0,0.5), 0 16px 32px -8px rgba(22,23,20,0.34)',
-        }}
-      >
-        {/* Frame Moulding */}
-        <Moulding frame={shape.frame} m={moldPx} />
-
-        {/* Aperture / Mat / Artwork Opening */}
-        <span
-          className="absolute block overflow-hidden"
-          style={{
-            inset: moldPx,
-            background: matPx ? `linear-gradient(to bottom, ${MAT_COLOR}, #EBE6DC)` : '#F7F5EE',
-          }}
-        >
-          <span
-            className="absolute block overflow-hidden bg-[#FAF8F5]"
-            style={{
-              left: matPx,
-              right: matPx,
-              top: matPx,
-              bottom: matPx + matBPx,
-              boxShadow: matPx
-                ? `0 0 0 ${bevelOffset}px #FAF8F5, 0 0 0 ${bevelOffset + 0.6}px rgba(0,0,0,0.14), ${bevelOffset * 0.6}px ${bevelOffset}px ${bevelOffset * 1.6}px ${bevelOffset}px rgba(0,0,0,0.08)`
-                : undefined,
-            }}
-          >
-            {item.image && !failed ? (
-              <img
-                src={item.image}
-                alt={item.title}
-                draggable={false}
-                decoding="async"
-                onLoad={(e) => {
-                  e.currentTarget.dataset.loaded = 'true';
-                }}
-                onError={() => setFailed(true)}
-                className="pointer-events-none absolute inset-0 size-full select-none object-cover opacity-0 transition-opacity duration-500 data-[loaded]:opacity-100 motion-reduce:transition-none"
-              />
-            ) : (
-              <FallbackArt aspect={item.aspect ?? 0.707} />
-            )}
-          </span>
-
-          {/* Subtle Inner Rabbet Edge Shadow */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 block"
-            style={{
-              boxShadow: `inset 0 ${(moldPx * 0.45).toFixed(1)}px ${(moldPx * 0.9).toFixed(1)}px rgba(0,0,0,0.25), inset ${(moldPx * 0.2).toFixed(1)}px 0 ${(moldPx * 0.5).toFixed(1)}px rgba(0,0,0,0.1), inset 0 0 0 0.5px rgba(0,0,0,0.3)`,
-            }}
-          />
-
-          {/* Optical Acrylic Glazing Sheen & Moving Glare */}
-          <span aria-hidden="true" className="pointer-events-none absolute inset-0 block overflow-hidden">
-            <span
-              className="absolute inset-0 block"
-              style={{ background: 'linear-gradient(to bottom, rgba(255,255,255,0.09), transparent 32%)' }}
-            />
-            <span
-              ref={glareRef}
-              data-glare
-              className="absolute inset-y-0 -left-1/2 block w-[200%]"
-              style={{
-                background:
-                  'linear-gradient(112deg, transparent 37%, rgba(255,255,255,0.12) 43.5%, rgba(255,255,255,0.04) 50%, transparent 56%)',
-              }}
-            />
-          </span>
-        </span>
-
-        {/* Dynamic Overhead Picture Light Glow */}
-        <span
-          ref={lightRef}
-          data-light
-          aria-hidden="true"
-          className="pointer-events-none absolute block opacity-0 mix-blend-screen"
-          style={{
-            left: 0,
-            right: 0,
-            top: -fixtureTotal,
-            bottom: 0,
-            ...(lit !== undefined ? { opacity: lit } : null),
-          }}
-        >
-          <span
-            className="absolute left-1/2 block -translate-x-1/2 rounded-full"
-            style={{ top: 0, width: fixtureW, height: fixtureHood, background: BRASS_GOLD, opacity: 0.55 }}
-          />
-          <span
-            className="absolute left-1/2 block -translate-x-1/2 rounded-full"
-            style={{
-              top: fixtureHood * 0.6,
-              width: fixtureW * 0.86,
-              height: Math.max(2, fixtureHood * 0.45),
-              background: WARM_LIGHT_COLOR,
-              boxShadow: `0 0 ${(fixtureHood * 1.8).toFixed(1)}px ${(fixtureHood * 0.6).toFixed(1)}px color-mix(in oklab, gold 55%, transparent)`,
-            }}
-          />
-          <span
-            className="absolute block"
-            style={{
-              left: moldPx * 0.4,
-              right: moldPx * 0.4,
-              top: fixtureTotal - 1,
-              height: moldPx * 1.8,
-              background: `radial-gradient(55% 100% at 50% 0%, color-mix(in oklab, ${WARM_LIGHT_COLOR} 75%, transparent), transparent)`,
-            }}
-          />
-          <span
-            className="absolute block"
-            style={{
-              left: moldPx,
-              right: moldPx,
-              top: fixtureTotal + moldPx * 0.2,
-              bottom: moldPx,
-              background: `radial-gradient(95% 78% at 50% 0%, color-mix(in oklab, ${WARM_LIGHT_COLOR} 50%, transparent) 0%, color-mix(in oklab, ${WARM_LIGHT_COLOR} 18%, transparent) 46%, transparent 80%)`,
-            }}
-          />
-        </span>
-
-        {/* Ambient Dimming Overlay */}
-        <span
-          ref={dimRef}
-          data-dim
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 block bg-black opacity-0"
-        />
-      </span>
-    </>
+        ref={dimRef}
+        data-dim
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 block bg-black/15 opacity-0 rounded-[1px] transition-opacity duration-300"
+      />
+    </div>
   );
 }
 
@@ -1182,50 +1053,12 @@ function DetailModal({
             <p className="font-serif text-2xl font-normal text-[#1F211D] tabular-nums">{item.tag}</p>
           )}
 
-          {item.details && item.details.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-1.5 md:justify-start pt-1">
-              {item.details.map((detail) => (
-                <span
-                  key={detail}
-                  className="rounded-[2px] border border-[#DED8CC] bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-mono text-[#77766C]"
-                >
-                  {detail}
-                </span>
-              ))}
-            </div>
-          )}
 
-          {/* Front / Back Toggle Buttons */}
-          <div
-            role="group"
-            aria-label={`${labels.front} / ${labels.back}`}
-            className="mt-2 inline-flex justify-center gap-6 md:justify-start"
-          >
-            {(['front', 'back'] as const).map((side) => (
-              <button
-                key={side}
-                type="button"
-                aria-pressed={face === side}
-                onClick={() => setTargetFace(side)}
-                className={`relative rounded-[2px] pb-1.5 text-xs font-semibold uppercase tracking-wider outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#F15B3B] cursor-pointer ${
-                  face === side ? 'text-[#1F211D]' : 'text-[#77766C] hover:text-[#1F211D]'
-                }`}
-              >
-                {side === 'front' ? labels.front : labels.back}
-                <span
-                  aria-hidden="true"
-                  className={`absolute inset-x-0 bottom-0 h-0.5 origin-left bg-[#F15B3B] transition-transform duration-300 motion-reduce:transition-none ${
-                    face === side ? 'scale-x-100' : 'scale-x-0'
-                  }`}
-                />
-              </button>
-            ))}
-          </div>
 
           {/* Explore Product in Store Link */}
           <div className="pt-4 border-t border-[#DED8CC] flex flex-col sm:flex-row gap-3 items-stretch justify-start">
             <Link
-              href={`/product/${item.productId || item.slug || item.id}`}
+              href={`/products/${item.slug || item.productId || item.id}`}
               onClick={handleClose}
               className="inline-flex items-center justify-center gap-2 rounded-[2px] bg-[#1F211D] px-6 py-3.5 text-xs font-semibold tracking-wider uppercase text-[#F4F0E8] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all cursor-pointer shadow-xs"
             >
@@ -1417,22 +1250,13 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
 
     const tiltEl = tiltRefs.current[i];
     if (tiltEl) {
-      tiltEl.style.transform = `perspective(${PERSPECTIVE}px) translateZ(${(ELEVATION_Z * elev).toFixed(2)}px) rotateX(${(TILT_X * elev).toFixed(3)}deg) rotateY(${tiltDeg.toFixed(3)}deg) scale(${((1 + (SCALE_ACTIVE - 1) * elev) / 2).toFixed(4)})`;
+      tiltEl.style.transform = `perspective(1000px) translate3d(0, ${(-3 * elev).toFixed(2)}px, ${(8 * elev).toFixed(2)}px) rotateY(${(tiltDeg * 0.25).toFixed(2)}deg) scale(${(1 + 0.02 * elev).toFixed(4)})`;
     }
-
-    const lightEl = lightRefs.current[i];
-    if (lightEl) lightEl.style.opacity = elevNorm.toFixed(3);
-
-    const washEl = washRefs.current[i];
-    if (washEl) washEl.style.opacity = elevNorm.toFixed(3);
-
-    const glareEl = glareRefs.current[i];
-    if (glareEl) glareEl.style.transform = `translate3d(${(-tiltDeg * 3 - swingDeg * 1.6).toFixed(2)}%,0,0)`;
 
     const blurEl = blurRefs.current[i];
     if (blurEl) {
-      blurEl.style.transform = `translate3d(${(-tiltDeg * 1.4).toFixed(2)}px,${(curLayout.unit * 0.04 + 10 * elev).toFixed(2)}px,0) scale(${(1 + 0.035 * elev).toFixed(4)},${(1 + 0.07 * elev).toFixed(4)})`;
-      blurEl.style.opacity = (1 - 0.3 * elevNorm).toFixed(3);
+      blurEl.style.transform = `translate3d(0, ${(6 + 4 * elev).toFixed(2)}px, 0) scale(${(1 + 0.03 * elev).toFixed(4)})`;
+      blurEl.style.opacity = (0.24 + 0.08 * elevNorm).toFixed(3);
     }
 
     let maxOtherElev = 0;
@@ -1440,7 +1264,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       if (o !== i) maxOtherElev = Math.max(maxOtherElev, sim.e[o] ?? 0);
     }
     const dimEl = dimRefs.current[i];
-    if (dimEl) dimEl.style.opacity = (0.08 * clamp(maxOtherElev, 0, 1) * (1 - elevNorm)).toFixed(4);
+    if (dimEl) dimEl.style.opacity = (0.12 * clamp(maxOtherElev, 0, 1) * (1 - elevNorm)).toFixed(4);
   }, []);
 
   // Physics animation tick
@@ -1742,6 +1566,15 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
     [computeTargets, startPhysics, validActive, setActive]
   );
 
+  const openItemModal = useCallback(
+    (idx: number) => {
+      stopAutoplay();
+      setModalIndex(idx);
+      onOpenChange?.(true);
+    },
+    [stopAutoplay, onOpenChange]
+  );
+
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       const target = (e.target as HTMLElement).closest('[data-frame]');
@@ -1774,6 +1607,14 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
 
   const onPointerUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>, cancelled = false) => {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        try {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+      }
+
       const ps = pointerState.current;
       const sim = simRef.current;
       const curLayout = stateRef.current.layout;
@@ -1781,11 +1622,11 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       if (ps.id !== e.pointerId) return;
       ps.id = -1;
 
-      if (sim.drag >= 0) {
+      const wasDragging = sim.drag >= 0;
+      if (wasDragging) {
         sim.drag = -1;
         sim.free = performance.now() + 700;
         startPhysics();
-        return;
       }
 
       if (ps.moved && curLayout.carousel) {
@@ -1802,16 +1643,14 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
         return;
       }
 
+      // If user clicked or tapped without dragging, open the modal
       if (!cancelled && !ps.moved && ps.index >= 0) {
         stopAutoplay();
-        if ((ps.kind !== 'mouse' || curLayout.carousel) && stateRef.current.active !== ps.index) {
-          setActive(ps.index);
-        } else {
-          pendingClickRef.current = ps.index;
-        }
+        setActive(ps.index);
+        openItemModal(ps.index);
       }
     },
-    [computeTargets, startPhysics, isControlled, setActive, stopAutoplay]
+    [computeTargets, startPhysics, isControlled, setActive, stopAutoplay, openItemModal]
   );
 
   // Keyboard navigation
@@ -1833,15 +1672,6 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       btnRefs.current[next]?.focus({ preventScroll: true });
     },
     [validActive, focusIndex, count, stopAutoplay, setActive]
-  );
-
-  const openItemModal = useCallback(
-    (idx: number) => {
-      stopAutoplay();
-      setModalIndex(idx);
-      onOpenChange?.(true);
-    },
-    [stopAutoplay, onOpenChange]
   );
 
   const activeItem = validActive === null ? null : items[validActive];
@@ -1950,37 +1780,22 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
                   visibility: liftedIndex === idx ? 'hidden' : undefined,
                 }}
               >
-                {/* Active Light Wash on Wall */}
+                {/* Natural Soft Ambient Wall Shadow cast by Hanging Frame */}
                 <span
-                  ref={(el) => {
-                    washRefs.current[idx] = el;
-                  }}
-                  data-wash
-                  className="absolute opacity-0"
-                  style={{
-                    left: -frameW * 0.5,
-                    width: frameW * 2,
-                    top: topY - frameH * 0.5,
-                    height: frameH * 1.75,
-                    background: 'radial-gradient(closest-side, color-mix(in oklab, gold 26%, transparent), transparent)',
-                  }}
-                />
-                {/* Soft Wall Shadow cast by Frame */}
-                <span
-                  className="absolute opacity-[0.24]"
+                  className="absolute pointer-events-none"
                   style={{
                     left: 0,
                     top: topY,
                     width: frameW,
                     height: frameH,
-                    filter: `blur(${Math.max(3, layout.unit * 0.05).toFixed(1)}px)`,
+                    filter: `blur(${Math.max(4, layout.unit * 0.045).toFixed(1)}px)`,
                   }}
                 >
                   <span
                     ref={(el) => {
                       blurRefs.current[idx] = el;
                     }}
-                    className="absolute inset-0 rounded-[2px] bg-black"
+                    className="absolute inset-0 rounded-[2px] bg-[#141412]/20"
                   />
                 </span>
               </div>
@@ -2091,7 +1906,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
                   data-frame={idx}
                   data-lit={isCurrent || undefined}
                   tabIndex={idx === (validActive ?? focusIndex) ? 0 : -1}
-                  aria-label={item.title}
+                  aria-label={`${item.title} — Inspect artwork and frame in 3D`}
                   aria-describedby={`${uid}-caption`}
                   aria-pressed={isCurrent}
                   className="pointer-events-auto absolute cursor-pointer rounded-[2px] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-[#F15B3B]"
@@ -2104,9 +1919,17 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
                     }
                   }}
                   onClick={(e) => {
-                    const pending = pendingClickRef.current;
-                    pendingClickRef.current = -1;
-                    if (e.detail === 0 || pending === idx) {
+                    e.stopPropagation();
+                    stopAutoplay();
+                    setActive(idx);
+                    openItemModal(idx);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      stopAutoplay();
+                      setActive(idx);
                       openItemModal(idx);
                     }
                   }}
@@ -2116,31 +1939,17 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
                       tiltRefs.current[idx] = el;
                     }}
                     data-tilt
-                    className="absolute block"
-                    style={{
-                      left: (-1 * frameW) / 2,
-                      top: (-1 * frameH) / 2,
-                      width: frameW * 2,
-                      height: frameH * 2,
-                      transform: 'scale(0.5)',
-                    }}
+                    className="absolute inset-0 block rounded-[2px]"
+                    style={{ transformOrigin: 'center center' }}
                   >
-                    <span className="absolute inset-0 block" style={{ zoom: 2 }}>
-                      <FrameArt
-                        item={item}
-                        shape={shape}
-                        unit={layout.unit}
-                        lightRef={(el) => {
-                          lightRefs.current[idx] = el;
-                        }}
-                        glareRef={(el) => {
-                          glareRefs.current[idx] = el;
-                        }}
-                        dimRef={(el) => {
-                          dimRefs.current[idx] = el;
-                        }}
-                      />
-                    </span>
+                    <FrameArt
+                      item={item}
+                      shape={shape}
+                      unit={layout.unit}
+                      dimRef={(el) => {
+                        dimRefs.current[idx] = el;
+                      }}
+                    />
                   </span>
                 </button>
               </span>
@@ -2242,9 +2051,9 @@ export function adaptProductsToPictureRailItems(products: Product[]): PictureRai
       productId: prod.id,
       slug: prod.slug,
       title: prod.name,
-      artist: 'SAWAH STUDIO',
+      artist: isWhite ? 'Studio Satin White' : 'Matte Charcoal Black',
       year: isLandscape ? '297 × 210 MM' : '210 × 297 MM',
-      image: getProductMediaUrl(prod.imagePath),
+      image: prod.imagePath,
       aspect: isLandscape ? 297 / 210 : 210 / 297,
       frame: isWhite ? 'white' : 'black',
       mat: false,

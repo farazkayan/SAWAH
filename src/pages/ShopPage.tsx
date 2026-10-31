@@ -114,8 +114,6 @@ export const ShopPage: React.FC = () => {
     navigate('/shop');
   };
 
-  const totalCollections = listings.filter((l) => l.kind === 'collection').length;
-  const totalIndividuals = listings.filter((l) => l.kind === 'individual').length;
   const activeSecondaryCount =
     (selectedFinish !== 'all' ? 1 : 0) +
     (selectedOrientation !== 'all' ? 1 : 0) +
@@ -131,7 +129,7 @@ export const ShopPage: React.FC = () => {
               <div className="flex items-center gap-2 text-xs font-mono tracking-[0.16em] uppercase text-[#77766C] mb-2">
                 <span>CATALOGUE</span>
                 <span>/</span>
-                <span>FRAMES &amp; SETS</span>
+                <span>ALL PRODUCTS</span>
               </div>
               <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal text-[#1F211D] tracking-tight">
                 All Products
@@ -154,40 +152,20 @@ export const ShopPage: React.FC = () => {
       <section className="sticky top-18 z-30 bg-[#F4F0E8]/95 backdrop-blur-md border-b border-[#DED8CC]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
           <div className="flex flex-wrap items-center justify-between gap-4 py-3.5">
-            {/* View Type Toggle (All / Frames / Collections) */}
-            <div className="flex items-center gap-1 p-1 bg-[#EBE6DC]/80 rounded-[2px] border border-[#DED8CC]">
-              <button
-                onClick={() => handleKindSelect('all')}
-                className={`px-3 py-1.5 text-xs font-mono font-medium rounded-[1px] transition-all cursor-pointer ${
-                  selectedKind === 'all'
-                    ? 'bg-[#1F211D] text-white shadow-xs'
-                    : 'text-[#1F211D] hover:bg-white/60'
-                }`}
-              >
-                All
-              </button>
-              <button
-                onClick={() => handleKindSelect('individual')}
-                className={`px-3 py-1.5 text-xs font-mono font-medium rounded-[1px] transition-all cursor-pointer flex items-center gap-1.5 ${
-                  selectedKind === 'individual'
-                    ? 'bg-[#1F211D] text-white shadow-xs'
-                    : 'text-[#1F211D] hover:bg-white/60'
-                }`}
-              >
-                <span>Frames</span>
-                <span className="text-[10px] opacity-75">({totalIndividuals})</span>
-              </button>
-              <button
-                onClick={() => handleKindSelect('collection')}
-                className={`px-3 py-1.5 text-xs font-mono font-medium rounded-[1px] transition-all cursor-pointer flex items-center gap-1.5 ${
-                  selectedKind === 'collection'
-                    ? 'bg-[#1F211D] text-white shadow-xs'
-                    : 'text-[#1F211D] hover:bg-white/60'
-                }`}
-              >
-                <span>Collections</span>
-                <span className="text-[10px] opacity-75">({totalCollections})</span>
-              </button>
+            {/* View Mode & Collections Direct Link */}
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 p-1 bg-[#EBE6DC]/80 rounded-[2px] border border-[#DED8CC]">
+                <span className="px-3 py-1.5 text-xs font-mono font-medium rounded-[1px] bg-[#1F211D] text-white shadow-xs">
+                  All Frames ({listings.length})
+                </span>
+                <Link
+                  href="/collections"
+                  className="px-3 py-1.5 text-xs font-mono font-medium rounded-[1px] text-[#1F211D] hover:bg-white/60 transition-colors inline-flex items-center gap-1"
+                >
+                  <span>Curated Sets</span>
+                  <ArrowRight className="w-3 h-3 text-[#77766C]" />
+                </Link>
+              </div>
             </div>
 
             {/* Quick Finish Filters */}
@@ -204,6 +182,24 @@ export const ShopPage: React.FC = () => {
                   }`}
                 >
                   {f.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Quick Format Filters */}
+            <div className="hidden md:flex items-center gap-2 text-xs font-mono">
+              <span className="text-[#77766C] mr-1">Format:</span>
+              {ORIENTATIONS.map((o) => (
+                <button
+                  key={o.id}
+                  onClick={() => handleOrientationSelect(o.id)}
+                  className={`px-2.5 py-1 rounded-[1px] transition-colors cursor-pointer border ${
+                    selectedOrientation === o.id
+                      ? 'bg-[#1F211D] text-white border-[#1F211D]'
+                      : 'bg-[#FAF8F5] text-[#1F211D] border-[#DED8CC] hover:border-[#1F211D]'
+                  }`}
+                >
+                  {o.label}
                 </button>
               ))}
             </div>
