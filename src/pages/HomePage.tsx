@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from '../context/RouterContext';
 import { Product, Collection } from '../types';
-import { getFeaturedProducts, getCollections, getCollectionPricing } from '../services/product-service';
+import { getProducts, getCollections, getCollectionPricing, subscribeToCatalog } from '../services/product-service';
 import { CollectionCoverMedia } from '../components/ui/CollectionCoverMedia';
 import { HeroShowcase } from '../components/home/HeroShowcase';
 import { ProductCarousel } from '../components/home/ProductCarousel';
@@ -13,18 +13,25 @@ export const HomePage: React.FC = () => {
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function loadData() {
-      try {
-        const [featured, cols] = await Promise.all([getFeaturedProducts(), getCollections()]);
-        setFeaturedProducts(featured.slice(0, 4));
-        setCollections(cols);
-      } finally {
-        setLoading(false);
-      }
+  const loadData = useCallback(async () => {
+    try {
+      const [prods, cols] = await Promise.all([getProducts(), getCollections()]);
+      const featured = prods.filter((p) => p.featured);
+      const prodsToShow = featured.length > 0 ? featured : prods;
+      setFeaturedProducts(prodsToShow.slice(0, 4));
+      setCollections(cols);
+    } finally {
+      setLoading(false);
     }
-    loadData();
   }, []);
+
+  useEffect(() => {
+    loadData();
+    const unsubscribe = subscribeToCatalog(() => {
+      loadData();
+    });
+    return unsubscribe;
+  }, [loadData]);
 
   return (
     <div className="space-y-20 sm:space-y-28 pb-24">
@@ -93,7 +100,7 @@ export const HomePage: React.FC = () => {
 
             {/* Asymmetrical Frame Showcase Column */}
             <div className="lg:col-span-6 relative pt-4 lg:pt-0">
-              <HeroShowcase />
+              <HeroShowcase products={featuredProducts} collections={collections} loading={loading} />
             </div>
           </div>
         </div>
@@ -120,84 +127,126 @@ export const HomePage: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex items-center gap-3 shrink-0">
-              <Link
-                href="/collections"
-                className="px-5 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors inline-flex items-center gap-2"
-              >
-                <span>View All Collections</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
+            {collections.length > 0 && (
+              <div className="flex items-center gap-3 shrink-0">
+                <Link
+                  href="/collections"
+                  className="px-5 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors inline-flex items-center gap-2"
+                >
+                  <span>View All Collections</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            )}
           </div>
 
-          {/* 4 Collections Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {collections.map((col) => {
-              const pricing = getCollectionPricing(col);
-              return (
-                <article
-                  key={col.id}
-                  className="group border border-[#DED8CC] bg-[#FAF8F5] rounded-[2px] p-4 flex flex-col justify-between hover:border-[#1F211D] transition-all hover:shadow-xs"
-                >
-                  <div className="space-y-4">
-                    <Link
-                      href={`/collections/${col.slug}`}
-                      className="block aspect-[4/3] bg-[#EFE9DF] border border-[#DED8CC] overflow-hidden rounded-[1px] relative cursor-pointer"
-                      aria-label={`View ${col.title}`}
-                    >
-                      <CollectionCoverMedia
-                        collectionId={col.id}
-                        imagePath={col.imagePath}
-                        title={col.title}
-                        className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
-                      />
-                    </Link>
+          {/* Collections Grid or Empty State */}
+          {loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="animate-pulse border border-[#DED8CC] bg-[#FAF8F5] p-4 h-64" />
+              ))}
+            </div>
+          ) : collections.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {collections.map((col) => {
+                const pricing = getCollectionPricing(col);
+                return (
+                  <article
+                    key={col.id}
+                    className="group border border-[#DED8CC] bg-[#FAF8F5] rounded-[2px] p-4 flex flex-col justify-between hover:border-[#1F211D] transition-all hover:shadow-xs"
+                  >
+                    <div className="space-y-4">
+                      <Link
+                        href={`/collections/${col.slug}`}
+                        className="block aspect-[4/3] bg-[#EFE9DF] border border-[#DED8CC] overflow-hidden rounded-[1px] relative cursor-pointer"
+                        aria-label={`View ${col.title}`}
+                      >
+                        <CollectionCoverMedia
+                          collectionId={col.id}
+                          imagePath={col.imagePath}
+                          title={col.title}
+                          className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
+                        />
+                      </Link>
 
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-mono tracking-wider uppercase text-[#F15B3B] font-semibold bg-[#F15B3B]/10 px-2 py-0.5 rounded-[1px]">
-                          {pricing.frameCount} FRAMES · SET
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-mono tracking-wider uppercase text-[#F15B3B] font-semibold bg-[#F15B3B]/10 px-2 py-0.5 rounded-[1px]">
+                            {pricing.frameCount} FRAMES · SET
+                          </span>
+                          <span className="text-[10px] font-mono text-[#77766C]">
+                            Save {formatPrice(pricing.savings)}
+                          </span>
+                        </div>
+
+                        <h3 className="font-serif text-xl sm:text-2xl font-normal text-[#1F211D] mt-2 group-hover:text-[#F15B3B] transition-colors leading-snug">
+                          <Link href={`/collections/${col.slug}`}>
+                            {col.title}
+                          </Link>
+                        </h3>
+
+                        <p className="text-xs text-[#77766C] mt-1 line-clamp-2 leading-relaxed">
+                          {col.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="pt-4 mt-4 border-t border-[#DED8CC] flex items-baseline justify-between">
+                      <div>
+                        <span className="text-lg font-serif font-normal text-[#1F211D] tabular-nums">
+                          {formatPrice(pricing.basePrice)}
                         </span>
-                        <span className="text-[10px] font-mono text-[#77766C]">
-                          Save {formatPrice(pricing.savings)}
+                        <span className="text-[10px] font-mono text-[#77766C] line-through ml-1.5">
+                          {formatPrice(pricing.frameCount * 499)}
                         </span>
                       </div>
 
-                      <h3 className="font-serif text-xl sm:text-2xl font-normal text-[#1F211D] mt-2 group-hover:text-[#F15B3B] transition-colors leading-snug">
-                        <Link href={`/collections/${col.slug}`}>
-                          {col.title}
-                        </Link>
-                      </h3>
-
-                      <p className="text-xs text-[#77766C] mt-1 line-clamp-2 leading-relaxed">
-                        {col.description}
-                      </p>
+                      <Link
+                        href={`/collections/${col.slug}`}
+                        className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] group-hover:text-[#F15B3B] inline-flex items-center gap-1 transition-colors"
+                      >
+                        <span>Explore</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
                     </div>
-                  </div>
-
-                  <div className="pt-4 mt-4 border-t border-[#DED8CC] flex items-baseline justify-between">
-                    <div>
-                      <span className="text-lg font-serif font-normal text-[#1F211D] tabular-nums">
-                        {formatPrice(pricing.basePrice)}
-                      </span>
-                      <span className="text-[10px] font-mono text-[#77766C] line-through ml-1.5">
-                        {formatPrice(pricing.frameCount * 499)}
-                      </span>
-                    </div>
-
-                    <Link
-                      href={`/collections/${col.slug}`}
-                      className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] group-hover:text-[#F15B3B] inline-flex items-center gap-1 transition-colors"
-                    >
-                      <span>Explore</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </Link>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div
+              className="border border-[#DED8CC] bg-[#FAF8F5] p-8 sm:p-14 text-center rounded-[2px] max-w-2xl mx-auto my-4 space-y-4"
+              data-testid="curated-collections-empty-state"
+            >
+              <div className="flex items-center justify-center gap-2 text-[10px] sm:text-xs font-mono tracking-[0.16em] uppercase text-[#77766C]">
+                <span className="w-1.5 h-1.5 bg-[#77766C]" />
+                <span>CURATED SUITES</span>
+              </div>
+              <h3 className="font-serif text-2xl sm:text-3xl text-[#1F211D] font-normal tracking-tight">
+                No Collections Available Yet
+              </h3>
+              <p className="text-xs sm:text-sm text-[#77766C] leading-relaxed max-w-md mx-auto">
+                Our curated collections will appear here when they're ready.
+              </p>
+              <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  href="/shop"
+                  className="px-5 py-2.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <span>Browse All Products</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+                <Link
+                  href="/custom-frame"
+                  className="px-5 py-2.5 border border-[#DED8CC] bg-white text-[#1F211D] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:border-[#1F211D] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#F15B3B]" />
+                  <span>Custom Studio</span>
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -213,13 +262,13 @@ export const HomePage: React.FC = () => {
             ))}
           </div>
         </section>
-      ) : (
+      ) : featuredProducts.length > 0 ? (
         <ProductCarousel
           products={featuredProducts}
           title="Find your frame."
-          subtitle="Four essential configurations in matte black and studio satin white. Handcrafted with shatterproof optical acrylic glazing."
+          subtitle="Essential configurations in matte black and studio satin white. Handcrafted with shatterproof optical acrylic glazing."
         />
-      )}
+      ) : null}
 
       {/* ============================================================ */}
       {/* 3. SECTION: PUT YOUR PHOTO IN THE PICTURE (Custom Studio)     */}

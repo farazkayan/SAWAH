@@ -15,6 +15,10 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
   title = 'Find your frame.',
   subtitle = 'Handmade A4 frames in black and white. Portrait and landscape orientations with shatterproof optical acrylic glazing.',
 }) => {
+  if (!products || products.length === 0) {
+    return null;
+  }
+
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(true);

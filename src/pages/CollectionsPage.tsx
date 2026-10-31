@@ -1,32 +1,56 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useRouter } from '../context/RouterContext';
 import { Collection, Product } from '../types';
-import { getCollections, getProducts, getCollectionPricing } from '../services/product-service';
+import { getCollections, getProducts, getCollectionPricing, subscribeToCatalog } from '../services/product-service';
 import { useCart } from '../context/CartContext';
 import { CollectionCoverMedia } from '../components/ui/CollectionCoverMedia';
 import { formatPrice } from '../utils/pricing';
 import { ArrowRight, ShoppingBag, Check, Sparkles, Layers } from 'lucide-react';
 
-export const CollectionsPage: React.FC = () => {
+export interface CollectionsPageProps {
+  collections?: Collection[];
+  loading?: boolean;
+}
+
+export const CollectionsPage: React.FC<CollectionsPageProps> = ({
+  collections: propCollections,
+  loading: propLoading,
+}) => {
   const { navigate } = useRouter();
   const { addItem } = useCart();
-  const [collections, setCollections] = useState<Collection[]>([]);
+  const [internalCollections, setInternalCollections] = useState<Collection[]>([]);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [internalLoading, setInternalLoading] = useState(propCollections === undefined);
   const [addedColId, setAddedColId] = useState<string | null>(null);
 
+  const collections = propCollections !== undefined ? propCollections : internalCollections;
+  const loading = propLoading !== undefined ? propLoading : internalLoading;
+
   useEffect(() => {
+    if (propCollections !== undefined) return;
+
+    let mounted = true;
     async function loadData() {
       try {
         const [cols, prods] = await Promise.all([getCollections(), getProducts()]);
-        setCollections(cols);
-        setAllProducts(prods);
+        if (mounted) {
+          setInternalCollections(cols);
+          setAllProducts(prods);
+        }
       } finally {
-        setLoading(false);
+        if (mounted) setInternalLoading(false);
       }
     }
     loadData();
-  }, []);
+
+    const unsubscribe = subscribeToCatalog(() => {
+      loadData();
+    });
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, [propCollections]);
 
   const handlePurchaseCollection = (e: React.MouseEvent, col: Collection) => {
     e.preventDefault();
@@ -110,7 +134,7 @@ export const CollectionsPage: React.FC = () => {
               </div>
             ))}
           </div>
-        ) : (
+        ) : collections.length > 0 ? (
           collections.map((col, index) => {
             const pricing = getCollectionPricing(col);
             const includedProds = allProducts.filter((p) => col.productIds?.includes(p.id));
@@ -267,6 +291,38 @@ export const CollectionsPage: React.FC = () => {
               </article>
             );
           })
+        ) : (
+          <div
+            className="border border-[#DED8CC] bg-[#FAF8F5] p-12 sm:p-20 text-center rounded-[2px] space-y-4 max-w-2xl mx-auto"
+            data-testid="collections-page-empty-state"
+          >
+            <div className="flex items-center justify-center gap-2 text-xs font-mono tracking-[0.16em] uppercase text-[#77766C]">
+              <span className="w-1.5 h-1.5 bg-[#77766C]" />
+              <span>CURATED SUITES</span>
+            </div>
+            <h2 className="font-serif text-3xl sm:text-4xl text-[#1F211D] font-normal tracking-tight">
+              No Collections Available Yet
+            </h2>
+            <p className="text-xs sm:text-sm text-[#77766C] leading-relaxed max-w-md mx-auto">
+              Our curated collections will appear here when they're ready.
+            </p>
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/shop"
+                className="px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors inline-flex items-center gap-2 cursor-pointer"
+              >
+                <span>Browse All Products</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                href="/custom-frame"
+                className="px-6 py-3 border border-[#DED8CC] bg-white text-[#1F211D] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:border-[#1F211D] transition-colors inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#F15B3B]" />
+                <span>Custom Studio</span>
+              </Link>
+            </div>
+          </div>
         )}
 
         {/* 3. Curatorial Interlude: Why We Curate in Coordinated Sets */}

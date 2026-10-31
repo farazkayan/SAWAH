@@ -14,6 +14,61 @@ let cachedProducts: CacheItem<Product[]> | null = null;
 let cachedCollections: CacheItem<Collection[]> | null = null;
 const CACHE_TTL_MS = 60 * 1000; // 60 seconds
 
+const catalogListeners = new Set<() => void>();
+
+export function invalidateCatalogCache(): void {
+  cachedProducts = null;
+  cachedCollections = null;
+  catalogListeners.forEach((listener) => {
+    try {
+      listener();
+    } catch (e) {
+      console.warn('[ProductService] Error in catalog listener:', e);
+    }
+  });
+}
+
+export const clearCatalogCache = invalidateCatalogCache;
+
+export function subscribeToCatalog(callback: () => void): () => void {
+  catalogListeners.add(callback);
+  return () => {
+    catalogListeners.delete(callback);
+  };
+}
+
+// Subscribe to Supabase Realtime changes for products and collections to invalidate cache automatically
+if (typeof window !== 'undefined' && isSupabaseConfigured()) {
+  try {
+    supabase
+      .channel('catalog-realtime-sync')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'products' },
+        () => {
+          invalidateCatalogCache();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'collections' },
+        () => {
+          invalidateCatalogCache();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'collection_products' },
+        () => {
+          invalidateCatalogCache();
+        }
+      )
+      .subscribe();
+  } catch (err) {
+    console.warn('[ProductService] Could not establish realtime catalog subscription:', err);
+  }
+}
+
 function mapDbProduct(raw: any): Product {
   const primaryImg = (raw.product_images || []).find((i: any) => i.is_primary) || (raw.product_images || [])[0];
   const detailImgs = (raw.product_images || [])
