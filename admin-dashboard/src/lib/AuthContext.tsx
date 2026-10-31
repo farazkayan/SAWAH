@@ -1,38 +1,82 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { 
-  onAuthStateChanged, 
-  signInWithEmailAndPassword, 
-  signOut, 
-  User 
-} from 'firebase/auth';
-import { auth } from './firebase';
+import { supabase, isSupabaseConfigured } from './supabase';
+
+export interface AdminAuthUser {
+  id: string;
+  uid: string;
+  email: string;
+  role?: string;
+}
 
 interface AuthContextType {
-  user: User | null;
+  user: AdminAuthUser | null;
   loading: boolean;
   logout: () => Promise<void>;
+  isConfigured: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AdminAuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
+    if (!isSupabaseConfigured()) {
+      // In local dev without Supabase configured yet, check demo session or remain unauthenticated
+      const localAdmin = localStorage.getItem('sawah_admin_session');
+      if (localAdmin) {
+        try {
+          setUser(JSON.parse(localAdmin));
+        } catch {
+          setUser(null);
+        }
+      }
+      setLoading(false);
+      return;
+    }
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user && session.user.email) {
+        setUser({
+          id: session.user.id,
+          uid: session.user.id,
+          email: session.user.email,
+        });
+      } else {
+        setUser(null);
+      }
       setLoading(false);
     });
-    return unsubscribe;
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user && session.user.email) {
+        setUser({
+          id: session.user.id,
+          uid: session.user.id,
+          email: session.user.email,
+        });
+      } else {
+        setUser(null);
+      }
+      setLoading(false);
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []);
 
   const logout = async () => {
-    await signOut(auth);
+    if (isSupabaseConfigured()) {
+      await supabase.auth.signOut();
+    }
+    localStorage.removeItem('sawah_admin_session');
+    setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, logout }}>
+    <AuthContext.Provider value={{ user, loading, logout, isConfigured: isSupabaseConfigured() }}>
       {children}
     </AuthContext.Provider>
   );

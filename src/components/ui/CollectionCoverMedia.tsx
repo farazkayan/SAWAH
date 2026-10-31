@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getProductMediaUrl } from '../../utils/media';
 
 interface CollectionCoverMediaProps {
   collectionId: string;
@@ -15,7 +16,8 @@ export const CollectionCoverMedia: React.FC<CollectionCoverMediaProps> = ({
   className = '',
   priority = false,
 }) => {
-  const [imageFailed, setImageFailed] = useState(!imagePath);
+  const resolvedImagePath = getProductMediaUrl(imagePath);
+  const [imageFailed, setImageFailed] = useState(!resolvedImagePath);
   const [imageLoaded, setImageLoaded] = useState(false);
 
   return (
@@ -24,9 +26,9 @@ export const CollectionCoverMedia: React.FC<CollectionCoverMediaProps> = ({
       data-testid="collection-cover-media"
     >
       {/* 1. Real Image Layer */}
-      {imagePath && !imageFailed && (
+      {resolvedImagePath && !imageFailed && (
         <img
-          src={imagePath}
+          src={resolvedImagePath}
           alt={title}
           referrerPolicy="no-referrer"
           loading={priority ? 'eager' : 'lazy'}
@@ -39,7 +41,7 @@ export const CollectionCoverMedia: React.FC<CollectionCoverMediaProps> = ({
       )}
 
       {/* 2. Tactile Coordinated Composition Artwork (Gallery Wall Diptych) */}
-      {(!imagePath || imageFailed || !imageLoaded) && (
+      {(!resolvedImagePath || imageFailed || !imageLoaded) && (
         <div className="relative w-full h-full flex items-center justify-center">
           {/* Subtle architectural wall texture lines */}
           <div className="absolute inset-2 border border-[#DED8CC]/60 pointer-events-none" />

@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { useRouter } from '../context/RouterContext';
 import { useCart } from '../context/CartContext';
 import { CUSTOM_FRAME_CONFIG } from '../data/custom-frame-config';
-import { storeArtworkBlob, generateFramedThumbnail } from '../services/artwork-storage';
+import { storeArtworkBlob, uploadArtworkBlobToB2, generateFramedThumbnail } from '../services/artwork-storage';
 import { FramingStudioCanvas } from '../components/custom-frame/FramingStudioCanvas';
 import { formatPrice, calculateFramePricing, ADVERTISED_BUNDLE_TIERS } from '../utils/pricing';
 import {
@@ -102,6 +102,17 @@ export const CustomFramePage: React.FC = () => {
       });
 
       await storeArtworkBlob(id, file);
+
+      // Securely upload to private Backblaze B2 (sawah-customer-artworks)
+      uploadArtworkBlobToB2(file, file.name)
+        .then((res) => {
+          if (res?.assetId) {
+            setArtworkId(res.assetId);
+          }
+        })
+        .catch((err) => {
+          console.warn('Background B2 artwork upload error:', err);
+        });
     };
 
     img.onerror = () => {

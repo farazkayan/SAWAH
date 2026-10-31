@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useCart } from '../context/CartContext';
 import { useRouter, Link } from '../context/RouterContext';
+import { useCustomerAuth } from '../context/AuthContext';
 import {
   formatPrice,
   calculateDeliveryFee,
@@ -10,11 +11,12 @@ import {
 import { CityZone, DeliverySpeed } from '../types';
 import { submitOrder } from '../services/order-service';
 import { ProductMedia } from '../components/ui/ProductMedia';
-import { ArrowLeft, AlertCircle } from 'lucide-react';
+import { ArrowLeft, AlertCircle, Bookmark, Check } from 'lucide-react';
 
 export const CheckoutPage: React.FC = () => {
   const { items, subtotal, pricing, totalFrames, clearCart } = useCart();
   const { navigate } = useRouter();
+  const { user, profile, addresses } = useCustomerAuth();
 
   const [fullName, setFullName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -30,6 +32,16 @@ export const CheckoutPage: React.FC = () => {
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Auto-populate when authenticated customer profile is available
+  useEffect(() => {
+    if (profile) {
+      if (!fullName && profile.fullName) setFullName(profile.fullName);
+      if (!phoneNumber && profile.phone) setPhoneNumber(profile.phone);
+      if (profile.defaultAddress && !addressLine) setAddressLine(profile.defaultAddress);
+      if (profile.defaultCityZone) setCityZone(profile.defaultCityZone);
+    }
+  }, [profile]);
 
   if (items.length === 0) {
     return (
@@ -202,9 +214,53 @@ export const CheckoutPage: React.FC = () => {
 
             {/* Delivery Destination */}
             <div className="space-y-4">
-              <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC]">
-                2. DELIVERY DESTINATION
-              </h2>
+              <div className="flex items-center justify-between pb-2 border-b border-[#DED8CC]">
+                <h2 className="index-label text-[#1F211D]">
+                  2. DELIVERY DESTINATION
+                </h2>
+                {user && (
+                  <span className="text-[11px] text-[#77766C]">
+                    Logged in as {user.email}
+                  </span>
+                )}
+              </div>
+
+              {addresses.length > 0 && (
+                <div className="space-y-2">
+                  <span className="text-[11px] font-medium text-[#77766C] block">
+                    Choose from saved addresses:
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    {addresses.map((addr) => (
+                      <button
+                        key={addr.id}
+                        type="button"
+                        onClick={() => {
+                          setFullName(addr.fullName);
+                          setPhoneNumber(addr.phoneNumber);
+                          setAddressLine(addr.addressLine);
+                          setCityZone(addr.cityZone);
+                          if (addr.postalCode) setPostalCode(addr.postalCode);
+                          if (addr.specialNotes) setSpecialNotes(addr.specialNotes);
+                        }}
+                        className={`p-2.5 text-left border rounded-[2px] transition-colors cursor-pointer ${
+                          addressLine === addr.addressLine
+                            ? 'border-[#1F211D] bg-[#FAF8F5]'
+                            : 'border-[#DED8CC] bg-white hover:border-[#1F211D]'
+                        }`}
+                      >
+                        <div className="font-semibold text-[#1F211D] truncate flex items-center justify-between">
+                          <span>{addr.fullName}</span>
+                          {addr.isDefault && (
+                            <span className="text-[10px] text-[#F15B3B] font-mono uppercase tracking-wider">Default</span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-[#77766C] truncate mt-0.5">{addr.addressLine}</p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-4 text-xs">
                 <div>

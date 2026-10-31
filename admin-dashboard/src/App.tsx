@@ -141,7 +141,7 @@ function AppContent() {
               <Settings />
             )}
             {currentPage === 'finance' && (
-              <Finance onPageChange={setCurrentPage} />
+              <Finance onPageChange={(page) => setCurrentPage(page as Page)} />
             )}
           </motion.div>
         </AnimatePresence>

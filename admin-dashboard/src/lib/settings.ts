@@ -1,64 +1,8 @@
-import { 
-  doc, 
-  getDoc, 
-  setDoc, 
-  onSnapshot 
-} from 'firebase/firestore';
-import { auth, db, waitForAuth } from './firebase';
+import { supabase, isSupabaseConfigured } from './supabase';
 import { AdminSettings } from '../types';
-import { 
-  PRODUCT_TYPES, 
-  FRAME_COLORS 
-} from '../constants';
+import { PRODUCT_TYPES, FRAME_COLORS } from '../constants';
 
-const SETTINGS_DOC_ID = 'appSettings';
-
-enum OperationType {
-  CREATE = 'create',
-  UPDATE = 'update',
-  DELETE = 'delete',
-  LIST = 'list',
-  GET = 'get',
-  WRITE = 'write',
-}
-
-interface FirestoreErrorInfo {
-  error: string;
-  operationType: OperationType;
-  path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-    tenantId?: string | null;
-    providerInfo?: {
-      providerId?: string | null;
-      email?: string | null;
-    }[];
-  }
-}
-
-function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
-  const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo: auth.currentUser?.providerData?.map(provider => ({
-        providerId: provider.providerId,
-        email: provider.email,
-      })) || []
-    },
-    operationType,
-    path
-  };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
-}
+const LOCAL_STORAGE_SETTINGS_KEY = 'sawah_admin_settings';
 
 export const DEFAULT_SETTINGS: AdminSettings = {
   defaultUnitPrice: 480,
@@ -79,42 +23,66 @@ export const DEFAULT_SETTINGS: AdminSettings = {
     'Bubble Wrap',
     'Logo Sticker',
     'Thank You Card',
-    'Chocolate'
+    'Chocolate',
   ],
 };
 
-export async function getAdminSettings(): Promise<AdminSettings> {
-  const path = `settings/${SETTINGS_DOC_ID}`;
+function getLocalSettings(): AdminSettings {
   try {
-    await waitForAuth();
-    const docRef = doc(db, 'settings', SETTINGS_DOC_ID);
-    const docSnap = await getDoc(docRef);
-    
-    if (docSnap.exists()) {
-      return docSnap.data() as AdminSettings;
-    } else {
-      // If we are initialized as admin, we can set defaults
-      try {
-        await setDoc(docRef, DEFAULT_SETTINGS);
-      } catch (e) {
-        console.warn('Could not initialize defaults on server, using local defaults:', e);
-      }
-      return DEFAULT_SETTINGS;
-    }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, path);
+    const raw = localStorage.getItem(LOCAL_STORAGE_SETTINGS_KEY);
+    return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : DEFAULT_SETTINGS;
+  } catch {
     return DEFAULT_SETTINGS;
   }
 }
 
-export async function updateAdminSettings(settings: AdminSettings) {
-  const path = `settings/${SETTINGS_DOC_ID}`;
+function saveLocalSettings(settings: AdminSettings) {
   try {
-    await waitForAuth();
-    const docRef = doc(db, 'settings', SETTINGS_DOC_ID);
-    await setDoc(docRef, settings, { merge: true });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+    localStorage.setItem(LOCAL_STORAGE_SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export async function getAdminSettings(): Promise<AdminSettings> {
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase
+        .from('admin_settings')
+        .select('data')
+        .eq('id', 'appSettings')
+        .maybeSingle();
+
+      if (!error && data?.data) {
+        const settings = { ...DEFAULT_SETTINGS, ...data.data };
+        saveLocalSettings(settings);
+        return settings;
+      }
+    } catch (err) {
+      console.warn('Failed to load settings from Supabase:', err);
+    }
+  }
+
+  return getLocalSettings();
+}
+
+export async function updateAdminSettings(settings: AdminSettings): Promise<void> {
+  saveLocalSettings(settings);
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { error } = await supabase
+        .from('admin_settings')
+        .upsert({
+          id: 'appSettings',
+          data: settings,
+          updated_at: new Date().toISOString(),
+        });
+
+      if (error) throw error;
+    } catch (err) {
+      console.warn('Failed to save settings to Supabase:', err);
+    }
   }
 }
 
@@ -122,39 +90,37 @@ export function subscribeToSettings(
   callback: (settings: AdminSettings) => void,
   onError?: (error: Error) => void
 ) {
-  const path = `settings/${SETTINGS_DOC_ID}`;
-  const docRef = doc(db, 'settings', SETTINGS_DOC_ID);
-  
-  let unsubscribe: (() => void) | null = null;
   let isCancelled = false;
 
-  waitForAuth().then(() => {
-    if (isCancelled) return;
-    unsubscribe = onSnapshot(docRef, (docSnap) => {
-      if (docSnap.exists()) {
-        callback(docSnap.data() as AdminSettings);
-      } else {
-        callback(DEFAULT_SETTINGS);
-      }
-    }, (error) => {
-      const err = new Error(JSON.stringify({
-        error: error.message,
-        operationType: OperationType.GET,
-        path,
-        authInfo: {
-          userId: auth.currentUser?.uid,
-          email: auth.currentUser?.email,
-        }
-      }));
-      console.error('Firestore Error: ', err.message);
+  async function fetchSettings() {
+    try {
+      const current = await getAdminSettings();
+      if (!isCancelled) callback(current);
+    } catch (err: any) {
       if (onError) onError(err);
-    });
-  }).catch(err => {
-    console.warn('Failed to subscribe to settings:', err);
-  });
+    }
+  }
+
+  fetchSettings();
+
+  let channel: any = null;
+  if (isSupabaseConfigured()) {
+    channel = supabase
+      .channel('schema-settings-changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'admin_settings' },
+        () => {
+          fetchSettings();
+        }
+      )
+      .subscribe();
+  }
 
   return () => {
     isCancelled = true;
-    if (unsubscribe) unsubscribe();
+    if (channel) {
+      supabase.removeChannel(channel);
+    }
   };
 }

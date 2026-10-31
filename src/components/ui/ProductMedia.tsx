@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { FrameTone } from '../../types';
+import { getProductMediaUrl } from '../../utils/media';
 
 interface ProductMediaProps {
   src?: string;
@@ -33,7 +34,8 @@ export const ProductMedia: React.FC<ProductMediaProps> = ({
   priority = false,
   showMatting = true,
 }) => {
-  const [imageFailed, setImageFailed] = useState(!src);
+  const resolvedSrc = getProductMediaUrl(src);
+  const [imageFailed, setImageFailed] = useState(!resolvedSrc);
   const [imageLoaded, setImageLoaded] = useState(false);
 
   const isBlack = frameTone === 'black' || frameTone === 'ebonized';
@@ -45,10 +47,10 @@ export const ProductMedia: React.FC<ProductMediaProps> = ({
       className={`relative w-full overflow-hidden bg-[#FAF8F5] select-none flex items-center justify-center p-4 sm:p-6 ${aspectClass} ${className}`}
       data-testid="product-media-container"
     >
-      {/* 1. Real Image Layer (if src exists and loads successfully) */}
-      {src && !imageFailed && (
+      {/* 1. Real Image Layer (if resolvedSrc exists and loads successfully) */}
+      {resolvedSrc && !imageFailed && (
         <img
-          src={src}
+          src={resolvedSrc}
           alt={alt}
           referrerPolicy="no-referrer"
           loading={priority ? 'eager' : 'lazy'}
@@ -61,7 +63,7 @@ export const ProductMedia: React.FC<ProductMediaProps> = ({
       )}
 
       {/* 2. Tactile Architectural Frame Object */}
-      {(!src || imageFailed || !imageLoaded) && (
+      {(!resolvedSrc || imageFailed || !imageLoaded) && (
         <div
           className={`relative transition-transform duration-300 ${
             isLandscape

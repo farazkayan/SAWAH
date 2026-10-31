@@ -1,160 +1,272 @@
-import { 
-  collection, 
-  doc, 
-  setDoc, 
-  query, 
-  orderBy, 
-  onSnapshot, 
-  deleteDoc,
-  addDoc,
-  where,
-  getDocs,
-  Timestamp
-} from 'firebase/firestore';
-import { auth, db, waitForAuth } from './firebase';
+import { supabase, isSupabaseConfigured } from './supabase';
 import { FinanceEntry, DistributionRecord } from '../types';
 
-enum OperationType {
-  CREATE = 'create',
-  UPDATE = 'update',
-  DELETE = 'delete',
-  LIST = 'list',
-  GET = 'get',
-  WRITE = 'write',
-}
+const LOCAL_STORAGE_FINANCE_KEY = 'sawah_admin_finance_';
+const LOCAL_STORAGE_DIST_KEY = 'sawah_admin_distributions';
 
-interface FirestoreErrorInfo {
-  error: string;
-  operationType: OperationType;
-  path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
+function getLocalFinance(type: string): FinanceEntry[] {
+  try {
+    const raw = localStorage.getItem(`${LOCAL_STORAGE_FINANCE_KEY}${type}`);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
   }
 }
 
-function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
-  const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-    },
-    operationType,
-    path
+function saveLocalFinance(type: string, entries: FinanceEntry[]) {
+  try {
+    localStorage.setItem(`${LOCAL_STORAGE_FINANCE_KEY}${type}`, JSON.stringify(entries));
+  } catch {
+    // Ignore storage quota
+  }
+}
+
+function getLocalDistributions(): DistributionRecord[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_DIST_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalDistributions(records: DistributionRecord[]) {
+  try {
+    localStorage.setItem(LOCAL_STORAGE_DIST_KEY, JSON.stringify(records));
+  } catch {
+    // Ignore storage quota
+  }
+}
+
+export async function addFinanceEntry(
+  type: 'reinvestments' | 'withdrawals' | 'investments',
+  data: Omit<FinanceEntry, 'id' | 'date' | 'createdBy'>
+): Promise<string> {
+  const timestamp = Date.now();
+  const entryId = crypto.randomUUID ? crypto.randomUUID() : `entry-${timestamp}`;
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: userSession } = await supabase.auth.getSession();
+      const userEmail = userSession?.session?.user?.email || 'System';
+
+      const { data: record, error } = await supabase
+        .from('finance_entries')
+        .insert({
+          id: entryId,
+          entry_type: type,
+          amount: data.amount,
+          description: data.description,
+          investor: data.investor || null,
+          entry_date: timestamp,
+          created_by: userEmail,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return record.id;
+    } catch (err) {
+      console.warn('Error saving finance entry to Supabase:', err);
+    }
+  }
+
+  // Local fallback
+  const newEntry: FinanceEntry = {
+    id: entryId,
+    amount: data.amount,
+    description: data.description,
+    investor: data.investor,
+    date: timestamp,
+    createdBy: 'Admin',
   };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+
+  const existing = getLocalFinance(type);
+  saveLocalFinance(type, [newEntry, ...existing]);
+  return entryId;
 }
 
-export async function addFinanceEntry(type: 'reinvestments' | 'withdrawals' | 'investments', data: Omit<FinanceEntry, 'id' | 'date' | 'createdBy'>) {
-  const path = `finance/${type}`;
-  try {
-    await waitForAuth();
-    // Filter out undefined fields to prevent Firestore errors
-    const cleanData = Object.entries(data).reduce((acc, [key, value]) => {
-      if (value !== undefined) {
-        acc[key] = (value as any);
-      }
-      return acc;
-    }, {} as Record<string, any>);
-
-    const colRef = collection(db, 'finance', type, 'entries');
-    const docRef = await addDoc(colRef, {
-      ...cleanData,
-      date: Date.now(),
-      createdBy: auth.currentUser?.email || 'System'
-    });
-    
-    // Update the ID in the doc
-    await setDoc(docRef, { id: docRef.id }, { merge: true });
-    
-    return docRef.id;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+export async function deleteFinanceEntry(
+  type: 'reinvestments' | 'withdrawals' | 'investments',
+  id: string
+): Promise<void> {
+  if (isSupabaseConfigured()) {
+    try {
+      const { error } = await supabase.from('finance_entries').delete().eq('id', id);
+      if (error) throw error;
+    } catch (err) {
+      console.warn('Error deleting finance entry in Supabase:', err);
+    }
   }
+
+  const existing = getLocalFinance(type);
+  saveLocalFinance(type, existing.filter(e => e.id !== id));
 }
 
-export async function deleteFinanceEntry(type: 'reinvestments' | 'withdrawals' | 'investments', id: string) {
-  const path = `finance/${type}/${id}`;
-  try {
-    await waitForAuth();
-    await deleteDoc(doc(db, 'finance', type, 'entries', id));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, path);
-  }
-}
-
-export function subscribeToFinanceEntries(type: 'reinvestments' | 'withdrawals' | 'investments', callback: (entries: FinanceEntry[]) => void) {
-  const path = `finance/${type}/entries`;
-  let unsubscribe: (() => void) | null = null;
+export function subscribeToFinanceEntries(
+  type: 'reinvestments' | 'withdrawals' | 'investments',
+  callback: (entries: FinanceEntry[]) => void
+) {
   let isCancelled = false;
 
-  waitForAuth().then(() => {
-    if (isCancelled) return;
-    const q = query(collection(db, 'finance', type, 'entries'), orderBy('date', 'desc'));
-    unsubscribe = onSnapshot(q, (snapshot) => {
-      const entries = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }) as FinanceEntry);
-      callback(entries);
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, path);
-    });
-  }).catch(err => {
-    console.error(`Failed to subscribe to ${type}:`, err);
-  });
+  async function fetchEntries() {
+    if (isSupabaseConfigured()) {
+      try {
+        const { data, error } = await supabase
+          .from('finance_entries')
+          .select('*')
+          .eq('entry_type', type)
+          .order('entry_date', { ascending: false });
+
+        if (!error && data) {
+          const mapped: FinanceEntry[] = data.map(row => ({
+            id: row.id,
+            amount: Number(row.amount),
+            description: row.description,
+            investor: row.investor || undefined,
+            date: Number(row.entry_date),
+            createdBy: row.created_by,
+          }));
+          saveLocalFinance(type, mapped);
+          if (!isCancelled) callback(mapped);
+          return;
+        }
+      } catch (err) {
+        console.warn(`Error fetching ${type} from Supabase:`, err);
+      }
+    }
+
+    if (!isCancelled) {
+      callback(getLocalFinance(type));
+    }
+  }
+
+  fetchEntries();
+
+  let channel: any = null;
+  if (isSupabaseConfigured()) {
+    channel = supabase
+      .channel(`schema-finance-${type}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'finance_entries' },
+        () => {
+          fetchEntries();
+        }
+      )
+      .subscribe();
+  }
 
   return () => {
     isCancelled = true;
-    if (unsubscribe) unsubscribe();
+    if (channel) {
+      supabase.removeChannel(channel);
+    }
   };
 }
 
-export async function logDistribution(data: Omit<DistributionRecord, 'id' | 'date' | 'createdBy'>) {
-  const path = 'finance/distributions';
-  try {
-    await waitForAuth();
-    // Filter out undefined fields to prevent Firestore errors
-    const cleanData = Object.entries(data).reduce((acc, [key, value]) => {
-      if (value !== undefined) {
-        acc[key] = (value as any);
-      }
-      return acc;
-    }, {} as Record<string, any>);
+export async function logDistribution(
+  data: Omit<DistributionRecord, 'id' | 'date' | 'createdBy'>
+): Promise<string> {
+  const timestamp = Date.now();
+  const recordId = crypto.randomUUID ? crypto.randomUUID() : `dist-${timestamp}`;
 
-    const colRef = collection(db, 'finance', 'distributions', 'records');
-    const docRef = await addDoc(colRef, {
-      ...cleanData,
-      date: Date.now(),
-      createdBy: auth.currentUser?.email || 'System'
-    });
-    
-    await setDoc(docRef, { id: docRef.id }, { merge: true });
-    return docRef.id;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: userSession } = await supabase.auth.getSession();
+      const userEmail = userSession?.session?.user?.email || 'System';
+
+      const { data: record, error } = await supabase
+        .from('finance_distributions')
+        .insert({
+          id: recordId,
+          entry_date: timestamp,
+          period: data.period,
+          faraz_amount: data.farazAmount,
+          arifeen_amount: data.arifeenAmount,
+          net_profit: data.netProfit,
+          created_by: userEmail,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return record.id;
+    } catch (err) {
+      console.warn('Error logging distribution to Supabase:', err);
+    }
   }
+
+  const newDist: DistributionRecord = {
+    id: recordId,
+    date: timestamp,
+    period: data.period,
+    farazAmount: data.farazAmount,
+    arifeenAmount: data.arifeenAmount,
+    netProfit: data.netProfit,
+    createdBy: 'Admin',
+  };
+
+  const existing = getLocalDistributions();
+  saveLocalDistributions([newDist, ...existing]);
+  return recordId;
 }
 
 export function subscribeToDistributions(callback: (records: DistributionRecord[]) => void) {
-  const path = 'finance/distributions/records';
-  let unsubscribe: (() => void) | null = null;
   let isCancelled = false;
 
-  waitForAuth().then(() => {
-    if (isCancelled) return;
-    const q = query(collection(db, 'finance', 'distributions', 'records'), orderBy('date', 'desc'));
-    unsubscribe = onSnapshot(q, (snapshot) => {
-      const records = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }) as DistributionRecord);
-      callback(records);
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, path);
-    });
-  }).catch(err => {
-    console.error('Failed to subscribe to distributions:', err);
-  });
+  async function fetchDistributions() {
+    if (isSupabaseConfigured()) {
+      try {
+        const { data, error } = await supabase
+          .from('finance_distributions')
+          .select('*')
+          .order('entry_date', { ascending: false });
+
+        if (!error && data) {
+          const mapped: DistributionRecord[] = data.map(row => ({
+            id: row.id,
+            date: Number(row.entry_date),
+            period: row.period,
+            farazAmount: Number(row.faraz_amount),
+            arifeenAmount: Number(row.arifeen_amount),
+            netProfit: Number(row.net_profit),
+            createdBy: row.created_by,
+          }));
+          saveLocalDistributions(mapped);
+          if (!isCancelled) callback(mapped);
+          return;
+        }
+      } catch (err) {
+        console.warn('Error fetching distributions from Supabase:', err);
+      }
+    }
+
+    if (!isCancelled) {
+      callback(getLocalDistributions());
+    }
+  }
+
+  fetchDistributions();
+
+  let channel: any = null;
+  if (isSupabaseConfigured()) {
+    channel = supabase
+      .channel('schema-distributions')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'finance_distributions' },
+        () => {
+          fetchDistributions();
+        }
+      )
+      .subscribe();
+  }
 
   return () => {
     isCancelled = true;
-    if (unsubscribe) unsubscribe();
+    if (channel) {
+      supabase.removeChannel(channel);
+    }
   };
 }

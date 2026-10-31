@@ -1,0 +1,292 @@
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { User, Session } from '@supabase/supabase-js';
+import { supabase, isSupabaseConfigured, CustomerProfile, CustomerAddress } from '../services/supabase';
+
+interface AuthContextValue {
+  user: User | null;
+  session: Session | null;
+  profile: CustomerProfile | null;
+  addresses: CustomerAddress[];
+  loading: boolean;
+  isConfigured: boolean;
+  guestSessionId: string;
+  signInWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signUpWithEmail: (email: string, password: string, fullName: string, phone: string) => Promise<{ error: Error | null }>;
+  signInWithGoogle: () => Promise<{ error: Error | null }>;
+  signOut: () => Promise<void>;
+  fetchAddresses: () => Promise<void>;
+  addAddress: (address: Omit<CustomerAddress, 'id' | 'userId'>) => Promise<CustomerAddress | null>;
+  deleteAddress: (id: string) => Promise<void>;
+  updateProfile: (updates: Partial<CustomerProfile>) => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+const GUEST_SESSION_KEY = 'sawah_guest_session_id';
+
+function getOrCreateGuestSessionId(): string {
+  try {
+    let id = localStorage.getItem(GUEST_SESSION_KEY);
+    if (!id) {
+      id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `guest-${Date.now()}`;
+      localStorage.setItem(GUEST_SESSION_KEY, id);
+    }
+    return id;
+  } catch {
+    return `guest-${Date.now()}`;
+  }
+}
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<CustomerProfile | null>(null);
+  const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [guestSessionId] = useState(getOrCreateGuestSessionId);
+
+  const fetchProfile = useCallback(async (userId: string) => {
+    if (!isSupabaseConfigured()) return;
+    try {
+      const { data, error } = await supabase
+        .from('customer_profiles')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle();
+
+      if (!error && data) {
+        setProfile({
+          id: data.id,
+          email: data.email || '',
+          fullName: data.full_name || '',
+          phone: data.phone || '',
+          defaultCityZone: data.default_city_zone,
+          defaultAddress: data.default_address,
+        });
+      }
+    } catch (err) {
+      console.warn('Failed to fetch customer profile:', err);
+    }
+  }, []);
+
+  const fetchAddresses = useCallback(async () => {
+    if (!isSupabaseConfigured() || !user) return;
+    try {
+      const { data, error } = await supabase
+        .from('customer_addresses')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('is_default', { ascending: false });
+
+      if (!error && data) {
+        setAddresses(
+          data.map((item) => ({
+            id: item.id,
+            userId: item.user_id,
+            fullName: item.full_name,
+            phoneNumber: item.phone_number,
+            addressLine: item.address_line,
+            cityZone: item.city_zone,
+            postalCode: item.postal_code,
+            specialNotes: item.special_notes,
+            isDefault: item.is_default,
+          }))
+        );
+      }
+    } catch (err) {
+      console.warn('Failed to load addresses:', err);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) {
+      setLoading(false);
+      return;
+    }
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      if (session?.user) {
+        fetchProfile(session.user.id);
+      }
+      setLoading(false);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      if (session?.user) {
+        fetchProfile(session.user.id);
+      } else {
+        setProfile(null);
+        setAddresses([]);
+      }
+      setLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
+  }, [fetchProfile]);
+
+  useEffect(() => {
+    if (user) {
+      fetchAddresses();
+    }
+  }, [user, fetchAddresses]);
+
+  const signInWithEmail = async (email: string, password: string) => {
+    if (!isSupabaseConfigured()) {
+      return { error: new Error('Supabase project connection is not yet configured.') };
+    }
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    return { error };
+  };
+
+  const signUpWithEmail = async (email: string, password: string, fullName: string, phone: string) => {
+    if (!isSupabaseConfigured()) {
+      return { error: new Error('Supabase project connection is not yet configured.') };
+    }
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+          phone,
+        },
+      },
+    });
+    return { error };
+  };
+
+  const signInWithGoogle = async () => {
+    if (!isSupabaseConfigured()) {
+      return { error: new Error('Supabase project connection is not yet configured.') };
+    }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin,
+      },
+    });
+    return { error };
+  };
+
+  const signOut = async () => {
+    if (!isSupabaseConfigured()) return;
+    await supabase.auth.signOut();
+    setUser(null);
+    setProfile(null);
+    setAddresses([]);
+  };
+
+  const addAddress = async (address: Omit<CustomerAddress, 'id' | 'userId'>): Promise<CustomerAddress | null> => {
+    if (!user || !isSupabaseConfigured()) return null;
+    try {
+      if (address.isDefault) {
+        // Reset previous defaults
+        await supabase
+          .from('customer_addresses')
+          .update({ is_default: false })
+          .eq('user_id', user.id);
+      }
+
+      const { data, error } = await supabase
+        .from('customer_addresses')
+        .insert({
+          user_id: user.id,
+          full_name: address.fullName,
+          phone_number: address.phoneNumber,
+          address_line: address.addressLine,
+          city_zone: address.cityZone,
+          postal_code: address.postalCode,
+          special_notes: address.specialNotes,
+          is_default: address.isDefault,
+        })
+        .select()
+        .single();
+
+      if (error || !data) throw error;
+
+      const created: CustomerAddress = {
+        id: data.id,
+        userId: data.user_id,
+        fullName: data.full_name,
+        phoneNumber: data.phone_number,
+        addressLine: data.address_line,
+        cityZone: data.city_zone,
+        postalCode: data.postal_code,
+        specialNotes: data.special_notes,
+        isDefault: data.is_default,
+      };
+
+      setAddresses((prev) => [created, ...prev]);
+      return created;
+    } catch (err) {
+      console.error('Error adding address:', err);
+      return null;
+    }
+  };
+
+  const deleteAddress = async (id: string) => {
+    if (!user || !isSupabaseConfigured()) return;
+    try {
+      await supabase.from('customer_addresses').delete().eq('id', id).eq('user_id', user.id);
+      setAddresses((prev) => prev.filter((a) => a.id !== id));
+    } catch (err) {
+      console.error('Error deleting address:', err);
+    }
+  };
+
+  const updateProfile = async (updates: Partial<CustomerProfile>) => {
+    if (!user || !isSupabaseConfigured()) return;
+    try {
+      await supabase
+        .from('customer_profiles')
+        .update({
+          full_name: updates.fullName,
+          phone: updates.phone,
+          default_city_zone: updates.defaultCityZone,
+          default_address: updates.defaultAddress,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', user.id);
+
+      setProfile((prev) => (prev ? { ...prev, ...updates } : null));
+    } catch (err) {
+      console.error('Error updating profile:', err);
+    }
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        session,
+        profile,
+        addresses,
+        loading,
+        isConfigured: isSupabaseConfigured(),
+        guestSessionId,
+        signInWithEmail,
+        signUpWithEmail,
+        signInWithGoogle,
+        signOut,
+        fetchAddresses,
+        addAddress,
+        deleteAddress,
+        updateProfile,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export function useCustomerAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useCustomerAuth must be used within an AuthProvider');
+  }
+  return ctx;
+}

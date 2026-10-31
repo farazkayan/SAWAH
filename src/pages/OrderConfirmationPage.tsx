@@ -11,9 +11,16 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const found = getOrderById(orderId);
-    setOrder(found);
-    setLoading(false);
+    let isMounted = true;
+    getOrderById(orderId).then((found) => {
+      if (isMounted) {
+        setOrder(found);
+        setLoading(false);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
   }, [orderId]);
 
   if (loading) {

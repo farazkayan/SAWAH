@@ -6,6 +6,7 @@
 import React from 'react';
 import { RouterProvider, useRouter } from './context/RouterContext';
 import { CartProvider } from './context/CartContext';
+import { AuthProvider } from './context/AuthContext';
 import { AnnouncementBar } from './components/layout/AnnouncementBar';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
@@ -106,26 +107,28 @@ function RouteSwitch() {
 export default function App() {
   return (
     <RouterProvider>
-      <CartProvider>
-        <div className="min-h-screen flex flex-col bg-[#F4F0E8] text-[#1F211D] selection:bg-[#F15B3B]/15 selection:text-[#1F211D]">
-          {/* Top Announcement Bar */}
-          <AnnouncementBar />
+      <AuthProvider>
+        <CartProvider>
+          <div className="min-h-screen flex flex-col bg-[#F4F0E8] text-[#1F211D] selection:bg-[#F15B3B]/15 selection:text-[#1F211D]">
+            {/* Top Announcement Bar */}
+            <AnnouncementBar />
 
-          {/* Sticky Navigation Header with Shop Mega-Menu */}
-          <Header />
+            {/* Sticky Navigation Header with Shop Mega-Menu */}
+            <Header />
 
-          {/* Main Route Content */}
-          <main className="flex-1">
-            <RouteSwitch />
-          </main>
+            {/* Main Route Content */}
+            <main className="flex-1">
+              <RouteSwitch />
+            </main>
 
-          {/* Shared Cart Drawer Modal */}
-          <CartDrawer />
+            {/* Shared Cart Drawer Modal */}
+            <CartDrawer />
 
-          {/* Editorial Footer */}
-          <Footer />
-        </div>
-      </CartProvider>
+            {/* Editorial Footer */}
+            <Footer />
+          </div>
+        </CartProvider>
+      </AuthProvider>
     </RouterProvider>
   );
 }

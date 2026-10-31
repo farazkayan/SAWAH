@@ -14,7 +14,9 @@ import {
   MessageCircle,
   Box,
   Check,
-  Sparkles
+  Sparkles,
+  Download,
+  Image as ImageIcon
 } from 'lucide-react';
 import { updateOrderStatus, deleteOrder, updateOrder } from '../lib/orders';
 import { getAdminSettings } from '../lib/settings';
@@ -22,6 +24,7 @@ import { formatDate } from '../lib/utils';
 import { ORDER_STATUSES } from '../constants';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from '../lib/toast';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 interface OrderDetailProps {
   order: Order;
@@ -35,6 +38,8 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [packagingItems, setPackagingItems] = useState<string[]>([]);
   const [checklist, setChecklist] = useState<boolean[]>([]);
+  const [orderItems, setOrderItems] = useState<any[]>([]);
+  const [downloadingArtworkId, setDownloadingArtworkId] = useState<string | null>(null);
 
   useEffect(() => {
     async function init() {
@@ -67,12 +72,60 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
           initialChecklist = [...initialChecklist, ...new Array(items.length - initialChecklist.length).fill(false)];
         }
         setChecklist(initialChecklist);
+
+        // Fetch relational order items from Supabase
+        if (isSupabaseConfigured()) {
+          const { data } = await supabase
+            .from('order_items')
+            .select('*')
+            .eq('order_id', order.id);
+          if (data && data.length > 0) {
+            setOrderItems(data);
+          }
+        }
       } catch (err) {
         console.error('Failed to load settings in detail:', err);
       }
     }
     init();
   }, [order.id]);
+
+  const handleDownloadArtwork = async (artworkId: string) => {
+    setDownloadingArtworkId(artworkId);
+    try {
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token || supabaseKey;
+
+      const res = await fetch(`${supabaseUrl.replace(/\/+$/, '')}/functions/v1/artwork-storage`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: supabaseKey,
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          action: 'create-download-url',
+          assetId: artworkId,
+        }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        if (data.downloadUrl) {
+          window.open(data.downloadUrl, '_blank');
+          toast.success('Artwork Ready', 'High-res artwork link generated (expires in 15m).');
+          return;
+        }
+      }
+      toast.error('Artwork download link could not be generated.');
+    } catch (err) {
+      toast.error('Failed to retrieve artwork download.');
+    } finally {
+      setDownloadingArtworkId(null);
+    }
+  };
 
   const handleStatusUpdate = async (newStatus: OrderStatus) => {
     setUpdating(true);
@@ -410,36 +463,87 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-sawah-muted border-b border-sawah-border pb-2">
               <Package size={16} />
-              <h4 className="text-xs font-bold uppercase tracking-widest">Product Details</h4>
+              <h4 className="text-xs font-bold uppercase tracking-widest">
+                Product Details {orderItems.length > 0 && `(${orderItems.length} items)`}
+              </h4>
             </div>
-            <div className="bg-sawah-bg/50 p-6 rounded-lg space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="label">Type</label>
-                  <p className="font-bold">{order.productType}</p>
-                </div>
-                <div>
-                  <label className="label">Frame Colour</label>
-                  <p className="font-bold">{order.frameColor}</p>
-                </div>
-                <div>
-                  <label className="label">Quantity</label>
-                  <p className="font-bold">× {order.quantity}</p>
-                </div>
-                <div>
-                  <label className="label">Design Selected</label>
-                  <p className="font-bold text-sawah-warning font-mono">{order.designSelected}</p>
-                </div>
+
+            {orderItems.length > 0 ? (
+              <div className="space-y-3">
+                {orderItems.map((item, idx) => (
+                  <div key={item.id || idx} className="bg-sawah-bg/50 p-4 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-sawah-border/50">
+                    <div className="flex items-center gap-3">
+                      {item.custom_thumbnail_url ? (
+                        <img 
+                          src={item.custom_thumbnail_url} 
+                          alt="Custom Artwork" 
+                          className="w-12 h-16 object-cover rounded border border-sawah-border shrink-0 bg-sawah-sidebar"
+                        />
+                      ) : (
+                        <div className="w-12 h-16 bg-sawah-card rounded border border-sawah-border flex items-center justify-center text-sawah-muted shrink-0">
+                          <ImageIcon size={20} />
+                        </div>
+                      )}
+                      <div>
+                        <p className="font-bold text-sm text-sawah-cream">{item.product_name}</p>
+                        <p className="text-xs text-sawah-muted mt-0.5">
+                          Finish: <span className="text-sawah-cream font-medium capitalize">{item.frame_finish}</span> · Orientation: <span className="text-sawah-cream font-medium capitalize">{item.orientation}</span>
+                        </p>
+                        <p className="text-xs text-sawah-muted mt-0.5">
+                          Quantity: <span className="font-bold text-sawah-cream">× {item.quantity}</span> · ৳{item.unit_price} each
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 self-end sm:self-center">
+                      {item.custom_artwork_id && (
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadArtwork(item.custom_artwork_id)}
+                          disabled={downloadingArtworkId === item.custom_artwork_id}
+                          className="bg-sawah-card hover:bg-sawah-cream hover:text-sawah-bg border border-sawah-border px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <Download size={13} />
+                          {downloadingArtworkId === item.custom_artwork_id ? 'Preparing...' : 'High-Res Artwork'}
+                        </button>
+                      )}
+                      <span className="font-mono text-sm font-bold text-sawah-cream">
+                        ৳{item.total_price || item.unit_price * item.quantity}
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
-              {order.specialNotes && (
-                <div className="pt-4 border-t border-sawah-border/50">
-                  <label className="label">Special Instructions</label>
-                  <p className="text-sm italic text-sawah-muted leading-relaxed">
-                    "{order.specialNotes}"
-                  </p>
+            ) : (
+              <div className="bg-sawah-bg/50 p-6 rounded-lg space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="label">Type</label>
+                    <p className="font-bold">{order.productType}</p>
+                  </div>
+                  <div>
+                    <label className="label">Frame Colour</label>
+                    <p className="font-bold">{order.frameColor}</p>
+                  </div>
+                  <div>
+                    <label className="label">Quantity</label>
+                    <p className="font-bold">× {order.quantity}</p>
+                  </div>
+                  <div>
+                    <label className="label">Design Selected</label>
+                    <p className="font-bold text-sawah-warning font-mono">{order.designSelected}</p>
+                  </div>
                 </div>
-              )}
-            </div>
+                {order.specialNotes && (
+                  <div className="pt-4 border-t border-sawah-border/50">
+                    <label className="label">Special Instructions</label>
+                    <p className="text-sm italic text-sawah-muted leading-relaxed">
+                      "{order.specialNotes}"
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Payment */}

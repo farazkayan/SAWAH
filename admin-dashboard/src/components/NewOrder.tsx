@@ -11,7 +11,7 @@ import {
 } from '../constants';
 import { Package, User, MapPin, Truck, DollarSign, Save, Search, Sparkles } from 'lucide-react';
 import { toast } from '../lib/toast';
-import { Order } from '../types';
+import { Order, PaymentStatus } from '../types';
 
 interface NewOrderProps {
   onSuccess: () => void;
@@ -42,7 +42,7 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
     deliveryMethod: DELIVERY_METHODS[0],
     estimatedDeliveryDate: '',
     specialNotes: '',
-    paymentStatus: PAYMENT_STATUSES[0],
+    paymentStatus: PAYMENT_STATUSES[0] as PaymentStatus,
     amountReceived: 0,
   });
 
