@@ -724,3 +724,54 @@ CREATE POLICY "Only admins can modify distributions"
   TO authenticated
   USING (public.current_user_is_admin())
   WITH CHECK (public.current_user_is_admin());
+
+-- ==============================================================================
+-- 10. TABLE-LEVEL PERMISSIONS (AUTHENTICATED & SERVICE ROLE)
+-- ==============================================================================
+-- Row-level security enforces data boundary rules, but the authenticated role
+-- requires table-level SELECT/UPDATE/INSERT privileges so PostgreSQL can evaluate
+-- RLS policies without returning 42501 (insufficient privilege).
+
+GRANT SELECT ON TABLE public.admin_users TO authenticated;
+GRANT SELECT, UPDATE ON TABLE public.orders TO authenticated;
+GRANT SELECT, UPDATE ON TABLE public.order_items TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.admin_settings TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.finance_entries TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.finance_distributions TO authenticated;
+GRANT SELECT, UPDATE ON TABLE public.artwork_assets TO authenticated;
+GRANT SELECT ON TABLE public.guest_upload_sessions TO authenticated;
+
+GRANT SELECT, INSERT, UPDATE ON TABLE public.customer_profiles TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.customer_addresses TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.saved_carts TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.saved_cart_items TO authenticated;
+
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+
+-- 10.1 Realtime Publication Configuration
+DO $$
+BEGIN
+  BEGIN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.orders;
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+  BEGIN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.order_items;
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+  BEGIN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.admin_settings;
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+  BEGIN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.finance_entries;
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+  BEGIN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.finance_distributions;
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+END;
+$$;
+

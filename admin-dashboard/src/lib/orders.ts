@@ -56,77 +56,105 @@ export async function createOrder(
   const timestamp = Date.now();
 
   if (isSupabaseConfigured()) {
+    // 1. Authoritative Edge Function manual order creation (uses service_role atomic transaction)
     try {
-      // 1. Acquire next SW-XXXX order sequence atomically from Supabase
-      const { data: seqData, error: seqError } = await supabase.rpc('next_order_reference');
-      if (seqError || !seqData) {
-        throw new Error(`Failed to generate order ID: ${seqError?.message || 'Sequence error'}`);
-      }
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://iwfcwwzbijwanxyucwru.supabase.co';
+      const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+      const { data: { session } } = await supabase.auth.getSession();
+      const authToken = session?.access_token || supabaseKey;
 
-      const seq = Array.isArray(seqData) ? seqData[0] : seqData;
-      const orderNumber = seq?.order_number;
-      const orderId = seq?.order_id;
-
-      if (!orderNumber || !orderId) {
-        throw new Error('Sequence failed to yield a valid order number and ID');
-      }
-
-      // 2. Insert into orders table
-      const { data, error } = await supabase
-        .from('orders')
-        .insert({
-          id: orderId,
-          order_number: orderNumber,
-          customer_name: orderData.customerName,
-          phone: orderData.phone,
-          address: orderData.address,
-          district: orderData.district,
-          product_type: orderData.productType,
-          frame_color: orderData.frameColor,
-          design_selected: orderData.designSelected,
-          quantity: orderData.quantity,
-          unit_price: orderData.unitPrice,
-          total_price: orderData.totalPrice,
-          delivery_charge: orderData.deliveryCharge,
-          grand_total: orderData.grandTotal,
-          special_notes: orderData.specialNotes || null,
-          delivery_method: orderData.deliveryMethod,
-          estimated_delivery_date: orderData.estimatedDeliveryDate || null,
-          payment_status: orderData.paymentStatus,
-          amount_received: orderData.amountReceived,
-          balance_due: orderData.balanceDue,
-          status: orderData.status,
-          packaging_checklist: orderData.packagingChecklist || [],
-          created_by: orderData.createdBy || 'admin',
-          created_at: new Date(timestamp).toISOString(),
-          updated_at: new Date(timestamp).toISOString(),
-        })
-        .select()
-        .single();
-
-      if (error || !data) {
-        throw error || new Error('Order insertion failed');
-      }
-
-      // 3. Insert relational order_item
-      await supabase.from('order_items').insert({
-        order_id: orderId,
-        product_id: 'manual-frame',
-        product_name: orderData.productType,
-        frame_finish: orderData.frameColor.toLowerCase().includes('white') ? 'white' : 'black',
-        orientation: 'portrait',
-        quantity: orderData.quantity,
-        unit_price: orderData.unitPrice,
-        total_price: orderData.totalPrice,
-        design_selected: orderData.designSelected,
+      const fnUrl = `${supabaseUrl.replace(/\/+$/, '')}/functions/v1/order-operations`;
+      const res = await fetch(fnUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: supabaseKey,
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({
+          action: 'create-order',
+          manualOrderData: orderData,
+        }),
       });
 
-      const fullOrder = mapDbRowToOrder(data);
-      const local = getLocalOrders();
-      saveLocalOrders([fullOrder, ...local]);
-      return fullOrder;
+      if (res.ok) {
+        const result = await res.json();
+        if (result.success && result.order) {
+          const fullOrder = mapDbRowToOrder(result.order);
+          const local = getLocalOrders();
+          saveLocalOrders([fullOrder, ...local]);
+          fetchAllOrders();
+          return fullOrder;
+        }
+      }
+    } catch (edgeFnErr) {
+      console.warn('Edge function manual order creation failed, attempting direct Supabase query:', edgeFnErr);
+    }
+
+    // 2. Direct Supabase RPC / table fallback
+    try {
+      const { data: seqData, error: seqError } = await supabase.rpc('next_order_reference');
+      if (!seqError && seqData) {
+        const seq = Array.isArray(seqData) ? seqData[0] : seqData;
+        const orderNumber = seq?.order_number;
+        const orderId = seq?.order_id;
+
+        if (orderNumber && orderId) {
+          const { data, error } = await supabase
+            .from('orders')
+            .insert({
+              id: orderId,
+              order_number: orderNumber,
+              customer_name: orderData.customerName,
+              phone: orderData.phone,
+              address: orderData.address,
+              district: orderData.district,
+              product_type: orderData.productType,
+              frame_color: orderData.frameColor,
+              design_selected: orderData.designSelected,
+              quantity: orderData.quantity,
+              unit_price: orderData.unitPrice,
+              total_price: orderData.totalPrice,
+              delivery_charge: orderData.deliveryCharge,
+              grand_total: orderData.grandTotal,
+              special_notes: orderData.specialNotes || null,
+              delivery_method: orderData.deliveryMethod,
+              estimated_delivery_date: orderData.estimatedDeliveryDate || null,
+              payment_status: orderData.paymentStatus,
+              amount_received: orderData.amountReceived,
+              balance_due: orderData.balanceDue,
+              status: orderData.status,
+              packaging_checklist: orderData.packagingChecklist || [],
+              created_by: orderData.createdBy || 'admin',
+              created_at: new Date(timestamp).toISOString(),
+              updated_at: new Date(timestamp).toISOString(),
+            })
+            .select()
+            .single();
+
+          if (!error && data) {
+            await supabase.from('order_items').insert({
+              order_id: orderId,
+              product_id: 'manual-frame',
+              product_name: orderData.productType,
+              frame_finish: orderData.frameColor.toLowerCase().includes('white') ? 'white' : 'black',
+              orientation: 'portrait',
+              quantity: orderData.quantity,
+              unit_price: orderData.unitPrice,
+              total_price: orderData.totalPrice,
+              design_selected: orderData.designSelected,
+            });
+
+            const fullOrder = mapDbRowToOrder(data);
+            const local = getLocalOrders();
+            saveLocalOrders([fullOrder, ...local]);
+            fetchAllOrders();
+            return fullOrder;
+          }
+        }
+      }
     } catch (err: any) {
-      console.error('Supabase createOrder error, falling back to local state:', err);
+      console.warn('Direct Supabase createOrder fallback failed:', err);
     }
   }
 
@@ -253,60 +281,129 @@ export async function getOrdersByPhone(phone: string): Promise<Order[]> {
   return local.filter(o => o.phone === phone).slice(0, 5);
 }
 
-export function subscribeToOrders(callback: (orders: Order[]) => void) {
-  let isCancelled = false;
+// Shared Singleton Realtime Subscription Manager
+type OrdersListener = (orders: Order[]) => void;
+const ordersListeners = new Set<OrdersListener>();
+let cachedOrders: Order[] = [];
+let ordersChannel: any = null;
+let ordersPollInterval: ReturnType<typeof setInterval> | null = null;
+let isFetchingOrders = false;
 
-  async function fetchAll() {
+export async function fetchAllOrders(): Promise<Order[]> {
+  if (isFetchingOrders) {
+    return cachedOrders.length > 0 ? cachedOrders : getLocalOrders();
+  }
+
+  isFetchingOrders = true;
+  try {
+    if (isSupabaseConfigured()) {
+      const { data, error } = await supabase
+        .from('orders')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (!error && data) {
+        const mapped = data.map(mapDbRowToOrder);
+        cachedOrders = mapped;
+        saveLocalOrders(mapped);
+        notifyOrdersListeners(mapped);
+        return mapped;
+      } else if (error) {
+        console.warn('Supabase fetchAllOrders query returned error:', error.message);
+      }
+    }
+  } catch (err) {
+    console.warn('Supabase fetchAllOrders network error:', err);
+  } finally {
+    isFetchingOrders = false;
+  }
+
+  const local = getLocalOrders();
+  cachedOrders = local;
+  notifyOrdersListeners(local);
+  return local;
+}
+
+function notifyOrdersListeners(orders: Order[]) {
+  for (const listener of ordersListeners) {
+    try {
+      listener(orders);
+    } catch (err) {
+      console.error('Error invoking orders listener:', err);
+    }
+  }
+}
+
+export function subscribeToOrders(callback: (orders: Order[]) => void): () => void {
+  ordersListeners.add(callback);
+
+  // 1. Immediately emit current cached orders or localStorage orders
+  const initial = cachedOrders.length > 0 ? cachedOrders : getLocalOrders();
+  if (initial.length > 0) {
+    callback(initial);
+  }
+
+  // 2. If this is the first active listener, initialize the shared Realtime channel and poller
+  if (ordersListeners.size === 1) {
     if (isSupabaseConfigured()) {
       try {
-        const { data, error } = await supabase
-          .from('orders')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (!error && data) {
-          const mapped = data.map(mapDbRowToOrder);
-          saveLocalOrders(mapped);
-          if (!isCancelled) callback(mapped);
-          return;
-        }
+        const channel = supabase.channel('admin-orders-stream');
+        channel
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'orders' },
+            () => {
+              fetchAllOrders();
+            }
+          )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'order_items' },
+            () => {
+              fetchAllOrders();
+            }
+          )
+          .subscribe((status: string, err?: Error) => {
+            if (err || status === 'CHANNEL_ERROR') {
+              console.warn('Realtime orders channel warning:', status, err);
+            }
+          });
+        ordersChannel = channel;
       } catch (err) {
-        console.warn('Supabase subscribeToOrders error:', err);
+        console.warn('Failed to initialize Realtime orders channel:', err);
       }
     }
 
-    if (!isCancelled) {
-      callback(getLocalOrders());
-    }
+    // Perform fresh server fetch
+    fetchAllOrders();
+
+    // Start background poll fallback for multi-tab sync and connection resilience
+    ordersPollInterval = setInterval(() => {
+      fetchAllOrders();
+    }, 10000);
+  } else {
+    // If channel is already active, trigger a fetch to ensure latest data
+    fetchAllOrders();
   }
 
-  fetchAll();
-
-  // Supabase Realtime channel for live updates
-  let channel: any = null;
-  if (isSupabaseConfigured()) {
-    channel = supabase
-      .channel('schema-orders-changes')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'orders' },
-        () => {
-          fetchAll();
-        }
-      )
-      .subscribe();
-  }
-
-  // Periodic poll fallback for live multi-tab synchronization
-  const interval = setInterval(() => {
-    fetchAll();
-  }, 10000);
-
+  // 3. Return cleanup handler
   return () => {
-    isCancelled = true;
-    clearInterval(interval);
-    if (channel) {
-      supabase.removeChannel(channel);
+    ordersListeners.delete(callback);
+
+    // If no more components are listening, cleanly terminate Realtime channel and interval
+    if (ordersListeners.size === 0) {
+      if (ordersPollInterval) {
+        clearInterval(ordersPollInterval);
+        ordersPollInterval = null;
+      }
+      if (ordersChannel) {
+        try {
+          supabase.removeChannel(ordersChannel);
+        } catch (err) {
+          console.warn('Error removing orders Realtime channel:', err);
+        }
+        ordersChannel = null;
+      }
     }
   };
 }

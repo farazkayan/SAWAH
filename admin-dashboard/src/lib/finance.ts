@@ -103,64 +103,119 @@ export async function deleteFinanceEntry(
   saveLocalFinance(type, existing.filter(e => e.id !== id));
 }
 
+type FinanceType = 'reinvestments' | 'withdrawals' | 'investments';
+type FinanceListener = (entries: FinanceEntry[]) => void;
+const financeListeners: Record<FinanceType, Set<FinanceListener>> = {
+  reinvestments: new Set(),
+  withdrawals: new Set(),
+  investments: new Set(),
+};
+const cachedFinance: Record<FinanceType, FinanceEntry[]> = {
+  reinvestments: [],
+  withdrawals: [],
+  investments: [],
+};
+const financeChannels: Record<FinanceType, any> = {
+  reinvestments: null,
+  withdrawals: null,
+  investments: null,
+};
+
+export async function fetchFinanceEntries(type: FinanceType): Promise<FinanceEntry[]> {
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase
+        .from('finance_entries')
+        .select('*')
+        .eq('entry_type', type)
+        .order('entry_date', { ascending: false });
+
+      if (!error && data) {
+        const mapped: FinanceEntry[] = data.map(row => ({
+          id: row.id,
+          amount: Number(row.amount),
+          description: row.description,
+          investor: row.investor || undefined,
+          date: Number(row.entry_date),
+          createdBy: row.created_by,
+        }));
+        cachedFinance[type] = mapped;
+        saveLocalFinance(type, mapped);
+        notifyFinanceListeners(type, mapped);
+        return mapped;
+      }
+    } catch (err) {
+      console.warn(`Error fetching ${type} from Supabase:`, err);
+    }
+  }
+
+  const local = getLocalFinance(type);
+  cachedFinance[type] = local;
+  notifyFinanceListeners(type, local);
+  return local;
+}
+
+function notifyFinanceListeners(type: FinanceType, entries: FinanceEntry[]) {
+  const listeners = financeListeners[type];
+  if (!listeners) return;
+  for (const listener of listeners) {
+    try {
+      listener(entries);
+    } catch (err) {
+      console.error(`Error in finance listener for ${type}:`, err);
+    }
+  }
+}
+
 export function subscribeToFinanceEntries(
   type: 'reinvestments' | 'withdrawals' | 'investments',
   callback: (entries: FinanceEntry[]) => void
-) {
-  let isCancelled = false;
+): () => void {
+  financeListeners[type].add(callback);
 
-  async function fetchEntries() {
+  const initial = cachedFinance[type].length > 0 ? cachedFinance[type] : getLocalFinance(type);
+  if (initial.length > 0) {
+    callback(initial);
+  }
+
+  if (financeListeners[type].size === 1) {
     if (isSupabaseConfigured()) {
       try {
-        const { data, error } = await supabase
-          .from('finance_entries')
-          .select('*')
-          .eq('entry_type', type)
-          .order('entry_date', { ascending: false });
-
-        if (!error && data) {
-          const mapped: FinanceEntry[] = data.map(row => ({
-            id: row.id,
-            amount: Number(row.amount),
-            description: row.description,
-            investor: row.investor || undefined,
-            date: Number(row.entry_date),
-            createdBy: row.created_by,
-          }));
-          saveLocalFinance(type, mapped);
-          if (!isCancelled) callback(mapped);
-          return;
-        }
+        const channel = supabase.channel(`admin-finance-stream-${type}`);
+        channel
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'finance_entries' },
+            () => {
+              fetchFinanceEntries(type);
+            }
+          )
+          .subscribe((status: string, err?: Error) => {
+            if (err || status === 'CHANNEL_ERROR') {
+              console.warn(`Realtime finance channel warning for ${type}:`, status, err);
+            }
+          });
+        financeChannels[type] = channel;
       } catch (err) {
-        console.warn(`Error fetching ${type} from Supabase:`, err);
+        console.warn(`Failed to initialize Realtime finance channel for ${type}:`, err);
       }
     }
 
-    if (!isCancelled) {
-      callback(getLocalFinance(type));
-    }
-  }
-
-  fetchEntries();
-
-  let channel: any = null;
-  if (isSupabaseConfigured()) {
-    channel = supabase
-      .channel(`schema-finance-${type}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'finance_entries' },
-        () => {
-          fetchEntries();
-        }
-      )
-      .subscribe();
+    fetchFinanceEntries(type);
+  } else {
+    fetchFinanceEntries(type);
   }
 
   return () => {
-    isCancelled = true;
-    if (channel) {
-      supabase.removeChannel(channel);
+    financeListeners[type].delete(callback);
+
+    if (financeListeners[type].size === 0 && financeChannels[type]) {
+      try {
+        supabase.removeChannel(financeChannels[type]);
+      } catch (err) {
+        console.warn(`Error removing finance Realtime channel for ${type}:`, err);
+      }
+      financeChannels[type] = null;
     }
   };
 }
@@ -212,61 +267,105 @@ export async function logDistribution(
   return recordId;
 }
 
-export function subscribeToDistributions(callback: (records: DistributionRecord[]) => void) {
-  let isCancelled = false;
+type DistributionsListener = (records: DistributionRecord[]) => void;
+const distributionsListeners = new Set<DistributionsListener>();
+let cachedDistributions: DistributionRecord[] = [];
+let distributionsChannel: any = null;
 
-  async function fetchDistributions() {
+export async function fetchDistributions(): Promise<DistributionRecord[]> {
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase
+        .from('finance_distributions')
+        .select('*')
+        .order('entry_date', { ascending: false });
+
+      if (!error && data) {
+        const mapped: DistributionRecord[] = data.map(row => ({
+          id: row.id,
+          date: Number(row.entry_date),
+          period: row.period,
+          farazAmount: Number(row.faraz_amount),
+          arifeenAmount: Number(row.arifeen_amount),
+          netProfit: Number(row.net_profit),
+          createdBy: row.created_by,
+        }));
+        cachedDistributions = mapped;
+        saveLocalDistributions(mapped);
+        for (const listener of distributionsListeners) {
+          try {
+            listener(mapped);
+          } catch (err) {
+            console.error('Error invoking distribution listener:', err);
+          }
+        }
+        return mapped;
+      }
+    } catch (err) {
+      console.warn('Error fetching distributions from Supabase:', err);
+    }
+  }
+
+  const local = getLocalDistributions();
+  cachedDistributions = local;
+  for (const listener of distributionsListeners) {
+    try {
+      listener(local);
+    } catch (err) {
+      console.error('Error invoking distribution listener:', err);
+    }
+  }
+  return local;
+}
+
+export function subscribeToDistributions(
+  callback: (records: DistributionRecord[]) => void
+): () => void {
+  distributionsListeners.add(callback);
+
+  const initial = cachedDistributions.length > 0 ? cachedDistributions : getLocalDistributions();
+  if (initial.length > 0) {
+    callback(initial);
+  }
+
+  if (distributionsListeners.size === 1) {
     if (isSupabaseConfigured()) {
       try {
-        const { data, error } = await supabase
-          .from('finance_distributions')
-          .select('*')
-          .order('entry_date', { ascending: false });
-
-        if (!error && data) {
-          const mapped: DistributionRecord[] = data.map(row => ({
-            id: row.id,
-            date: Number(row.entry_date),
-            period: row.period,
-            farazAmount: Number(row.faraz_amount),
-            arifeenAmount: Number(row.arifeen_amount),
-            netProfit: Number(row.net_profit),
-            createdBy: row.created_by,
-          }));
-          saveLocalDistributions(mapped);
-          if (!isCancelled) callback(mapped);
-          return;
-        }
+        const channel = supabase.channel('admin-distributions-stream');
+        channel
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'finance_distributions' },
+            () => {
+              fetchDistributions();
+            }
+          )
+          .subscribe((status: string, err?: Error) => {
+            if (err || status === 'CHANNEL_ERROR') {
+              console.warn('Realtime distributions channel warning:', status, err);
+            }
+          });
+        distributionsChannel = channel;
       } catch (err) {
-        console.warn('Error fetching distributions from Supabase:', err);
+        console.warn('Failed to initialize Realtime distributions channel:', err);
       }
     }
 
-    if (!isCancelled) {
-      callback(getLocalDistributions());
-    }
-  }
-
-  fetchDistributions();
-
-  let channel: any = null;
-  if (isSupabaseConfigured()) {
-    channel = supabase
-      .channel('schema-distributions')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'finance_distributions' },
-        () => {
-          fetchDistributions();
-        }
-      )
-      .subscribe();
+    fetchDistributions();
+  } else {
+    fetchDistributions();
   }
 
   return () => {
-    isCancelled = true;
-    if (channel) {
-      supabase.removeChannel(channel);
+    distributionsListeners.delete(callback);
+
+    if (distributionsListeners.size === 0 && distributionsChannel) {
+      try {
+        supabase.removeChannel(distributionsChannel);
+      } catch (err) {
+        console.warn('Error removing distributions Realtime channel:', err);
+      }
+      distributionsChannel = null;
     }
   };
 }

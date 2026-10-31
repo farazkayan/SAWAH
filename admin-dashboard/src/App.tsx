@@ -16,6 +16,7 @@ import { Finance } from './components/Finance';
 import { OrderDetail } from './components/OrderDetail';
 import { EditOrder } from './components/EditOrder';
 import { ToastContainer } from './components/Toast';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Order, AdminSettings } from './types';
 import { subscribeToOrders } from './lib/orders';
 import { subscribeToSettings } from './lib/settings';
@@ -54,14 +55,22 @@ function AppContent() {
     }
   }, [orders, selectedOrder]);
 
-  // Keyboard shortcut: Press N for new order
+  // Keyboard shortcut: Press N for new order with robust undefined and modifier checks
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't trigger if any input/textarea/select is focused
+      // Guard against synthetic or undefined event or key
+      if (!e || typeof e.key !== 'string') return;
+
+      // Don't trigger if modifier keys (Ctrl, Alt, Meta) are held
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      // Don't trigger if any input/textarea/select or contenteditable is focused
       const activeElement = document.activeElement;
-      const isInputFocused = activeElement instanceof HTMLInputElement || 
-                             activeElement instanceof HTMLTextAreaElement || 
-                             activeElement instanceof HTMLSelectElement;
+      const isInputFocused =
+        activeElement instanceof HTMLInputElement ||
+        activeElement instanceof HTMLTextAreaElement ||
+        activeElement instanceof HTMLSelectElement ||
+        (activeElement instanceof HTMLElement && activeElement.isContentEditable);
 
       if (e.key.toLowerCase() === 'n' && !isInputFocused) {
         setCurrentPage('new-order');
@@ -88,63 +97,65 @@ function AppContent() {
       <Sidebar currentPage={currentPage} onPageChange={setCurrentPage} />
       
       <main className="flex-1 overflow-y-auto h-screen p-4 md:p-8 no-scrollbar">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentPage}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
-          >
-            {currentPage === 'dashboard' && (
-              <Dashboard 
-                orders={orders} 
-                settings={settings} 
-                onOrderClick={setSelectedOrder} 
-                onPageChange={setCurrentPage} 
-              />
-            )}
-            {currentPage === 'new-order' && (
-              <NewOrder onSuccess={() => setCurrentPage('all-orders')} />
-            )}
-            {currentPage === 'all-orders' && (
-              <AllOrders 
-                orders={orders} 
-                onOrderClick={setSelectedOrder} 
-                title="All Orders"
-              />
-            )}
-            {currentPage === 'pending' && (
-              <AllOrders 
-                orders={orders.filter(o => o.status === 'Pending' || o.status === 'Processing')} 
-                onOrderClick={setSelectedOrder}
-                title="Pending Orders"
-                showUrgency
-              />
-            )}
-            {currentPage === 'completed' && (
-              <AllOrders 
-                orders={orders.filter(o => o.status === 'Completed')} 
-                onOrderClick={setSelectedOrder}
-                title="Completed Orders"
-                showStats
-              />
-            )}
-            {currentPage === 'cancelled' && (
-              <AllOrders 
-                orders={orders.filter(o => o.status === 'Cancelled')} 
-                onOrderClick={setSelectedOrder}
-                title="Cancelled Orders"
-              />
-            )}
-            {currentPage === 'settings' && (
-              <Settings />
-            )}
-            {currentPage === 'finance' && (
-              <Finance onPageChange={(page) => setCurrentPage(page as Page)} />
-            )}
-          </motion.div>
-        </AnimatePresence>
+        <ErrorBoundary key={currentPage} fallbackTitle={`Error Loading ${currentPage} Section`}>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentPage}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+            >
+              {currentPage === 'dashboard' && (
+                <Dashboard 
+                  orders={orders} 
+                  settings={settings} 
+                  onOrderClick={setSelectedOrder} 
+                  onPageChange={setCurrentPage} 
+                />
+              )}
+              {currentPage === 'new-order' && (
+                <NewOrder onSuccess={() => setCurrentPage('all-orders')} />
+              )}
+              {currentPage === 'all-orders' && (
+                <AllOrders 
+                  orders={orders} 
+                  onOrderClick={setSelectedOrder} 
+                  title="All Orders"
+                />
+              )}
+              {currentPage === 'pending' && (
+                <AllOrders 
+                  orders={orders.filter(o => o.status === 'Pending' || o.status === 'Processing')} 
+                  onOrderClick={setSelectedOrder}
+                  title="Pending Orders"
+                  showUrgency
+                />
+              )}
+              {currentPage === 'completed' && (
+                <AllOrders 
+                  orders={orders.filter(o => o.status === 'Completed')} 
+                  onOrderClick={setSelectedOrder}
+                  title="Completed Orders"
+                  showStats
+                />
+              )}
+              {currentPage === 'cancelled' && (
+                <AllOrders 
+                  orders={orders.filter(o => o.status === 'Cancelled')} 
+                  onOrderClick={setSelectedOrder}
+                  title="Cancelled Orders"
+                />
+              )}
+              {currentPage === 'settings' && (
+                <Settings />
+              )}
+              {currentPage === 'finance' && (
+                <Finance onPageChange={(page) => setCurrentPage(page as Page)} />
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </ErrorBoundary>
       </main>
 
       {selectedOrder && (
@@ -174,10 +185,12 @@ function AppContent() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <AppContent />
-      </AuthProvider>
-    </ThemeProvider>
+    <ErrorBoundary fallbackTitle="Admin Dashboard Application Error">
+      <ThemeProvider>
+        <AuthProvider>
+          <AppContent />
+        </AuthProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }

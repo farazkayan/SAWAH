@@ -86,41 +86,87 @@ export async function updateAdminSettings(settings: AdminSettings): Promise<void
   }
 }
 
+type SettingsListener = (settings: AdminSettings) => void;
+const settingsListeners = new Set<SettingsListener>();
+let cachedSettings: AdminSettings | null = null;
+let settingsChannel: any = null;
+let isFetchingSettings = false;
+
+export async function refreshSettings(): Promise<AdminSettings> {
+  if (isFetchingSettings && cachedSettings) {
+    return cachedSettings;
+  }
+  isFetchingSettings = true;
+  try {
+    const current = await getAdminSettings();
+    cachedSettings = current;
+    for (const listener of settingsListeners) {
+      try {
+        listener(current);
+      } catch (err) {
+        console.error('Error invoking settings listener:', err);
+      }
+    }
+    return current;
+  } finally {
+    isFetchingSettings = false;
+  }
+}
+
 export function subscribeToSettings(
   callback: (settings: AdminSettings) => void,
   onError?: (error: Error) => void
-) {
-  let isCancelled = false;
+): () => void {
+  settingsListeners.add(callback);
 
-  async function fetchSettings() {
-    try {
-      const current = await getAdminSettings();
-      if (!isCancelled) callback(current);
-    } catch (err: any) {
-      if (onError) onError(err);
-    }
+  if (cachedSettings) {
+    callback(cachedSettings);
   }
 
-  fetchSettings();
+  if (settingsListeners.size === 1) {
+    if (isSupabaseConfigured()) {
+      try {
+        const channel = supabase.channel('admin-settings-stream');
+        channel
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'admin_settings' },
+            () => {
+              refreshSettings().catch((err) => {
+                if (onError) onError(err);
+              });
+            }
+          )
+          .subscribe((status: string, err?: Error) => {
+            if (err || status === 'CHANNEL_ERROR') {
+              console.warn('Realtime settings channel warning:', status, err);
+            }
+          });
+        settingsChannel = channel;
+      } catch (err) {
+        console.warn('Failed to initialize Realtime settings channel:', err);
+      }
+    }
 
-  let channel: any = null;
-  if (isSupabaseConfigured()) {
-    channel = supabase
-      .channel('schema-settings-changes')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'admin_settings' },
-        () => {
-          fetchSettings();
-        }
-      )
-      .subscribe();
+    refreshSettings().catch((err) => {
+      if (onError) onError(err);
+    });
+  } else {
+    refreshSettings().catch((err) => {
+      if (onError) onError(err);
+    });
   }
 
   return () => {
-    isCancelled = true;
-    if (channel) {
-      supabase.removeChannel(channel);
+    settingsListeners.delete(callback);
+
+    if (settingsListeners.size === 0 && settingsChannel) {
+      try {
+        supabase.removeChannel(settingsChannel);
+      } catch (err) {
+        console.warn('Error removing settings Realtime channel:', err);
+      }
+      settingsChannel = null;
     }
   };
 }
