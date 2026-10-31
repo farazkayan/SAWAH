@@ -1,5 +1,6 @@
 import { Order, AdminSettings } from '../types';
 import { formatDate } from '../lib/utils';
+import { calculateMonthlyFinancials } from '../lib/finance';
 import { 
   Package, 
   Clock, 
@@ -23,15 +24,11 @@ interface DashboardProps {
 
 export function Dashboard({ orders, settings, onOrderClick, onPageChange }: DashboardProps) {
   const currentMonth = new Date().toISOString().slice(0, 7);
-  const monthlyCosts = settings?.monthlyCosts?.[currentMonth] ?? 0;
-
-  const monthlyOrders = orders.filter(o => {
-    const date = new Date(o.createdAt);
-    const now = new Date();
-    return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear() && o.status === 'Completed';
-  });
-  const monthlyRevenue = monthlyOrders.reduce((sum, o) => sum + o.grandTotal, 0);
-  const monthlyNetProfit = monthlyRevenue - monthlyCosts;
+  const { monthlyRevenue, monthlyNetProfit } = calculateMonthlyFinancials(
+    orders,
+    settings,
+    currentMonth
+  );
 
   const stats = [
     { 

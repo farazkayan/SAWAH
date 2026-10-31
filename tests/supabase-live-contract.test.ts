@@ -56,9 +56,25 @@ test('Database migration: verifies RLS policies and atomic procedures in schema 
     'RLS must be enabled on guest_upload_sessions'
   );
 
-  // 6. Check function execution grants
+  // 6. Check function execution grants & privilege hardening
   assert.ok(
-    sql.includes('GRANT EXECUTE ON FUNCTION public.create_order_atomic TO authenticated, service_role;'),
-    'create_order_atomic must be granted to service_role and authenticated'
+    sql.includes('REVOKE EXECUTE ON FUNCTION public.create_order_atomic(jsonb, jsonb, text, text) FROM PUBLIC;'),
+    'create_order_atomic must revoke execute from PUBLIC'
+  );
+  assert.ok(
+    sql.includes('REVOKE EXECUTE ON FUNCTION public.create_order_atomic(jsonb, jsonb, text, text) FROM anon;'),
+    'create_order_atomic must revoke execute from anon'
+  );
+  assert.ok(
+    sql.includes('REVOKE EXECUTE ON FUNCTION public.create_order_atomic(jsonb, jsonb, text, text) FROM authenticated;'),
+    'create_order_atomic must revoke execute from authenticated'
+  );
+  assert.ok(
+    sql.includes('GRANT EXECUTE ON FUNCTION public.create_order_atomic(jsonb, jsonb, text, text) TO service_role;'),
+    'create_order_atomic must be granted strictly to service_role'
+  );
+  assert.ok(
+    sql.includes('GRANT EXECUTE ON FUNCTION public.next_order_reference() TO service_role;'),
+    'next_order_reference must be granted to service_role'
   );
 });

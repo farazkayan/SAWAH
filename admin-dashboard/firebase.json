@@ -1,9 +1,0 @@
-{
-  "firestore": [
-    {
-      "database": "ai-studio-sawahdashboard-de18119d-7c87-4b6d-864c-955e7c6213f4",
-      "rules": "firestore.rules",
-      "indexes": "firestore.indexes.json"
-    }
-  ]
-}

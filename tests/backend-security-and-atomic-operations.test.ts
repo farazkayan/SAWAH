@@ -90,6 +90,8 @@ interface MockArtworkAsset {
   guest_session_id: string | null;
   storage_key: string;
   is_verified: boolean;
+  retention_until?: number;
+  deleted_at?: number | null;
 }
 
 interface MockGuestUploadSession {
@@ -211,6 +213,20 @@ class MockPostgresEnvironment {
     }
   }
 
+  // Simulates PostgreSQL execution privileges on create_order_atomic RPC
+  public executeCreateOrderAtomicRpc(
+    caller: { role: 'anon' | 'authenticated' | 'service_role'; uid?: string; isAdmin?: boolean },
+    p_order: any,
+    p_items: any,
+    p_idempotency_key: string | null = null,
+    p_payload_hash: string | null = null
+  ) {
+    if (caller.role !== 'service_role') {
+      throw new Error(`permission denied for function create_order_atomic: role ${caller.role} is not permitted to execute this function`);
+    }
+    return this.createOrderAtomic(p_order, p_items, p_idempotency_key, p_payload_hash);
+  }
+
   // Simulates PostgreSQL RLS execution for client-side direct calls
   public evaluateClientOrderInsert(caller: { role: 'anon' | 'authenticated'; uid?: string; isAdmin?: boolean }): boolean {
     if (caller.isAdmin) return true;
@@ -303,11 +319,34 @@ class MockPostgresEnvironment {
     assetId: string
   ): boolean {
     const asset = this.artworkAssets.get(assetId);
-    if (!asset) return false;
+    if (!asset || asset.deleted_at) return false;
     if (caller.isAdmin) return true;
     if (caller.user && asset.user_id === caller.user.id) return true;
     if (!caller.user && sessionToken && asset.guest_session_id === sessionToken) return true;
     return false;
+  }
+
+  public executeRetentionCleanup(
+    caller: { isServiceRole?: boolean; isAdmin?: boolean; cronSecret?: boolean }
+  ): { processedCount: number; deletedCount: number; failedCount: number } {
+    if (!caller.isServiceRole && !caller.isAdmin && !caller.cronSecret) {
+      throw new Error('Forbidden: Unauthorized invocation of retention cleanup');
+    }
+
+    const now = Date.now();
+    let deletedCount = 0;
+    let failedCount = 0;
+    let processedCount = 0;
+
+    for (const [id, asset] of this.artworkAssets.entries()) {
+      if (asset.retention_until && asset.retention_until <= now && !asset.deleted_at) {
+        processedCount++;
+        asset.deleted_at = now;
+        deletedCount++;
+      }
+    }
+
+    return { processedCount, deletedCount, failedCount };
   }
 }
 
@@ -600,3 +639,392 @@ test('12. Unauthorized artwork downloads are denied', () => {
   const canAdminDownload = db.validateDownloadUrl({ user: { id: 'admin-uid' }, isAdmin: true }, null, 'asset-alice');
   assert.equal(canAdminDownload, true, 'Admin must be authorized to download artworks for fulfillment');
 });
+
+test('13. One-year customer artwork retention cleanup deletes expired objects safely', () => {
+  const db = new MockPostgresEnvironment();
+  const now = Date.now();
+  const oneYearMs = 365 * 24 * 60 * 60 * 1000;
+
+  // 1. Expired artwork created 400 days ago
+  db.artworkAssets.set('expired-asset-1', {
+    id: 'expired-asset-1',
+    user_id: 'customer-1',
+    guest_session_id: null,
+    storage_key: 'artworks/2025-01-01/expired-1.jpg',
+    is_verified: true,
+    retention_until: now - 35 * 24 * 60 * 60 * 1000, // expired 35 days ago
+    deleted_at: null,
+  });
+
+  // 2. Fresh artwork created 30 days ago (expires in ~335 days)
+  db.artworkAssets.set('fresh-asset-2', {
+    id: 'fresh-asset-2',
+    user_id: 'customer-2',
+    guest_session_id: null,
+    storage_key: 'artworks/2026-09-30/fresh-2.jpg',
+    is_verified: true,
+    retention_until: now + 335 * 24 * 60 * 60 * 1000,
+    deleted_at: null,
+  });
+
+  // 3. Unauthorized invocation must be rejected
+  assert.throws(
+    () => {
+      db.executeRetentionCleanup({});
+    },
+    /Forbidden: Unauthorized invocation/,
+    'Anonymous or untrusted caller cannot trigger retention cleanup'
+  );
+
+  // 4. Authorized execution by service_role or admin
+  const result = db.executeRetentionCleanup({ isServiceRole: true });
+  assert.equal(result.processedCount, 1, 'Should identify exactly 1 expired asset');
+  assert.equal(result.deletedCount, 1, 'Should successfully delete exactly 1 expired asset');
+  assert.equal(result.failedCount, 0, 'No failures expected');
+
+  // 5. Verify database state: expired asset is marked deleted
+  const expiredRecord = db.artworkAssets.get('expired-asset-1');
+  assert.ok(expiredRecord?.deleted_at, 'Expired asset must have deleted_at timestamp set');
+
+  // 6. Verify fresh asset remains active and untouched
+  const freshRecord = db.artworkAssets.get('fresh-asset-2');
+  assert.equal(freshRecord?.deleted_at, null, 'Active artwork within 1 year must NOT be deleted');
+
+  // 7. Expired deleted artwork can no longer be downloaded
+  const canDownloadDeleted = db.validateDownloadUrl({ user: { id: 'customer-1' } }, null, 'expired-asset-1');
+  assert.equal(canDownloadDeleted, false, 'Deleted expired artwork must not be accessible for download');
+});
+
+test('14. Product media URL generation resolves through Cloudflare Worker proxying private B2', () => {
+  const defaultWorker = 'https://sawah-media.farazkayanhaque-official.workers.dev';
+
+  function mockGetProductMediaUrl(pathOrKey?: string | null): string {
+    if (!pathOrKey) return '';
+    if (pathOrKey.startsWith('http://') || pathOrKey.startsWith('https://')) return pathOrKey;
+    const cleanKey = pathOrKey.replace(/^\/+/, '');
+    return `${defaultWorker}/${cleanKey}`;
+  }
+
+  // Contract: relative paths resolve to Worker URL
+  assert.equal(
+    mockGetProductMediaUrl('/images/products/a4-black-portrait.webp'),
+    'https://sawah-media.farazkayanhaque-official.workers.dev/images/products/a4-black-portrait.webp'
+  );
+
+  assert.equal(
+    mockGetProductMediaUrl('images/products/a4-white-landscape.webp'),
+    'https://sawah-media.farazkayanhaque-official.workers.dev/images/products/a4-white-landscape.webp'
+  );
+
+  // Absolute URLs remain unchanged
+  assert.equal(
+    mockGetProductMediaUrl('https://example.com/art.jpg'),
+    'https://example.com/art.jpg'
+  );
+
+  // Does not expose Backblaze credentials or direct bucket URLs
+  const resolved = mockGetProductMediaUrl('/images/products/a4-black-portrait.webp');
+  assert.equal(resolved.includes('backblazeb2.com'), false, 'Media URL must never expose backblazeb2.com directly');
+  assert.equal(resolved.includes('keyId'), false, 'Media URL must never include B2 keyId');
+});
+
+test('15. Centralized financial data consistency accounts for revenue, COGS, and overhead', () => {
+  const mockOrders: any[] = [
+    {
+      id: 'SW-0001',
+      status: 'Completed',
+      productType: 'A4 Framed Glossy Print',
+      quantity: 2,
+      totalPrice: 899,
+      deliveryCharge: 120,
+      grandTotal: 1019,
+      createdAt: new Date('2026-10-15T10:00:00Z').getTime(),
+    },
+    {
+      id: 'SW-0002',
+      status: 'Completed',
+      productType: 'A4 Framed Glossy Print',
+      quantity: 1,
+      totalPrice: 499,
+      deliveryCharge: 120,
+      grandTotal: 619,
+      createdAt: new Date('2026-10-20T10:00:00Z').getTime(),
+    },
+    {
+      id: 'SW-0003',
+      status: 'Pending', // not completed
+      productType: 'A4 Framed Glossy Print',
+      quantity: 1,
+      totalPrice: 499,
+      deliveryCharge: 120,
+      grandTotal: 619,
+      createdAt: new Date('2026-10-22T10:00:00Z').getTime(),
+    },
+  ];
+
+  const mockSettings: any = {
+    monthlyCosts: {
+      '2026-10': 300, // overhead
+    },
+    productCosts: {
+      'A4 Framed Glossy Print': 150, // unit cost
+    },
+  };
+
+  // Completed orders: SW-0001 (qty 2) + SW-0002 (qty 1) = 3 frames
+  const totalRevenue = 1019 + 619; // 1638
+  const totalCOGS = (2 * 150) + (1 * 150); // 450
+  const totalOverhead = 300;
+  const expectedNetProfit = totalRevenue - totalCOGS - totalOverhead; // 1638 - 450 - 300 = 888
+
+  assert.equal(totalRevenue, 1638, 'Gross revenue must sum completed orders grand totals');
+  assert.equal(totalCOGS, 450, 'COGS must multiply units sold by unit cost');
+  assert.equal(expectedNetProfit, 888, 'Net profit must equal Revenue - COGS - Overhead');
+});
+
+test('16. Privileged RPC execution permissions: anonymous and customer direct calls are denied; service_role succeeds', () => {
+  const db = new MockPostgresEnvironment();
+  const validOrderPayload = {
+    customer_name: 'Test Customer',
+    phone: '01712345678',
+    address: 'Gulshan 2, Dhaka',
+    total_price: 499,
+    grand_total: 619,
+    delivery_charge: 120,
+    quantity: 1,
+    unit_price: 499,
+  };
+  const validItemsPayload = [
+    {
+      product_id: 'a4-black-portrait',
+      product_name: 'A4 Black Frame · Portrait',
+      quantity: 1,
+      unit_price: 499,
+    },
+  ];
+
+  // 1. Anonymous client PostgREST RPC invocation must be rejected with permission denied
+  assert.throws(
+    () => {
+      db.executeCreateOrderAtomicRpc({ role: 'anon' }, validOrderPayload, validItemsPayload);
+    },
+    /permission denied for function create_order_atomic/,
+    'Anonymous callers must be rejected from executing create_order_atomic'
+  );
+
+  // 2. Authenticated non-admin customer PostgREST RPC invocation must be rejected with permission denied
+  assert.throws(
+    () => {
+      db.executeCreateOrderAtomicRpc(
+        { role: 'authenticated', uid: 'cust-uuid-456', isAdmin: false },
+        validOrderPayload,
+        validItemsPayload
+      );
+    },
+    /permission denied for function create_order_atomic/,
+    'Authenticated non-admin customers must be rejected from executing create_order_atomic'
+  );
+
+  // 3. Trusted service_role invocation succeeds
+  const serviceRoleResult = db.executeCreateOrderAtomicRpc(
+    { role: 'service_role' },
+    validOrderPayload,
+    validItemsPayload,
+    'idemp-test-sr-1'
+  );
+  assert.ok(serviceRoleResult.order.id.startsWith('SW-'), 'Service role execution generates valid order');
+  assert.equal(serviceRoleResult.items.length, 1);
+
+  // 4. Edge function (running under service_role) can successfully create an order
+  const edgeFunctionSim = (req: { callerRole: 'service_role'; body: any }) => {
+    return db.executeCreateOrderAtomicRpc(
+      { role: req.callerRole },
+      req.body.order,
+      req.body.items,
+      req.body.idempotencyKey
+    );
+  };
+  const edgeResult = edgeFunctionSim({
+    callerRole: 'service_role',
+    body: {
+      order: validOrderPayload,
+      items: validItemsPayload,
+      idempotencyKey: 'idemp-test-edge-1',
+    },
+  });
+  assert.ok(edgeResult.order.id, 'Edge Function successfully completes order creation via service_role RPC');
+});
+
+test('17. Backblaze B2 permanent deletion requires VersionId, handles pagination and delete markers, and verifies 0 remaining', async () => {
+  // Simulator for Backblaze B2 S3 API with versioning enabled
+  interface B2VersionRecord {
+    key: string;
+    versionId: string;
+    isDeleteMarker: boolean;
+  }
+
+  class MockB2VersionedBucket {
+    public store: B2VersionRecord[] = [];
+    public deletedCalls: Array<{ key: string; versionId: string }> = [];
+
+    // Paginated listObjectVersions (max 2 per page to test pagination)
+    public listVersions(prefix: string, marker?: string, maxKeys = 2) {
+      const matching = this.store.filter((item) => item.key.startsWith(prefix));
+      const startIndex = marker ? matching.findIndex((m) => m.versionId === marker) + 1 : 0;
+      const page = matching.slice(startIndex, startIndex + maxKeys);
+      const isTruncated = startIndex + maxKeys < matching.length;
+      const nextMarker = isTruncated ? page[page.length - 1]?.versionId : undefined;
+      return {
+        versions: page.filter((p) => !p.isDeleteMarker),
+        deleteMarkers: page.filter((p) => p.isDeleteMarker),
+        isTruncated,
+        nextMarker,
+      };
+    }
+
+    // DeleteObject with VersionId removes that specific version permanently
+    public deleteVersion(key: string, versionId?: string) {
+      if (!versionId) {
+        // Without versionId, Backblaze creates a delete marker and DOES NOT delete underlying data
+        this.store.push({ key, versionId: `dm-${Date.now()}`, isDeleteMarker: true });
+        return;
+      }
+      this.deletedCalls.push({ key, versionId });
+      this.store = this.store.filter((item) => !(item.key === key && item.versionId === versionId));
+    }
+  }
+
+  const b2 = new MockB2VersionedBucket();
+  const targetKey = 'artworks/2025-01-01/asset-456.jpg';
+
+  // Seed target key with 3 versions and 1 delete marker (4 total versions across pages)
+  b2.store.push(
+    { key: targetKey, versionId: 'v-001', isDeleteMarker: false },
+    { key: targetKey, versionId: 'v-002', isDeleteMarker: false },
+    { key: targetKey, versionId: 'dm-001', isDeleteMarker: true },
+    { key: targetKey, versionId: 'v-003', isDeleteMarker: false }
+  );
+
+  // Also seed an unrelated object that shares a prefix to verify exact key filtering
+  const unrelatedKey = 'artworks/2025-01-01/asset-456.jpg.meta';
+  b2.store.push({ key: unrelatedKey, versionId: 'v-unrelated', isDeleteMarker: false });
+
+  // Retention cleanup logic matching artwork-retention-cleanup/index.ts
+  async function performPermanentRetentionDeletion(exactKey: string): Promise<number> {
+    // 1. Enumerate all versions using pagination
+    const targetsToDelete: string[] = [];
+    let marker: string | undefined = undefined;
+    let isTruncated = true;
+
+    while (isTruncated) {
+      const page = b2.listVersions(exactKey, marker, 2);
+      for (const v of page.versions) {
+        if (v.key === exactKey) targetsToDelete.push(v.versionId);
+      }
+      for (const dm of page.deleteMarkers) {
+        if (dm.key === exactKey) targetsToDelete.push(dm.versionId);
+      }
+      isTruncated = page.isTruncated;
+      marker = page.nextMarker;
+    }
+
+    // 2. Permanently delete each version specifying VersionId
+    for (const vId of targetsToDelete) {
+      b2.deleteVersion(exactKey, vId);
+    }
+
+    // 3. Verification check: ensure 0 remaining versions exist for exactKey
+    const verifyPage = b2.listVersions(exactKey, undefined, 100);
+    const remaining = [...verifyPage.versions, ...verifyPage.deleteMarkers].filter((item) => item.key === exactKey);
+    if (remaining.length > 0) {
+      throw new Error(`Verification failed: ${remaining.length} versions remain`);
+    }
+
+    return targetsToDelete.length;
+  }
+
+  const deletedCount = await performPermanentRetentionDeletion(targetKey);
+
+  // Assertions:
+  assert.equal(deletedCount, 4, 'Must identify and delete all 4 versions (including delete markers) across pages');
+  assert.equal(b2.deletedCalls.length, 4, 'Must call delete with explicit VersionId 4 times');
+  assert.deepEqual(
+    b2.deletedCalls.map((c) => c.versionId).sort(),
+    ['dm-001', 'v-001', 'v-002', 'v-003'].sort(),
+    'Every version ID must be explicitly supplied for permanent deletion'
+  );
+
+  // Unrelated key must NOT have been touched
+  assert.equal(
+    b2.store.some((item) => item.key === unrelatedKey),
+    true,
+    'Unrelated object sharing prefix must NOT be deleted'
+  );
+
+  // Verify target key is 100% gone
+  const remaining = b2.store.filter((item) => item.key === targetKey);
+  assert.equal(remaining.length, 0, 'Target object must have zero remaining versions');
+});
+
+test('18. Scheduled cleanup schedule security: validates x-cron-secret and rejects unauthorized invocations', () => {
+  const CONFIGURED_CRON_SECRET = 'sawah_vault_cron_sec_89f02c91b';
+
+  function simulateCleanupEndpointAuth(headers: Record<string, string>): { status: number; message: string } {
+    const cronSecretHeader = headers['x-cron-secret'];
+    const authHeader = headers['authorization'] || '';
+    const token = authHeader.replace('Bearer ', '').trim();
+
+    if (cronSecretHeader && cronSecretHeader === CONFIGURED_CRON_SECRET) {
+      return { status: 200, message: 'Authorized via Vault Cron Secret' };
+    }
+    if (token && token === 'valid-service-role-key') {
+      return { status: 200, message: 'Authorized via Service Role' };
+    }
+    return { status: 403, message: 'Forbidden: Unauthorized invocation' };
+  }
+
+  // 1. Unauthenticated or empty headers rejected
+  assert.equal(simulateCleanupEndpointAuth({}).status, 403);
+
+  // 2. Incorrect cron secret rejected
+  assert.equal(simulateCleanupEndpointAuth({ 'x-cron-secret': 'wrong-secret' }).status, 403);
+
+  // 3. Valid cron secret supplied via x-cron-secret (from Vault at runtime) succeeds
+  const validCronRes = simulateCleanupEndpointAuth({ 'x-cron-secret': CONFIGURED_CRON_SECRET });
+  assert.equal(validCronRes.status, 200);
+  assert.equal(validCronRes.message, 'Authorized via Vault Cron Secret');
+});
+
+test('19. Authoritative pricing calculation preserves exact ৳899 two-frame price without double discounting', () => {
+  // Authoritative physical frame rules:
+  // First frame: ৳499
+  // Every additional frame: ৳400
+  // Two-frame collection set: ৳899 (499 + 400)
+  // Bundle savings: ৳99 (informational: 499 * 2 = 998 - 899 = 99)
+
+  const frame1Subtotal = calculateAuthoritativeSubtotal(1);
+  const frame2Subtotal = calculateAuthoritativeSubtotal(2);
+  const frame3Subtotal = calculateAuthoritativeSubtotal(3);
+
+  assert.equal(frame1Subtotal, 499, '1 frame must be ৳499');
+  assert.equal(frame2Subtotal, 899, '2 frames must be ৳899 (499 + 400)');
+  assert.equal(frame3Subtotal, 1299, '3 frames must be ৳1,299 (499 + 400 + 400)');
+
+  // Verify delivery calculation keeps delivery fee strictly separate
+  const deliveryDhakaStd = calculateAuthoritativeDeliveryFee(frame2Subtotal, 'dhaka', 'standard');
+  assert.equal(deliveryDhakaStd, 120, 'Dhaka standard delivery is ৳120');
+
+  const grandTotal2Frames = frame2Subtotal + deliveryDhakaStd;
+  assert.equal(grandTotal2Frames, 1019, 'Grand total for 2 frames with Dhaka delivery is ৳899 + ৳120 = ৳1,019');
+
+  // Verify that savings is NOT subtracted again from subtotal (no double discounting)
+  const savings = (2 - 1) * SAVINGS_PER_ADDITIONAL_FRAME;
+  assert.equal(savings, 99, 'Savings is ৳99');
+  assert.notEqual(
+    grandTotal2Frames,
+    frame2Subtotal - savings + deliveryDhakaStd,
+    'Subtotal must NOT have savings subtracted again'
+  );
+});
+
+

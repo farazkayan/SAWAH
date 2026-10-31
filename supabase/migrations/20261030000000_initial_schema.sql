@@ -149,12 +149,14 @@ CREATE TABLE IF NOT EXISTS public.artwork_assets (
   height INTEGER,
   retention_until TIMESTAMPTZ NOT NULL DEFAULT (timezone('utc'::text, now()) + interval '1 year'),
   is_verified BOOLEAN NOT NULL DEFAULT false,
+  deleted_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
 CREATE INDEX IF NOT EXISTS idx_artwork_assets_user ON public.artwork_assets(user_id);
 CREATE INDEX IF NOT EXISTS idx_artwork_assets_guest ON public.artwork_assets(guest_session_id);
 CREATE INDEX IF NOT EXISTS idx_artwork_assets_storage_key ON public.artwork_assets(storage_key);
+CREATE INDEX IF NOT EXISTS idx_artwork_assets_retention ON public.artwork_assets(retention_until) WHERE deleted_at IS NULL;
 
 -- 4.1 GUEST UPLOAD AUTHORIZATION SESSIONS
 CREATE TABLE IF NOT EXISTS public.guest_upload_sessions (
@@ -644,7 +646,7 @@ CREATE POLICY "Admins have full access to artwork assets"
 CREATE POLICY "Users can view their own artwork"
   ON public.artwork_assets FOR SELECT
   TO authenticated
-  USING (auth.uid() = user_id);
+  USING (auth.uid() = user_id AND deleted_at IS NULL);
 
 -- Direct client-side INSERT is blocked; metadata is recorded through secure Edge Function.
 
@@ -655,9 +657,37 @@ CREATE POLICY "Admins have full access to guest upload sessions"
   USING (public.current_user_is_admin())
   WITH CHECK (public.current_user_is_admin());
 
--- Grants for trusted functions
-GRANT EXECUTE ON FUNCTION public.next_order_reference TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.create_order_atomic TO authenticated, service_role;
+-- ==============================================================================
+-- 9.8 FUNCTION PRIVILEGE HARDENING (SECURITY DEFINER EXECUTION RESTRICTIONS)
+-- ==============================================================================
+-- PostgreSQL grants EXECUTE to PUBLIC on new functions by default.
+-- Privileged order creation and reference generation must be restricted strictly to service_role.
+
+-- create_order_atomic: Only trusted backend services (service_role) may execute atomic order creation
+REVOKE EXECUTE ON FUNCTION public.create_order_atomic(jsonb, jsonb, text, text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.create_order_atomic(jsonb, jsonb, text, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.create_order_atomic(jsonb, jsonb, text, text) FROM authenticated;
+GRANT EXECUTE ON FUNCTION public.create_order_atomic(jsonb, jsonb, text, text) TO service_role;
+
+-- next_order_reference: Only trusted backend services may advance the sequence
+REVOKE EXECUTE ON FUNCTION public.next_order_reference() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.next_order_reference() FROM anon;
+REVOKE EXECUTE ON FUNCTION public.next_order_reference() FROM authenticated;
+GRANT EXECUTE ON FUNCTION public.next_order_reference() TO service_role;
+
+-- handle_new_customer: Internal trigger function only
+REVOKE EXECUTE ON FUNCTION public.handle_new_customer() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.handle_new_customer() FROM anon;
+REVOKE EXECUTE ON FUNCTION public.handle_new_customer() FROM authenticated;
+
+-- is_admin & current_user_is_admin: Required by authenticated RLS policies, blocked for anon & PUBLIC
+REVOKE EXECUTE ON FUNCTION public.is_admin(UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.is_admin(UUID) FROM anon;
+GRANT EXECUTE ON FUNCTION public.is_admin(UUID) TO authenticated, service_role;
+
+REVOKE EXECUTE ON FUNCTION public.current_user_is_admin() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.current_user_is_admin() FROM anon;
+GRANT EXECUTE ON FUNCTION public.current_user_is_admin() TO authenticated, service_role;
 
 -- 9.8 admin_settings
 CREATE POLICY "Only admins can view settings"

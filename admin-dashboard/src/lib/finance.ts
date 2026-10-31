@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from './supabase';
-import { FinanceEntry, DistributionRecord } from '../types';
+import { FinanceEntry, DistributionRecord, Order, AdminSettings } from '../types';
 
 const LOCAL_STORAGE_FINANCE_KEY = 'sawah_admin_finance_';
 const LOCAL_STORAGE_DIST_KEY = 'sawah_admin_distributions';
@@ -270,3 +270,57 @@ export function subscribeToDistributions(callback: (records: DistributionRecord[
     }
   };
 }
+
+export interface MonthlyFinancialSummary {
+  monthlyOrders: Order[];
+  monthlyRevenue: number;
+  monthlyFrameRevenue: number;
+  monthlyDeliveryCharge: number;
+  monthlyCOGS: number;
+  monthlyOtherCosts: number;
+  monthlyNetProfit: number;
+}
+
+/**
+ * Authoritative centralized calculation of monthly financials for Sawah.
+ * Harmonizes Dashboard and Finance views:
+ * Net Profit = Grand Total Revenue - COGS (direct unit costs) - Monthly Operating Overhead
+ */
+export function calculateMonthlyFinancials(
+  orders: Order[],
+  settings: AdminSettings | null,
+  periodYearMonth?: string
+): MonthlyFinancialSummary {
+  const targetPeriod = periodYearMonth || new Date().toISOString().slice(0, 7);
+  const [targetYear, targetMonth] = targetPeriod.split('-').map(Number);
+
+  const completedOrders = orders.filter((o) => {
+    if (o.status !== 'Completed') return false;
+    const date = new Date(o.createdAt);
+    return date.getFullYear() === targetYear && date.getMonth() + 1 === targetMonth;
+  });
+
+  const monthlyRevenue = completedOrders.reduce((sum, o) => sum + (o.grandTotal || 0), 0);
+  const monthlyFrameRevenue = completedOrders.reduce((sum, o) => sum + (o.totalPrice || 0), 0);
+  const monthlyDeliveryCharge = completedOrders.reduce((sum, o) => sum + (o.deliveryCharge || 0), 0);
+
+  // COGS Calculation (direct product costs per unit sold)
+  const monthlyCOGS = completedOrders.reduce((sum, o) => {
+    const productCost = settings?.productCosts?.[o.productType] || 0;
+    return sum + (o.quantity * productCost);
+  }, 0);
+
+  const monthlyOtherCosts = settings?.monthlyCosts?.[targetPeriod] ?? 0;
+  const monthlyNetProfit = monthlyRevenue - monthlyCOGS - monthlyOtherCosts;
+
+  return {
+    monthlyOrders: completedOrders,
+    monthlyRevenue,
+    monthlyFrameRevenue,
+    monthlyDeliveryCharge,
+    monthlyCOGS,
+    monthlyOtherCosts,
+    monthlyNetProfit,
+  };
+}
+

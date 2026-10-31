@@ -10,7 +10,8 @@ import {
   addFinanceEntry, 
   deleteFinanceEntry, 
   logDistribution, 
-  subscribeToDistributions 
+  subscribeToDistributions,
+  calculateMonthlyFinancials 
 } from '../lib/finance';
 import { subscribeToOrders } from '../lib/orders';
 import { subscribeToSettings, updateAdminSettings } from '../lib/settings';
@@ -89,32 +90,20 @@ export function Finance({ onPageChange }: FinanceProps) {
     const completedOrders = orders.filter(o => o.status === 'Completed');
     const totalRevenue = completedOrders.reduce((sum, o) => sum + o.grandTotal, 0);
     
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-    const monthOrders = completedOrders.filter(o => o.createdAt >= monthStart);
-    const monthlyRevenue = monthOrders.reduce((sum, o) => sum + o.grandTotal, 0);
+    const monthly = calculateMonthlyFinancials(orders, settings, currentMonth);
     
     const totalReinvested = reinvestments.reduce((sum, r) => sum + r.amount, 0);
     const totalWithdrawn = withdrawals.reduce((sum, w) => sum + w.amount, 0);
     const totalInvested = investments.reduce((sum, i) => sum + i.amount, 0);
-    
-    // COGS Calculation
-    const monthlyCOGS = monthOrders.reduce((sum, o) => {
-      const productCost = settings?.productCosts?.[o.productType] || 0;
-      return sum + (o.quantity * productCost);
-    }, 0);
-
-    const monthlyOtherCosts = settings?.monthlyCosts?.[currentMonth] ?? 0;
-    const monthlyNetProfit = monthlyRevenue - monthlyCOGS - monthlyOtherCosts;
 
     return {
       totalRevenue,
-      monthlyRevenue,
-      monthlyCOGS,
+      monthlyRevenue: monthly.monthlyRevenue,
+      monthlyCOGS: monthly.monthlyCOGS,
       totalReinvested,
       totalWithdrawn,
       totalInvested,
-      monthlyNetProfit,
+      monthlyNetProfit: monthly.monthlyNetProfit,
       netRemaining: totalRevenue - totalReinvested - totalWithdrawn
     };
   }, [orders, reinvestments, withdrawals, investments, settings, currentMonth]);

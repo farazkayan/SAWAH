@@ -1,0 +1,36 @@
+# Sawah Supabase Configuration
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage", "graphql_public"]
+
+# ==============================================================================
+# EDGE FUNCTIONS GATEWAY JWT CONFIGURATION
+# ==============================================================================
+# 1. artwork-storage:
+#    verify_jwt = false
+#    Rationale: Supports guest checkout customer uploads where users do not have
+#    a Supabase Auth session. Code-level authorization strictly validates short-lived
+#    guest session tokens (rate-limited, quota-enforced) or Supabase user tokens.
+#
+# 2. order-operations:
+#    verify_jwt = false
+#    Rationale: Supports guest checkout orders. Code enforces strict server-side
+#    pricing calculation, phone number validation, idempotency fingerprinting,
+#    and transactional order creation via create_order_atomic (granted only to service_role).
+#
+# 3. artwork-retention-cleanup:
+#    verify_jwt = false
+#    Rationale: Triggered by scheduled cron jobs (pg_net) using a dedicated random
+#    x-cron-secret stored in Supabase Vault (decrypted at execution time).
+#    Code verifies the x-cron-secret header, service_role key, or verified admin token.
+
+[functions.artwork-storage]
+verify_jwt = false
+
+[functions.order-operations]
+verify_jwt = false
+
+[functions.artwork-retention-cleanup]
+verify_jwt = false
