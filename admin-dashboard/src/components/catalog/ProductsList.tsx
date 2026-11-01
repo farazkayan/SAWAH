@@ -19,22 +19,28 @@ import {
   Loader2,
   SlidersHorizontal,
   RefreshCw,
+  FileCode2,
 } from 'lucide-react';
+import { ProductComposeModal } from './ProductComposeModal';
+import { StagedProduct } from '../../lib/yaml-importer/types';
 
 interface ProductsListProps {
   onEditProduct: (product: AdminProduct) => void;
   onNewProduct: () => void;
+  onImportProducts?: (products: StagedProduct[]) => void;
 }
 
 export const ProductsList: React.FC<ProductsListProps> = ({
   onEditProduct,
   onNewProduct,
+  onImportProducts,
 }) => {
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [collections, setCollections] = useState<AdminCollection[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | CatalogStatus>('all');
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -99,6 +105,16 @@ export const ProductsList: React.FC<ProductsListProps> = ({
             className="btn-secondary text-xs p-2.5 flex items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsImportModalOpen(true)}
+            className="btn-secondary text-xs py-2 px-3.5 flex items-center gap-2 border-sawah-border hover:border-sawah-cream"
+            title="Import products from YAML Compose configuration"
+          >
+            <FileCode2 className="w-4 h-4 text-emerald-400" />
+            <span>Import</span>
           </button>
 
           <button
@@ -302,6 +318,21 @@ export const ProductsList: React.FC<ProductsListProps> = ({
           </div>
         </div>
       )}
+
+      {/* Product Compose Importer Modal */}
+      <ProductComposeModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        availableCollections={collections}
+        onConfirmImport={(stagedProducts) => {
+          setIsImportModalOpen(false);
+          if (onImportProducts) {
+            onImportProducts(stagedProducts);
+          } else {
+            showToast(`Staged ${stagedProducts.length} product(s)`, 'info');
+          }
+        }}
+      />
     </div>
   );
 };

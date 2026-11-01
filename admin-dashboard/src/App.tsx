@@ -25,6 +25,7 @@ import { Order, AdminSettings } from './types';
 import { subscribeToOrders } from './lib/orders';
 import { subscribeToSettings } from './lib/settings';
 import { motion, AnimatePresence } from 'motion/react';
+import { StagedProduct } from './lib/yaml-importer/types';
 
 type Page = 
   | 'dashboard' 
@@ -51,6 +52,17 @@ function AppContent() {
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [selectedProductId, setSelectedProductId] = useState<string | undefined>(undefined);
   const [selectedCollectionId, setSelectedCollectionId] = useState<string | undefined>(undefined);
+  const [stagedQueue, setStagedQueue] = useState<StagedProduct[]>([]);
+  const [stagedIndex, setStagedIndex] = useState<number>(0);
+  const [savedStagedIds, setSavedStagedIds] = useState<string[]>([]);
+
+  const handleImportProducts = (items: StagedProduct[]) => {
+    setStagedQueue(items);
+    setStagedIndex(0);
+    setSavedStagedIds([]);
+    setSelectedProductId(undefined);
+    setCurrentPage('product-new');
+  };
 
   useEffect(() => {
     if (user) {
@@ -183,13 +195,33 @@ function AppContent() {
                     setSelectedProductId(undefined);
                     setCurrentPage('product-new');
                   }}
+                  onImportProducts={handleImportProducts}
                 />
               )}
               {(currentPage === 'product-new' || currentPage === 'product-edit') && (
                 <ProductEditor
                   productId={selectedProductId}
                   onBack={() => setCurrentPage('products')}
-                  onSaved={() => setCurrentPage('products')}
+                  onSaved={() => {
+                    if (stagedQueue.length > 0 && stagedIndex < stagedQueue.length - 1) {
+                      setStagedIndex((prev) => prev + 1);
+                    } else {
+                      setCurrentPage('products');
+                    }
+                  }}
+                  stagedQueue={stagedQueue}
+                  stagedIndex={stagedIndex}
+                  onSelectStagedIndex={setStagedIndex}
+                  onClearStagedQueue={() => {
+                    setStagedQueue([]);
+                    setStagedIndex(0);
+                    setSavedStagedIds([]);
+                  }}
+                  onStagedProductSaved={(stagedId, savedProd) => {
+                    setSavedStagedIds((prev) => [...prev, stagedId, savedProd.slug, savedProd.id]);
+                  }}
+                  savedStagedIds={savedStagedIds}
+                  onImportProducts={handleImportProducts}
                 />
               )}
               {currentPage === 'collections' && (

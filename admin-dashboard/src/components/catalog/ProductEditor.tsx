@@ -12,22 +12,40 @@ import {
 } from '../../lib/catalog';
 import { ProductImageManager } from './ProductImageManager';
 import { showToast } from '../../lib/toast';
-import { ArrowLeft, Save, Loader2, Sparkles, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Save, Loader2, Sparkles, ExternalLink, FileCode2 } from 'lucide-react';
+import { StagedImportBanner } from './StagedImportBanner';
+import { ProductComposeModal } from './ProductComposeModal';
+import { StagedProduct } from '../../lib/yaml-importer/types';
 
 interface ProductEditorProps {
   productId?: string; // If undefined, new product
   onBack: () => void;
   onSaved: (product: AdminProduct) => void;
+  stagedQueue?: StagedProduct[];
+  stagedIndex?: number;
+  onSelectStagedIndex?: (index: number) => void;
+  onClearStagedQueue?: () => void;
+  onStagedProductSaved?: (stagedId: string, savedProduct: AdminProduct) => void;
+  savedStagedIds?: string[];
+  onImportProducts?: (products: StagedProduct[]) => void;
 }
 
 export const ProductEditor: React.FC<ProductEditorProps> = ({
   productId,
   onBack,
   onSaved,
+  stagedQueue,
+  stagedIndex = 0,
+  onSelectStagedIndex,
+  onClearStagedQueue,
+  onStagedProductSaved,
+  savedStagedIds = [],
+  onImportProducts,
 }) => {
   const [loading, setLoading] = useState(Boolean(productId));
   const [saving, setSaving] = useState(false);
   const [collections, setCollections] = useState<AdminCollection[]>([]);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
   // Form State
   const [name, setName] = useState('');
@@ -50,6 +68,37 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
   const [currentProduct, setCurrentProduct] = useState<AdminProduct | null>(null);
 
   const [effectiveProductId, setEffectiveProductId] = useState<string | undefined>(productId);
+
+  const populateFromStaged = (item: StagedProduct) => {
+    setName(item.name);
+    setSlug(item.slug);
+    setTagline(item.tagline || '');
+    setDescription(item.description || '');
+    setBasePrice(item.base_price || 499);
+    setStatus(item.status || 'draft');
+    setDimensions(item.dimensions || '210 × 297 mm');
+    setFinish(item.finish || 'black');
+    setOrientation(item.orientation || 'portrait');
+    setProfileDepth(item.profile_depth || '24mm');
+    setProfileWidth(item.profile_width || '20mm');
+    setGlazing(item.glazing || 'Clear Optical Acrylic Glazing');
+    setWeightEstimate(item.weight_estimate || '1.1 kg');
+    setFeatured(Boolean(item.featured));
+    setSortOrder(item.sort_order || 0);
+    setSelectedCollections(item.collection_ids || []);
+    setImages([]);
+    setEffectiveProductId(undefined);
+    setCurrentProduct(null);
+  };
+
+  useEffect(() => {
+    if (!productId && stagedQueue && stagedQueue.length > 0 && stagedIndex !== undefined) {
+      const activeStaged = stagedQueue[stagedIndex];
+      if (activeStaged) {
+        populateFromStaged(activeStaged);
+      }
+    }
+  }, [productId, stagedQueue, stagedIndex]);
 
   useEffect(() => {
     setEffectiveProductId(productId);
@@ -207,6 +256,10 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
         showToast('Product created successfully', 'success');
       }
 
+      if (stagedQueue && stagedIndex !== undefined && stagedQueue[stagedIndex]) {
+        onStagedProductSaved?.(stagedQueue[stagedIndex].id, saved);
+      }
+
       onSaved(saved);
     } catch (err: any) {
       console.error(err);
@@ -261,6 +314,16 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
           )}
 
           <button
+            type="button"
+            onClick={() => setIsImportModalOpen(true)}
+            className="btn-secondary text-xs flex items-center gap-1.5 py-2 px-3 border-sawah-border hover:border-sawah-cream"
+            title="Import products from YAML Compose configuration"
+          >
+            <FileCode2 className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Import</span>
+          </button>
+
+          <button
             type="submit"
             disabled={saving}
             className="btn-primary text-xs flex items-center gap-2 py-2 px-5"
@@ -270,6 +333,22 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Staged Import Queue Banner if active */}
+      {stagedQueue && stagedQueue.length > 0 && (
+        <StagedImportBanner
+          queue={stagedQueue}
+          currentIndex={stagedIndex || 0}
+          onSelectIndex={onSelectStagedIndex || (() => {})}
+          onClearQueue={onClearStagedQueue || (() => {})}
+          onNext={() => {
+            if (onSelectStagedIndex && stagedIndex !== undefined && stagedIndex < stagedQueue.length - 1) {
+              onSelectStagedIndex(stagedIndex + 1);
+            }
+          }}
+          savedProductIds={savedStagedIds}
+        />
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column: Form Details (8 cols) */}
@@ -490,6 +569,22 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Product Compose Importer Modal */}
+      <ProductComposeModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        availableCollections={collections}
+        onConfirmImport={(stagedProducts) => {
+          setIsImportModalOpen(false);
+          if (onImportProducts) {
+            onImportProducts(stagedProducts);
+          } else if (stagedProducts.length > 0) {
+            populateFromStaged(stagedProducts[0]);
+            showToast(`Populated form with "${stagedProducts[0].name}"`, 'success');
+          }
+        }}
+      />
     </form>
   );
 };
