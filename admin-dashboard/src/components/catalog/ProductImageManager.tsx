@@ -9,6 +9,7 @@ import {
 } from '../../lib/catalog';
 import {
   detectFileSignature,
+  isAllowedArtworkFile,
   inspectPdfDocument,
   renderPdfPageToWebp,
   convertImageToWebp,
@@ -90,12 +91,22 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
       const file = files[i];
       setProcessingStage(`Inspecting (${i + 1}/${files.length}): ${file.name}`);
 
+      // 1. Initial format verification at file-selection and drag-and-drop entry points
+      if (!isAllowedArtworkFile(file)) {
+        showToast(
+          `Unsupported file format: "${file.name}". Please provide a PDF (.pdf) or JPEG/PNG/WebP image.`,
+          'error'
+        );
+        continue;
+      }
+
       try {
+        // 2. Strict Magic-Byte Security Validation (%PDF for PDFs, 0xFF 0xD8 0xFF for JPEG, etc.)
         const format: SupportedArtworkFormat | 'unsupported' = await detectFileSignature(file);
 
         if (format === 'unsupported') {
           showToast(
-            `Unsupported file format: "${file.name}". Please provide a PDF or JPEG/PNG/WebP image.`,
+            `Unsupported file format or corrupted binary: "${file.name}". Only valid PDF, JPEG, PNG, and WebP files are accepted.`,
             'error'
           );
           continue;
@@ -110,45 +121,23 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
             continue;
           }
 
-          if (info.numPages === 1) {
-            // Single page PDF: Convert directly to WebP
-            setProcessingStage(`Rendering PDF page 1 to WebP: ${file.name}...`);
-            const converted = await renderPdfPageToWebp(file, 1, { quality: 0.92, targetDpi: 300 });
-
-            newStaged.push({
-              id: `${file.name}-p1-${Date.now()}-${Math.random()}`,
-              originalFile: file,
-              originalFormat: 'pdf',
-              sourceType: 'pdf-page',
-              pageNumber: 1,
-              totalPages: 1,
-              webpFile: converted.webpFile,
-              previewUrl: converted.previewUrl,
-              width: converted.width,
-              height: converted.height,
-              fileSizeBytes: converted.fileSizeBytes,
-              status: 'ready',
-            });
-          } else {
-            // Multi-page PDF: Queue for page selection
-            // Generate quick preview of page 1
-            let previewUrl: string | undefined;
-            try {
-              const p1 = await renderPdfPageToWebp(file, 1, { quality: 0.75, targetDpi: 150 });
-              previewUrl = p1.previewUrl;
-            } catch {
-              // Ignore preview render failure
-            }
-
-            newPendingPdfs.push({
-              id: `${file.name}-${Date.now()}-${Math.random()}`,
-              file,
-              numPages: info.numPages,
-              selectedPages: [1], // Default select page 1
-              converting: false,
-              firstPagePreviewUrl: previewUrl,
-            });
+          // Always display the PDF page-count tray and allow page selection and conversion
+          let previewUrl: string | undefined;
+          try {
+            const p1 = await renderPdfPageToWebp(file, 1, { quality: 0.75, targetDpi: 150 });
+            previewUrl = p1.previewUrl;
+          } catch (prevErr) {
+            console.warn(`Could not render first page preview for ${file.name}:`, prevErr);
           }
+
+          newPendingPdfs.push({
+            id: `${file.name}-${Date.now()}-${Math.random()}`,
+            file,
+            numPages: info.numPages,
+            selectedPages: [1], // Default select page 1
+            converting: false,
+            firstPagePreviewUrl: previewUrl,
+          });
         } else {
           // Conventional Image: Convert directly to WebP
           setProcessingStage(`Optimizing image to WebP: ${file.name}...`);
@@ -480,9 +469,11 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
             ref={fileInputRef}
             type="file"
             multiple
-            accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf"
+            accept=".pdf,application/pdf,.jpg,.jpeg,image/jpeg,.png,image/png,.webp,image/webp"
             onChange={(e) => {
-              if (e.target.files) handleSelectedFiles(e.target.files);
+              if (e.target.files && e.target.files.length > 0) {
+                handleSelectedFiles(e.target.files);
+              }
             }}
             disabled={uploading || Boolean(processingStage)}
             className="hidden"
@@ -492,17 +483,35 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
 
       {/* Drag & Drop Target Zone */}
       <div
+        role="button"
+        tabIndex={0}
+        aria-label="Upload artwork PDF documents or images"
+        onClick={() => {
+          if (!uploading && !processingStage) {
+            fileInputRef.current?.click();
+          }
+        }}
+        onKeyDown={(e) => {
+          if ((e.key === 'Enter' || e.key === ' ') && !uploading && !processingStage) {
+            e.preventDefault();
+            fileInputRef.current?.click();
+          }
+        }}
         onDragOver={(e) => {
           e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
           setIsDragging(true);
         }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={(e) => {
           e.preventDefault();
           setIsDragging(false);
-          if (e.dataTransfer.files) handleSelectedFiles(e.dataTransfer.files);
+          const droppedFiles = e.dataTransfer.files;
+          if (droppedFiles && droppedFiles.length > 0) {
+            handleSelectedFiles(droppedFiles);
+          }
         }}
-        className={`border-2 border-dashed rounded-lg p-6 text-center transition-all ${
+        className={`border-2 border-dashed rounded-lg p-6 text-center transition-all cursor-pointer ${
           isDragging
             ? 'border-sawah-cream bg-sawah-sidebar/80 scale-[1.01]'
             : 'border-sawah-border bg-sawah-sidebar/20 hover:border-sawah-border/80'
@@ -514,10 +523,10 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
             <ImageIcon className="w-6 h-6 text-sawah-success" />
           </div>
           <p className="text-xs text-sawah-cream font-medium">
-            Drag and drop artwork PDF documents or images here
+            Drag and drop artwork PDF documents or images here, or click to browse
           </p>
           <p className="text-[11px] text-sawah-muted mt-1 max-w-md mx-auto">
-            PDFs (multi-page supported), JPEG, PNG, or WebP. Originals remain on your computer; only optimized WebP files will be stored in Backblaze B2.
+            Accepts PDF (.pdf), JPEG (.jpg, .jpeg), PNG (.png), or WebP (.webp). Originals remain on your computer; only optimized WebP files will be stored in Backblaze B2.
           </p>
         </div>
 
@@ -537,14 +546,14 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
         </div>
       )}
 
-      {/* MULTI-PAGE PDF SELECTION SECTION */}
+      {/* PDF DOCUMENT SELECTION SECTION */}
       {pendingPdfs.length > 0 && (
         <div className="p-4 bg-sawah-card border border-sawah-warning/50 rounded-lg space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <FileText className="w-4 h-4 text-sawah-warning" />
               <h5 className="text-xs font-semibold uppercase tracking-wider text-sawah-cream">
-                Multi-Page PDF Detected: Select Pages to Import
+                PDF Document Detected: Select Pages to Import
               </h5>
             </div>
             <span className="text-[11px] font-mono text-sawah-muted">

@@ -3,15 +3,19 @@ import assert from 'node:assert/strict';
 import {
   detectFileSignature,
   sanitizeBaseName,
+  isAllowedArtworkFile,
+  ALLOWED_ARTWORK_EXTENSIONS,
+  ALLOWED_ARTWORK_MIME_TYPES,
 } from './media-converter';
 
-function createMockFile(content: Uint8Array | number[] | string, name = 'test.dat') {
+function createMockFile(content: Uint8Array | number[] | string, name = 'test.dat', type = '') {
   const bytes = typeof content === 'string'
     ? new TextEncoder().encode(content)
     : new Uint8Array(content);
 
   return {
     name,
+    type,
     size: bytes.byteLength,
     slice: (start: number, end: number) => ({
       arrayBuffer: async () => bytes.slice(start, end).buffer,
@@ -22,7 +26,27 @@ function createMockFile(content: Uint8Array | number[] | string, name = 'test.da
 describe('Media Converter Pipeline Tests', () => {
   describe('detectFileSignature() Magic Byte Validation', () => {
     it('detects PDF signature (%PDF-) accurately', async () => {
-      const mockPdf = createMockFile('%PDF-1.7\n%âãÏÓ\n1 0 obj\n<<>>', 'artwork.pdf');
+      const mockPdf = createMockFile('%PDF-1.7\n%âãÏÓ\n1 0 obj\n<<>>', 'artwork.pdf', 'application/pdf');
+      const sig = await detectFileSignature(mockPdf);
+      assert.strictEqual(sig, 'pdf');
+    });
+
+    it('detects PDF signature (%PDF) accurately without hyphen', async () => {
+      const mockPdf = createMockFile('%PDF 1.4\n1 0 obj\n<<>>', 'document.pdf', 'application/pdf');
+      const sig = await detectFileSignature(mockPdf);
+      assert.strictEqual(sig, 'pdf');
+    });
+
+    it('detects PDF signature (%PDF) with leading UTF-8 BOM bytes', async () => {
+      const bomPdf = [0xef, 0xbb, 0xbf, 0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x35, 0x0a];
+      const mockPdf = createMockFile(bomPdf, 'bom_export.pdf', 'application/pdf');
+      const sig = await detectFileSignature(mockPdf);
+      assert.strictEqual(sig, 'pdf');
+    });
+
+    it('detects PDF signature (%PDF) with leading comments/whitespace within first 1024 bytes', async () => {
+      const paddedPdf = '   \n\n%PDF-1.6\ntrailer\n<<>>';
+      const mockPdf = createMockFile(paddedPdf, 'spaced.pdf', 'application/pdf');
       const sig = await detectFileSignature(mockPdf);
       assert.strictEqual(sig, 'pdf');
     });
@@ -87,6 +111,29 @@ describe('Media Converter Pipeline Tests', () => {
     it('falls back to "artwork" if name resolves empty', () => {
       assert.strictEqual(sanitizeBaseName('.pdf'), 'artwork');
       assert.strictEqual(sanitizeBaseName('!!!.png'), 'artwork');
+    });
+  });
+
+  describe('isAllowedArtworkFile Allowlist Verification', () => {
+    it('accepts valid PDF extensions and MIME types', () => {
+      assert.strictEqual(isAllowedArtworkFile({ name: 'poster.pdf', type: 'application/pdf' }), true);
+      assert.strictEqual(isAllowedArtworkFile({ name: 'poster.PDF', type: '' }), true);
+      assert.strictEqual(isAllowedArtworkFile({ name: 'blob', type: 'application/pdf' }), true);
+      assert.strictEqual(isAllowedArtworkFile({ name: 'scan.pdf', type: 'application/x-pdf' }), true);
+    });
+
+    it('accepts valid JPEG, PNG, and WebP extensions and MIME types', () => {
+      assert.strictEqual(isAllowedArtworkFile({ name: 'photo.jpg', type: 'image/jpeg' }), true);
+      assert.strictEqual(isAllowedArtworkFile({ name: 'photo.jpeg', type: 'image/jpeg' }), true);
+      assert.strictEqual(isAllowedArtworkFile({ name: 'artwork.png', type: 'image/png' }), true);
+      assert.strictEqual(isAllowedArtworkFile({ name: 'studio.webp', type: 'image/webp' }), true);
+    });
+
+    it('rejects unsupported extensions and MIME types', () => {
+      assert.strictEqual(isAllowedArtworkFile({ name: 'script.exe', type: 'application/x-msdownload' }), false);
+      assert.strictEqual(isAllowedArtworkFile({ name: 'archive.zip', type: 'application/zip' }), false);
+      assert.strictEqual(isAllowedArtworkFile({ name: 'notes.txt', type: 'text/plain' }), false);
+      assert.strictEqual(isAllowedArtworkFile({ name: 'index.html', type: 'text/html' }), false);
     });
   });
 
