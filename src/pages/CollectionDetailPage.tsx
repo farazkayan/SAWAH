@@ -10,6 +10,7 @@ import {
 import { useCart } from '../context/CartContext';
 import { CollectionCoverMedia } from '../components/ui/CollectionCoverMedia';
 import { ProductMedia } from '../components/ui/ProductMedia';
+import { IncludedCoordinatedDesigns } from '../components/ui/IncludedCoordinatedDesigns';
 import { formatPrice } from '../utils/pricing';
 import {
   ArrowLeft,
@@ -20,6 +21,8 @@ import {
   Ruler,
   Layers,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Minus,
   Plus,
 } from 'lucide-react';
@@ -36,6 +39,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const [setQuantity, setSetQuantity] = useState<number>(1);
   const [isPurchased, setIsPurchased] = useState(false);
   const [addedProductId, setAddedProductId] = useState<string | null>(null);
+  const [isDetailedGridExpanded, setIsDetailedGridExpanded] = useState(false);
 
   useEffect(() => {
     async function loadData() {
@@ -234,6 +238,9 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 </div>
               </div>
 
+              {/* Curated Display of Included Coordinated Designs */}
+              <IncludedCoordinatedDesigns products={includedProducts} />
+
               {/* Complete Collection Purchase Box */}
               <div className="bg-[#FAF8F5] border border-[#1F211D] p-5 sm:p-6 rounded-[2px] space-y-4">
                 <div className="flex items-baseline justify-between">
@@ -334,7 +341,10 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-8 max-w-4xl">
-            {includedProducts.map((product) => {
+            {(isDetailedGridExpanded || includedProducts.length <= 4
+              ? includedProducts
+              : includedProducts.slice(0, 4)
+            ).map((product) => {
               const isAddedThis = addedProductId === product.id;
 
               return (
@@ -423,6 +433,29 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               );
             })}
           </div>
+
+          {includedProducts.length > 4 && (
+            <div className="pt-8 text-center max-w-4xl">
+              <button
+                type="button"
+                onClick={() => setIsDetailedGridExpanded((prev) => !prev)}
+                className="px-6 py-3 border border-[#1F211D] bg-[#FAF8F5] hover:bg-[#1F211D] text-[#1F211D] hover:text-white text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                aria-expanded={isDetailedGridExpanded}
+              >
+                {isDetailedGridExpanded ? (
+                  <>
+                    <span>Show Fewer Designs (2 rows)</span>
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  </>
+                ) : (
+                  <>
+                    <span>View All {includedProducts.length} Designs (+{includedProducts.length - 4} more)</span>
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </div>
       </section>
 

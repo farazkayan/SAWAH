@@ -4,6 +4,7 @@ import { Collection, Product } from '../types';
 import { getCollections, getProducts, getCollectionPricing, subscribeToCatalog } from '../services/product-service';
 import { useCart } from '../context/CartContext';
 import { CollectionCoverMedia } from '../components/ui/CollectionCoverMedia';
+import { IncludedCoordinatedDesigns } from '../components/ui/IncludedCoordinatedDesigns';
 import { formatPrice } from '../utils/pricing';
 import { ArrowRight, ShoppingBag, Check, Sparkles, Layers } from 'lucide-react';
 
@@ -201,32 +202,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
 
 
                       {/* Curated Display of Included Individual Designs */}
-                      <div className="pt-2 space-y-2">
-                        <span className="text-[11px] font-mono tracking-[0.14em] uppercase text-[#77766C] block">
-                          Included Coordinated Designs ({includedProds.length}):
-                        </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          {includedProds.map((prod) => (
-                            <Link
-                              key={prod.id}
-                              href={`/products/${prod.slug}`}
-                              className="group/item p-2.5 bg-white border border-[#DED8CC] rounded-[1px] hover:border-[#1F211D] transition-all flex items-center justify-between"
-                            >
-                              <div className="min-w-0 pr-2">
-                                <span className="block text-xs font-medium text-[#1F211D] group-hover/item:text-[#F15B3B] truncate">
-                                  {prod.name}
-                                </span>
-                                <span className="text-[10px] font-mono text-[#77766C] block">
-                                  {prod.dimensions}
-                                </span>
-                              </div>
-                              <span className="text-[10px] font-mono text-[#77766C] group-hover/item:text-[#1F211D] shrink-0">
-                                ৳499 &rarr;
-                              </span>
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
+                      <IncludedCoordinatedDesigns products={includedProds} />
                     </div>
 
                     {/* Purchasing & Explore Actions */}
