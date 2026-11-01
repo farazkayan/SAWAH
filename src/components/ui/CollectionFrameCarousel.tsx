@@ -39,7 +39,7 @@ function FrameArtworkFallback({ orientation }: { orientation: 'portrait' | 'land
 /**
  * Individual Frame Card inside the collection preview carousel.
  * Renders the authentic handcrafted Sawah A4 frame profile (Matte Black or Studio White)
- * around the product's primary cover photograph.
+ * around the product's primary cover photograph with true-to-life proportions.
  */
 function CarouselFrameItem({
   product,
@@ -49,31 +49,43 @@ function CarouselFrameItem({
   priority?: boolean;
 }) {
   const resolvedUrl = getProductMediaUrl(product.imagePath);
+  const localFallback = product.imagePath?.startsWith('/') ? product.imagePath : `/${product.imagePath}`;
+  const [displaySrc, setDisplaySrc] = useState(resolvedUrl || localFallback);
   const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(!resolvedUrl);
+  const [failed, setFailed] = useState(false);
 
   const isLandscape = product.orientation === 'landscape';
   const isBlack = product.finish !== 'white';
 
+  const handleImageError = () => {
+    if (localFallback && displaySrc !== localFallback) {
+      setDisplaySrc(localFallback);
+    } else {
+      setFailed(true);
+    }
+  };
+
   return (
     <div
-      className="shrink-0 flex flex-col items-center justify-center select-none py-2"
+      className="shrink-0 h-full flex items-center justify-center select-none py-1.5"
       data-testid={`carousel-frame-${product.id}`}
     >
-      {/* Physical Frame Object */}
+      {/* Physical Frame Object with Authentic Handcrafted Proportion */}
       <div
         className={`relative ${
-          isLandscape ? 'h-36 sm:h-44 md:h-52 aspect-[297/210]' : 'h-44 sm:h-52 md:h-60 aspect-[210/297]'
-        } rounded-[1px] transition-transform duration-300 hover:scale-[1.02]`}
+          isLandscape
+            ? 'h-[74%] sm:h-[78%] max-h-[220px] aspect-[297/210]'
+            : 'h-[82%] sm:h-[86%] max-h-[250px] aspect-[210/297]'
+        } rounded-[1px] transition-transform duration-200 hover:scale-[1.02]`}
         style={{
           boxShadow: isBlack
-            ? '0 6px 18px -3px rgba(20,20,18,0.32), 0 2px 6px -1px rgba(20,20,18,0.18)'
-            : '0 6px 18px -3px rgba(100,95,85,0.22), 0 2px 6px -1px rgba(100,95,85,0.12)',
+            ? '0 4px 12px -2px rgba(20,20,18,0.28), 0 2px 4px -1px rgba(20,20,18,0.14)'
+            : '0 4px 12px -2px rgba(100,95,85,0.2), 0 2px 4px -1px rgba(100,95,85,0.1)',
         }}
       >
         {/* Solid Moulding Structure */}
         <div
-          className={`absolute inset-0 rounded-[1px] border-[7px] sm:border-[8px] md:border-[9px] ${
+          className={`absolute inset-0 rounded-[1px] border-[5px] sm:border-[6px] md:border-[7px] ${
             isBlack ? 'bg-[#191A18] border-[#191A18]' : 'bg-[#FAF8F5] border-[#FAF8F5]'
           }`}
           style={{
@@ -90,22 +102,27 @@ function CarouselFrameItem({
             }}
           >
             {/* Real Product Photograph */}
-            {resolvedUrl && !failed && (
+            {displaySrc && !failed && (
               <img
-                src={resolvedUrl}
+                src={displaySrc}
+                srcSet={`${displaySrc} 1x, ${displaySrc} 2x`}
                 alt={product.name}
                 referrerPolicy="no-referrer"
                 loading={priority ? 'eager' : 'lazy'}
+                decoding="async"
                 onLoad={() => setLoaded(true)}
-                onError={() => setFailed(true)}
+                onError={handleImageError}
                 className={`absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-300 z-10 ${
                   loaded ? 'opacity-100' : 'opacity-0'
                 }`}
+                style={{
+                  imageRendering: 'auto',
+                }}
               />
             )}
 
             {/* Fallback Artwork if loading or failed */}
-            {(!resolvedUrl || failed || !loaded) && (
+            {(!displaySrc || failed || !loaded) && (
               <FrameArtworkFallback orientation={product.orientation} />
             )}
 
@@ -121,11 +138,6 @@ function CarouselFrameItem({
           </div>
         </div>
       </div>
-
-      {/* Frame Identification Label */}
-      <span className="text-[10px] font-mono tracking-wider uppercase text-[#77766C] mt-2 block truncate max-w-[140px] text-center">
-        {product.finish.toUpperCase()} · {isLandscape ? 'LANDSCAPE' : 'PORTRAIT'}
-      </span>
     </div>
   );
 }
@@ -299,10 +311,10 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
   if (eligibleProducts.length === 1) {
     return (
       <div
-        className={`relative w-full h-full min-h-[220px] bg-[#EFE9DF] overflow-hidden flex items-center justify-center p-4 sm:p-6 select-none ${className}`}
+        className={`relative w-full h-full bg-[#EFE9DF] overflow-hidden flex items-center justify-center p-3 select-none ${className}`}
         data-testid="collection-single-frame-preview"
       >
-        <div className="absolute inset-2 border border-[#DED8CC]/60 pointer-events-none" />
+        <div className="absolute inset-1.5 border border-[#DED8CC]/50 pointer-events-none" />
         <CarouselFrameItem product={eligibleProducts[0]} priority={priority} />
       </div>
     );
@@ -311,7 +323,7 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full min-h-[220px] bg-[#EFE9DF] overflow-hidden select-none flex items-center ${className}`}
+      className={`relative w-full h-full bg-[#EFE9DF] overflow-hidden select-none flex items-center ${className}`}
       style={{
         // Critical: touch-action pan-y ensures horizontal gestures belong to carousel,
         // while vertical page scrolling remains completely unaffected and butter-smooth on mobile!
@@ -329,22 +341,22 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
       data-testid="collection-preview-carousel"
     >
       {/* Architectural subtle perimeter line */}
-      <div className="absolute inset-2 border border-[#DED8CC]/60 pointer-events-none z-10" />
+      <div className="absolute inset-1.5 border border-[#DED8CC]/50 pointer-events-none z-10" />
 
       {/* Gentle left/right edge fade for curated gallery vignette */}
-      <div className="absolute left-0 inset-y-0 w-8 sm:w-12 bg-gradient-to-r from-[#EFE9DF] to-transparent pointer-events-none z-20" />
-      <div className="absolute right-0 inset-y-0 w-8 sm:w-12 bg-gradient-to-l from-[#EFE9DF] to-transparent pointer-events-none z-20" />
+      <div className="absolute left-0 inset-y-0 w-6 sm:w-10 bg-gradient-to-r from-[#EFE9DF] to-transparent pointer-events-none z-20" />
+      <div className="absolute right-0 inset-y-0 w-6 sm:w-10 bg-gradient-to-l from-[#EFE9DF] to-transparent pointer-events-none z-20" />
 
       {/* Continuous Translation Track */}
       <div
         ref={trackRef}
-        className="flex items-center gap-6 sm:gap-8 px-4 will-change-transform"
+        className="flex items-center h-full gap-3.5 sm:gap-4.5 px-3 will-change-transform"
         style={{
           transform: 'translate3d(0, 0, 0)',
         }}
       >
         {/* Set 1 (measured to calculate seamless modulo wrap-around) */}
-        <div ref={singleSetRef} className="flex items-center gap-6 sm:gap-8 shrink-0">
+        <div ref={singleSetRef} className="flex items-center h-full gap-3.5 sm:gap-4.5 shrink-0">
           {eligibleProducts.map((p, idx) => (
             <CarouselFrameItem key={`set0-${p.id}`} product={p} priority={priority && idx === 0} />
           ))}
@@ -353,12 +365,12 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
         {/* Set 2 & Set 3 for seamless loop */}
         {duplicateCount > 1 && (
           <>
-            <div className="flex items-center gap-6 sm:gap-8 shrink-0" aria-hidden="true">
+            <div className="flex items-center h-full gap-3.5 sm:gap-4.5 shrink-0" aria-hidden="true">
               {eligibleProducts.map((p) => (
                 <CarouselFrameItem key={`set1-${p.id}`} product={p} />
               ))}
             </div>
-            <div className="flex items-center gap-6 sm:gap-8 shrink-0" aria-hidden="true">
+            <div className="flex items-center h-full gap-3.5 sm:gap-4.5 shrink-0" aria-hidden="true">
               {eligibleProducts.map((p) => (
                 <CarouselFrameItem key={`set2-${p.id}`} product={p} />
               ))}

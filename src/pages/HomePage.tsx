@@ -43,6 +43,7 @@ const FlowingCatalogueItem: React.FC<FlowingCatalogueItemProps> = React.memo(({ 
         size="ribbon"
         showMat={true}
         showGlassSheen={true}
+        priority={true}
       />
     </Link>
   );
@@ -465,7 +466,7 @@ export const HomePage: React.FC = () => {
                 enableRollingZIndex={true}
                 responsive={true}
                 grabCursor={true}
-                className="w-full h-full scale-105"
+                className="w-full h-full"
               >
                 {allProducts.map((prod) => (
                   <FlowingCatalogueItem key={prod.id} product={prod} />

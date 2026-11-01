@@ -150,11 +150,11 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
                   <div
                     className={`lg:col-span-7 bg-[#EFE9DF] border-b lg:border-b-0 ${
                       isReversed ? 'lg:order-2 lg:border-l' : 'lg:order-1 lg:border-r'
-                    } border-[#DED8CC] flex items-center justify-center p-6 sm:p-10 relative group`}
+                    } border-[#DED8CC] relative group min-h-[300px] sm:min-h-[360px] lg:min-h-[400px] flex items-center justify-center overflow-hidden`}
                   >
                     <Link
                       href={`/collections/${col.slug}`}
-                      className="block w-full max-w-lg cursor-pointer"
+                      className="block w-full h-full cursor-pointer"
                       aria-label={`Explore ${col.title}`}
                     >
                       <CollectionCoverMedia
@@ -162,7 +162,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
                         imagePath={col.imagePath}
                         title={col.title}
                         products={includedProds}
-                        className="shadow-sm rounded-[1px] transition-transform duration-300 group-hover:scale-[1.01]"
+                        className="w-full h-full"
                       />
                     </Link>
                   </div>

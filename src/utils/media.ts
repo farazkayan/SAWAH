@@ -28,11 +28,19 @@ export function getProductMediaUrl(pathOrKey?: string | null): string {
       : typeof process !== 'undefined' && process.env
       ? process.env.VITE_MEDIA_WORKER_URL
       : undefined;
-  const workerBase = (envUrl || DEFAULT_MEDIA_WORKER_URL).replace(/\/+$/, '');
-  
-  // Normalize leading slash or legacy relative paths
-  // e.g. "/images/products/a4-black-portrait.webp" -> "images/products/a4-black-portrait.webp"
-  const cleanKey = pathOrKey.replace(/^\/+/, '');
 
+  if (envUrl && envUrl.trim().length > 0) {
+    const workerBase = envUrl.replace(/\/+$/, '');
+    const cleanKey = pathOrKey.replace(/^\/+/, '');
+    return `${workerBase}/${cleanKey}`;
+  }
+
+  // When VITE_MEDIA_WORKER_URL is unset, serve high-res local WebP assets directly
+  if (pathOrKey.startsWith('/images/') || pathOrKey.startsWith('images/')) {
+    return pathOrKey.startsWith('/') ? pathOrKey : `/${pathOrKey}`;
+  }
+
+  const workerBase = DEFAULT_MEDIA_WORKER_URL.replace(/\/+$/, '');
+  const cleanKey = pathOrKey.replace(/^\/+/, '');
   return `${workerBase}/${cleanKey}`;
 }

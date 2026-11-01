@@ -127,8 +127,7 @@ const MarqueeItem = React.memo(function MarqueeItem({
       )}
       style={{
         offsetPath: `path('${path}')`,
-        contain: 'layout style',
-        backfaceVisibility: 'hidden',
+        willChange: 'offset-distance',
         transformOrigin: 'center center',
       }}
       aria-hidden={repeatIndex > 0}
@@ -310,6 +309,25 @@ export const MarqueeAlongSvgPath: React.FC<MarqueeAlongSvgPathProps> = ({
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [useScrollVelocity, scrollAwareDirection, scrollContainer]);
+
+  // Distribute items evenly along the path on initial mount or during reduced motion
+  useEffect(() => {
+    const total = items.length;
+    if (total === 0) return;
+    const step = 100 / total;
+    for (let i = 0; i < total; i++) {
+      const item = items[i];
+      const el = itemRefs.current.get(item.key);
+      if (!el) continue;
+      const rawPct = wrap(0, 100, offsetRef.current + i * step);
+      const finalPct = easing ? easing(rawPct / 100) * 100 : rawPct;
+      el.style.offsetDistance = `${finalPct.toFixed(2)}%`;
+      if (enableRollingZIndex) {
+        const z = Math.floor(zIndexBase + (finalPct / 100) * zIndexRange);
+        el.style.zIndex = String(z);
+      }
+    }
+  }, [items, easing, enableRollingZIndex, zIndexBase, zIndexRange, shouldReduceMotion]);
 
   // Ultra-lean per-frame update loop: 0 React re-renders, 0 MotionValue subscriptions
   useAnimationFrame((_, delta) => {

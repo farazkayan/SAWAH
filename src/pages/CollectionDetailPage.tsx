@@ -155,18 +155,20 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
             {/* Visual Diptych Gallery View */}
-            <div className="lg:col-span-7 bg-[#EFE9DF] border border-[#DED8CC] p-6 sm:p-10 rounded-[2px] shadow-sm">
-              <CollectionCoverMedia
-                collectionId={collection.id}
-                imagePath={collection.imagePath}
-                title={collection.title}
-                products={includedProducts}
-                priority={true}
-                className="w-full"
-              />
+            <div className="lg:col-span-7 bg-[#EFE9DF] border border-[#DED8CC] rounded-[2px] shadow-sm overflow-hidden flex flex-col">
+              <div className="w-full aspect-[4/3] sm:aspect-[16/10] min-h-[300px] sm:min-h-[380px] flex items-center justify-center overflow-hidden">
+                <CollectionCoverMedia
+                  collectionId={collection.id}
+                  imagePath={collection.imagePath}
+                  title={collection.title}
+                  products={includedProducts}
+                  priority={true}
+                  className="w-full h-full"
+                />
+              </div>
 
               {/* Gallery wall metadata strip */}
-              <div className="mt-6 pt-4 border-t border-[#DED8CC] flex flex-wrap items-center justify-between text-xs font-mono text-[#77766C] gap-2">
+              <div className="px-6 py-3.5 bg-[#FAF8F5] border-t border-[#DED8CC] flex flex-wrap items-center justify-between text-xs font-mono text-[#77766C] gap-2">
                 <span>COORDINATED CURATED SET</span>
                 <span>ISO A4 STANDARD · 210 × 297 MM EACH</span>
               </div>

@@ -139,17 +139,35 @@ export const A4PictureFrame = React.memo(function A4PictureFrame({
   showGlassSheen = true,
   size = 'ribbon',
 }: A4PictureFrameProps) {
+  const resolvedSrc = getProductMediaUrl(src);
+  const localFallback = src && src.startsWith('/') ? src : src ? `/${src}` : '';
+  const [displaySrc, setDisplaySrc] = useState(resolvedSrc || localFallback);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
+
+  React.useEffect(() => {
+    const nextResolved = getProductMediaUrl(src);
+    const nextLocal = src && src.startsWith('/') ? src : src ? `/${src}` : '';
+    setDisplaySrc(nextResolved || nextLocal);
+    setImageError(false);
+  }, [src]);
+
+  const handleImageError = () => {
+    if (localFallback && displaySrc !== localFallback) {
+      setDisplaySrc(localFallback);
+    } else {
+      setImageError(true);
+    }
+  };
 
   const isLandscape = orientation === 'landscape';
   const isBlack = finish === 'black';
 
-  // Proportional sizing based on usage context
+  // Proportional sizing based on usage context — calibrated for razor-sharp physical rendering
   const sizeClasses = {
     ribbon: isLandscape
-      ? 'w-16 sm:w-19 md:w-21 lg:w-23 aspect-[297/210]'
-      : 'w-11 sm:w-13 md:w-15 lg:w-16 aspect-[210/297]',
+      ? 'w-[96px] sm:w-[112px] md:w-[124px] lg:w-[136px] aspect-[297/210]'
+      : 'w-[72px] sm:w-[82px] md:w-[92px] lg:w-[100px] aspect-[210/297]',
     compact: isLandscape
       ? 'w-28 sm:w-32 aspect-[297/210]'
       : 'w-20 sm:w-24 aspect-[210/297]',
@@ -161,7 +179,7 @@ export const A4PictureFrame = React.memo(function A4PictureFrame({
 
   // Scaled moulding padding (proportional border width)
   const mouldingPadding = size === 'ribbon'
-    ? 'p-[3px] sm:p-[3.5px]'
+    ? 'p-[3.5px] sm:p-[4px]'
     : size === 'compact'
     ? 'p-[5px] sm:p-[6px]'
     : 'p-[8px] sm:p-[10px]';
@@ -169,18 +187,16 @@ export const A4PictureFrame = React.memo(function A4PictureFrame({
   // Scaled mat margin
   const matPadding = showMat
     ? size === 'ribbon'
-      ? 'p-[2.5px] sm:p-[3px]'
+      ? 'p-[3px] sm:p-[3.5px]'
       : size === 'compact'
       ? 'p-[4px] sm:p-[6px]'
       : 'p-[8px] sm:p-[12px]'
     : 'p-0';
 
-  const resolvedSrc = getProductMediaUrl(src);
-
   return (
     <div
       className={cn(
-        'relative select-none flex items-center justify-center transition-transform duration-200 ease-out group-hover:scale-115',
+        'relative select-none flex items-center justify-center transition-transform duration-200 ease-out group-hover:scale-110',
         sizeClasses,
         className
       )}
@@ -237,26 +253,35 @@ export const A4PictureFrame = React.memo(function A4PictureFrame({
             }}
           >
             {/* 1. Real Catalogue Artwork Image (when available) */}
-            {resolvedSrc && !imageError && (
+            {displaySrc && !imageError && (
               <img
-                src={resolvedSrc}
+                src={displaySrc}
+                srcSet={`${displaySrc} 1x, ${displaySrc} 2x`}
+                sizes={
+                  size === 'ribbon'
+                    ? '(max-width: 640px) 120px, 160px'
+                    : size === 'compact'
+                    ? '(max-width: 640px) 160px, 200px'
+                    : '(max-width: 640px) 300px, 500px'
+                }
                 alt={alt}
                 loading={priority ? 'eager' : 'lazy'}
                 decoding="async"
-                width={isLandscape ? 297 : 210}
-                height={isLandscape ? 210 : 297}
                 draggable={false}
                 onLoad={() => setImageLoaded(true)}
-                onError={() => setImageError(true)}
+                onError={handleImageError}
                 className={cn(
                   'absolute inset-0 w-full h-full object-cover select-none pointer-events-none transition-opacity duration-200 z-10',
                   imageLoaded ? 'opacity-100' : 'opacity-0'
                 )}
+                style={{
+                  imageRendering: 'auto',
+                }}
               />
             )}
 
             {/* 2. Fallback Fine Art Vector Print (while loading or on error/missing image) */}
-            {(!resolvedSrc || imageError || !imageLoaded) && (
+            {(!displaySrc || imageError || !imageLoaded) && (
               <A4ArtworkArt
                 orientation={orientation}
                 finish={finish}

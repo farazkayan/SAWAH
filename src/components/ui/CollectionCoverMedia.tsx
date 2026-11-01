@@ -247,18 +247,31 @@ export const CollectionCoverMedia: React.FC<CollectionCoverMediaProps> = ({
   // Determine if we should render the manual thumbnail
   const showManualThumbnail = hasManualThumbnailCandidate && !imageFailed;
 
+  const handleManualImageError = () => {
+    // If remote worker failed, try local public fallback if applicable
+    if (imagePath && !imagePath.startsWith('http') && resolvedImagePath !== imagePath) {
+      const local = imagePath.startsWith('/') ? imagePath : `/${imagePath}`;
+      if (resolvedImagePath !== local) {
+        // Will be picked up on next render if needed
+      }
+    }
+    setImageFailed(true);
+  };
+
   return (
     <div
-      className={`relative w-full aspect-square overflow-hidden bg-[#EFE9DF] select-none flex items-center justify-center ${className}`}
+      className={`relative w-full h-full overflow-hidden bg-[#EFE9DF] select-none flex items-center justify-center ${className}`}
       data-testid="collection-cover-media"
     >
       {/* 1. CUSTOM THUMBNAIL: Display if manually provided and successfully loaded */}
       {showManualThumbnail && (
         <img
           src={resolvedImagePath}
+          srcSet={`${resolvedImagePath} 1x, ${resolvedImagePath} 2x`}
           alt={title}
           referrerPolicy="no-referrer"
           loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
           onLoad={() => setImageLoaded(true)}
           onError={() => setImageFailed(true)}
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 z-10 ${
@@ -271,7 +284,7 @@ export const CollectionCoverMedia: React.FC<CollectionCoverMediaProps> = ({
           When collection has no custom thumbnail (or thumbnail failed/unavailable),
           and has eligible published member products */}
       {(!showManualThumbnail || !imageLoaded) && eligibleProducts.length > 0 && (
-        <div className="absolute inset-0 w-full h-full z-0">
+        <div className="absolute inset-0 w-full h-full z-0 flex items-center justify-center">
           <CollectionFrameCarousel
             products={eligibleProducts}
             collectionTitle={title}
@@ -284,7 +297,7 @@ export const CollectionCoverMedia: React.FC<CollectionCoverMediaProps> = ({
       {/* 3. TASTEFUL DESIGN-SYSTEM FALLBACK:
           When no manual thumbnail and no eligible products are available */}
       {(!showManualThumbnail || !imageLoaded) && eligibleProducts.length === 0 && !loadingProducts && (
-        <div className="absolute inset-0 w-full h-full z-0">
+        <div className="absolute inset-0 w-full h-full z-0 flex items-center justify-center">
           <ArchitecturalDiptychFallback collectionId={collectionId} />
         </div>
       )}
