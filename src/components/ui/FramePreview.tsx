@@ -93,8 +93,26 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
   showGlassSheen = true,
 }) => {
   const resolvedSrc = getProductMediaUrl(src);
+  const localFallback = src && src.startsWith('/') ? src : src ? `/${src}` : '';
+  const [displaySrc, setDisplaySrc] = useState(resolvedSrc || localFallback);
   const [imageFailed, setImageFailed] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
+
+  React.useEffect(() => {
+    const nextResolved = getProductMediaUrl(src);
+    const nextLocal = src && src.startsWith('/') ? src : src ? `/${src}` : '';
+    setDisplaySrc(nextResolved || nextLocal);
+    setImageFailed(false);
+    setImageLoaded(false);
+  }, [src]);
+
+  const handleImageError = () => {
+    if (localFallback && displaySrc !== localFallback) {
+      setDisplaySrc(localFallback);
+    } else {
+      setImageFailed(true);
+    }
+  };
 
   // Determine orientation from prop or dimensions
   const isLandscape =
@@ -121,20 +139,20 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
     ? 'w-full h-full'
     : aspectRatio === 'raw'
     ? isLandscape
-      ? 'w-[300px] sm:w-[350px] h-auto max-w-[90%]'
-      : 'h-[280px] sm:h-[320px] w-auto max-h-[90%]'
+      ? 'w-[320px] sm:w-[380px] h-auto max-w-[92%]'
+      : 'h-[300px] sm:h-[360px] w-auto max-h-[92%]'
     : isLandscape
-    ? 'w-[80%] h-auto max-h-[75%]'
-    : 'h-[76%] w-auto max-w-[75%]';
+    ? 'w-[88%] sm:w-[90%] h-auto max-h-[86%]'
+    : 'h-[88%] sm:h-[90%] w-auto max-w-[88%]';
 
   const borderSizeClasses = isGalleryFill
     ? 'border-[6px] sm:border-[8px]'
-    : 'border-[10px] sm:border-[12px] md:border-[13px]';
+    : 'border-[8px] sm:border-[10px] md:border-[11px]';
 
   return (
     <div
       className={`relative w-full overflow-hidden select-none flex items-center justify-center transition-colors duration-300 ${
-        isGalleryFill ? stageClasses : `bg-[#F2EDE4]/70 p-6 sm:p-8 ${stageClasses}`
+        isGalleryFill ? stageClasses : `bg-[#F2EDE4]/70 p-3.5 sm:p-4 md:p-5 ${stageClasses}`
       } ${className}`}
       data-testid="frame-preview-stage"
     >
@@ -174,22 +192,27 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
             }}
           >
             {/* 1. Real Uploaded Artwork (when resolved and loaded) */}
-            {resolvedSrc && !imageFailed && (
+            {displaySrc && !imageFailed && (
               <img
-                src={resolvedSrc}
+                src={displaySrc}
+                srcSet={`${displaySrc} 1x, ${displaySrc} 2x`}
+                sizes="(max-width: 640px) 280px, (max-width: 1024px) 380px, 480px"
                 alt={alt}
                 referrerPolicy="no-referrer"
                 loading={priority ? 'eager' : 'lazy'}
+                decoding="async"
+                draggable={false}
                 onLoad={() => setImageLoaded(true)}
-                onError={() => setImageFailed(true)}
+                onError={handleImageError}
                 className={`absolute inset-0 w-full h-full object-cover pointer-events-none select-none transition-opacity duration-300 z-10 ${
                   imageLoaded ? 'opacity-100' : 'opacity-0'
                 }`}
+                style={{ imageRendering: 'auto' }}
               />
             )}
 
             {/* 2. Sawah Fine Art Composition Fallback (when no image, or while loading) */}
-            {(!resolvedSrc || imageFailed || !imageLoaded) && (
+            {(!displaySrc || imageFailed || !imageLoaded) && (
               <FallbackArtwork orientation={effectiveOrientation} />
             )}
 

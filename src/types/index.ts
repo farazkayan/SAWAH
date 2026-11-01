@@ -33,6 +33,7 @@ export interface Product {
   materials: string[];
   frameTone: FrameTone;
   finish: FrameFinish;
+  availableColors?: FrameFinish[];
   orientation: FrameOrientation;
   profileDepth: string;
   profileWidth: string;
@@ -72,6 +73,7 @@ export interface CatalogListing {
   detailUrl: string;
   badgeLabel: 'INDIVIDUAL' | 'COLLECTION';
   finish?: FrameFinish | 'mixed';
+  availableColors?: FrameFinish[];
   orientation?: FrameOrientation | 'mixed';
   dimensions?: string;
   frameCount?: number;

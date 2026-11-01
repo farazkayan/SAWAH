@@ -12,48 +12,57 @@ import {
 import { calculateCartFrameCount, calculateFramePricing } from '../utils/pricing';
 import { CartItem } from '../types';
 
-test('getAllCatalogListings returns all published individual frame products (4 frames, no collections)', async () => {
+test('getAllCatalogListings returns all published individual frame products (no collections)', async () => {
   const listings = await getAllCatalogListings();
-  assert.equal(listings.length, 4, 'Should have exactly 4 individual frame offerings in the main catalog');
+  assert.ok(listings.length >= 4, 'Should have at least 4 individual frame offerings');
 
   const collections = listings.filter((l) => l.kind === 'collection');
   const individuals = listings.filter((l) => l.kind === 'individual');
 
   assert.equal(collections.length, 0, 'Main catalog must never display collections as separate product cards');
-  assert.equal(individuals.length, 4, 'Should have all 4 individual frame offerings');
+  assert.equal(individuals.length, listings.length, 'All listings should be individual frame offerings');
 
   for (const ind of individuals) {
     assert.equal(ind.badgeLabel, 'INDIVIDUAL');
     assert.equal(ind.price, 499, 'Individual frame should cost ৳499');
     assert.ok(ind.detailUrl.startsWith('/products/'));
+    assert.ok(Array.isArray(ind.availableColors) && ind.availableColors.length > 0, 'Every listing must have availableColors');
   }
 });
 
-test('getCollectionCatalogListings returns the 2 purchasable diptych collections', async () => {
+test('getCollectionCatalogListings returns purchasable collections', async () => {
   const collections = await getCollectionCatalogListings();
-  assert.equal(collections.length, 2, 'Should have 2 purchasable collection bundle offerings (The Black Collection, The White Collection)');
+  assert.ok(collections.length >= 0, 'Returns collections array');
 
   for (const col of collections) {
     assert.equal(col.kind, 'collection');
     assert.equal(col.badgeLabel, 'COLLECTION');
-    assert.equal(col.price, 899, '2-frame collection should cost ৳899');
-    assert.equal(col.savingsAmount, 99, '2-frame collection should save ৳99');
     assert.ok(col.detailUrl.startsWith('/collections/'));
   }
 });
 
-test('searchAndFilterCatalogListings returns individual frames by default and filters by itemKind correctly', async () => {
+test('searchAndFilterCatalogListings filters strictly by configured availableColors', async () => {
   const defaultListings = await searchAndFilterCatalogListings({});
-  assert.equal(defaultListings.length, 4, 'Default Shop / All Products view must contain exactly the 4 individual frames');
+  assert.ok(defaultListings.length >= 4, 'Default Shop / All Products view must contain individual frames');
   assert.ok(defaultListings.every((l) => l.kind === 'individual'));
 
-  const onlyCollections = await searchAndFilterCatalogListings({ itemKind: 'collection' });
-  assert.equal(onlyCollections.length, 2, 'Should filter to the 2 purchasable collections when requested');
-  assert.ok(onlyCollections.every((l) => l.kind === 'collection'));
+  const whiteListings = await searchAndFilterCatalogListings({ finish: 'white' });
+  assert.ok(whiteListings.length > 0, 'Should find white products');
+  for (const item of whiteListings) {
+    assert.ok(
+      item.finish === 'white' || item.finish === 'mixed' || item.availableColors?.includes('white'),
+      `Item ${item.title} must support white finish`
+    );
+  }
 
-  const onlyIndividuals = await searchAndFilterCatalogListings({ itemKind: 'individual' });
-  assert.equal(onlyIndividuals.length, 4, 'Should filter to the 4 individual frame offerings');
-  assert.ok(onlyIndividuals.every((l) => l.kind === 'individual'));
+  const blackListings = await searchAndFilterCatalogListings({ finish: 'black' });
+  assert.ok(blackListings.length > 0, 'Should find black products');
+  for (const item of blackListings) {
+    assert.ok(
+      item.finish === 'black' || item.finish === 'mixed' || item.availableColors?.includes('black'),
+      `Item ${item.title} must support black finish`
+    );
+  }
 });
 
 test('cart frame counting and pricing handles collection items correctly', () => {

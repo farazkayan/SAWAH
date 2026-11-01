@@ -199,10 +199,6 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
                         </p>
                       </div>
 
-                      {/* Curatorial Story */}
-                      <p className="text-xs sm:text-sm text-[#1F211D]/80 leading-relaxed">
-                        {col.leadStory || col.description}
-                      </p>
 
                       {/* Curated Display of Included Individual Designs */}
                       <div className="pt-2 space-y-2">

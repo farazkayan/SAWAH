@@ -14,11 +14,11 @@ interface ProductCardProps {
 
 function getDisplayTitle(rawTitle: string, finish?: string, isCollection?: boolean): string {
   if (isCollection) return rawTitle;
-  const lower = rawTitle.toLowerCase();
-  if (finish === 'black' && (lower.includes('black') || lower.includes('a4'))) {
+  const lower = rawTitle.toLowerCase().trim();
+  if (lower.startsWith('a4 black frame') || lower === 'a4 black') {
     return 'Black Frame';
   }
-  if (finish === 'white' && (lower.includes('white') || lower.includes('a4'))) {
+  if (lower.startsWith('a4 white frame') || lower === 'a4 white') {
     return 'White Frame';
   }
   return rawTitle;

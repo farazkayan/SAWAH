@@ -7,7 +7,7 @@ import { FramePreview } from '../components/ui/FramePreview';
 import { ProductCard } from '../components/product/ProductCard';
 import { formatPrice, calculateFramePricing } from '../utils/pricing';
 import { getProductMediaUrl } from '../utils/media';
-import { Plus, Minus, Check, ChevronDown, Sparkles } from 'lucide-react';
+import { Plus, Minus, Check, ChevronDown, Sparkles, Maximize2, X, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const { navigate } = useRouter();
@@ -18,9 +18,12 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const [related, setRelated] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState<string>('');
+  const [selectedFinish, setSelectedFinish] = useState<'black' | 'white'>('black');
 
   const [quantity, setQuantity] = useState<number>(1);
   const [addedFeedback, setAddedFeedback] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [expandedRawView, setExpandedRawView] = useState(false);
 
   // Progressive disclosure accordions
   const [openSection, setOpenSection] = useState<'specs' | 'dimensions' | 'delivery' | 'care' | null>('specs');
@@ -35,12 +38,20 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
         if (prod) {
           setProduct(prod);
           setActiveImage(prod.imagePath);
+          const colors = prod.availableColors && prod.availableColors.length > 0
+            ? prod.availableColors
+            : [prod.finish || 'black'];
+          setSelectedFinish(colors.includes(prod.finish) ? prod.finish : colors[0]);
 
           const rel = await getRelatedProducts(prod.id, 3);
           setRelated(rel);
         } else if (prods.length > 0) {
           setProduct(prods[0]);
           setActiveImage(prods[0].imagePath);
+          const colors = prods[0].availableColors && prods[0].availableColors.length > 0
+            ? prods[0].availableColors
+            : [prods[0].finish || 'black'];
+          setSelectedFinish(colors.includes(prods[0].finish) ? prods[0].finish : colors[0]);
         }
       } finally {
         setLoading(false);
@@ -49,16 +60,29 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
     loadData();
   }, [slug]);
 
-  const handleFinishChange = (newFinish: 'black' | 'white') => {
-    if (!product || product.finish === newFinish) return;
-    const targetSlug = `a4-${newFinish}-${product.orientation}`;
-    const matchingProd = allProducts.find((p) => p.slug === targetSlug);
-    if (matchingProd) {
-      setProduct(matchingProd);
-      setActiveImage(matchingProd.imagePath);
-      navigate(`/products/${targetSlug}`);
-    }
-  };
+  useEffect(() => {
+    if (!isExpanded) return;
+    const gallery = [product?.imagePath, ...(product?.detailImages || [])].filter(Boolean) as string[];
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsExpanded(false);
+      } else if (e.key === 'ArrowRight' && gallery.length > 1) {
+        const currentIdx = gallery.indexOf(activeImage || product?.imagePath || '');
+        const nextIdx = (currentIdx + 1) % gallery.length;
+        setActiveImage(gallery[nextIdx]);
+      } else if (e.key === 'ArrowLeft' && gallery.length > 1) {
+        const currentIdx = gallery.indexOf(activeImage || product?.imagePath || '');
+        const prevIdx = (currentIdx - 1 + gallery.length) % gallery.length;
+        setActiveImage(gallery[prevIdx]);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = '';
+    };
+  }, [isExpanded, product, activeImage]);
 
   if (loading) {
     return (
@@ -92,29 +116,59 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
     );
   }
 
+  const availableColors: ('black' | 'white')[] =
+    product.availableColors && product.availableColors.length > 0
+      ? product.availableColors
+      : [product.finish || 'black'];
+
+  const isGenericStarter =
+    product.slug.startsWith('a4-black-') ||
+    product.slug.startsWith('a4-white-') ||
+    product.name.toLowerCase().startsWith('a4 black frame') ||
+    product.name.toLowerCase().startsWith('a4 white frame');
+
+  // Customer-facing title: preserve custom catalog titles, only simplify starter templates
+  const displayTitle = isGenericStarter
+    ? (selectedFinish === 'white' ? 'White Frame' : 'Black Frame')
+    : product.name;
+
+  const handleFinishChange = (newFinish: 'black' | 'white') => {
+    if (!product || !availableColors.includes(newFinish) || selectedFinish === newFinish) return;
+    setSelectedFinish(newFinish);
+    if (isGenericStarter) {
+      const targetSlug = `a4-${newFinish}-${product.orientation}`;
+      const matchingProd = allProducts.find((p) => p.slug === targetSlug);
+      if (matchingProd) {
+        setProduct(matchingProd);
+        setActiveImage(matchingProd.imagePath);
+        navigate(`/products/${targetSlug}`);
+      }
+    }
+  };
+
   const isLandscape = product.orientation === 'landscape';
   const pricing = calculateFramePricing(quantity);
   const currentTotal = pricing.subtotal;
   const currentSavings = pricing.savings;
 
-  // Clean customer-facing title
-  const displayTitle =
-    product.finish === 'black' ? 'Black Frame' : product.finish === 'white' ? 'White Frame' : product.name;
-
   const allGalleryImages = [product.imagePath, ...(product.detailImages || [])].filter(Boolean);
 
   const handleAddToCart = () => {
+    const effectiveFinish = availableColors.includes(selectedFinish)
+      ? selectedFinish
+      : availableColors[0];
+
     addItem({
       productId: product.id,
-      variantId: product.availableVariants[0]?.id || `v-${product.finish}-${product.orientation}`,
+      variantId: product.availableVariants[0]?.id || `v-${effectiveFinish}-${product.orientation}`,
       name: product.name,
       sizeName: `A4 · ${product.dimensions}`,
       dimensions: product.dimensions,
       price: product.basePrice,
       quantity,
       imagePath: product.imagePath,
-      frameTone: product.finish,
-      frameFinish: product.finish,
+      frameTone: effectiveFinish,
+      frameFinish: effectiveFinish,
       orientation: product.orientation,
     });
 
@@ -164,7 +218,17 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           {/* ======================================================== */}
           <div className="lg:col-span-7 space-y-4">
             {/* The Framing Stage: Automatic physical frame for cover photograph ONLY; clean mockup for details */}
-            <div className="border border-[#DED8CC] bg-[#FAF8F5] p-6 sm:p-10 rounded-[2px] flex items-center justify-center min-h-[380px] sm:min-h-[460px]">
+            <div className="relative border border-[#DED8CC] bg-[#FAF8F5] p-6 sm:p-10 rounded-[2px] flex items-center justify-center min-h-[380px] sm:min-h-[460px] group">
+              {/* Expand Button */}
+              <button
+                type="button"
+                onClick={() => setIsExpanded(true)}
+                aria-label="Expand image view"
+                className="absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5 px-3 py-1.5 bg-white/95 hover:bg-white text-[#1F211D] border border-[#DED8CC] hover:border-[#1F211D] rounded-[2px] shadow-xs text-xs font-mono tracking-wider transition-all duration-150 cursor-pointer backdrop-blur-xs opacity-90 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-[#1F211D]/30"
+              >
+                <Maximize2 className="w-3.5 h-3.5 text-[#1F211D]" />
+                <span className="hidden sm:inline text-[11px] font-medium uppercase tracking-wider">Expand</span>
+              </button>
               {(() => {
                 const currentImageUrl = activeImage || product.imagePath;
                 const isCoverActive = currentImageUrl === product.imagePath;
@@ -174,7 +238,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                     <FramePreview
                       src={product.imagePath}
                       alt={product.name}
-                      finish={product.finish}
+                      finish={selectedFinish || product.finish}
                       orientation={product.orientation}
                       dimensions={isLandscape ? '297 × 210 mm' : '210 × 297 mm'}
                       aspectRatio={isLandscape ? 'stage-editorial' : 'stage-editorial'}
@@ -262,7 +326,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <span>·</span>
                 <span>{isLandscape ? 'LANDSCAPE' : 'PORTRAIT'}</span>
                 <span>·</span>
-                <span>{product.finish.toUpperCase()}</span>
+                <span>{selectedFinish.toUpperCase()}</span>
               </div>
 
               <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal text-[#1F211D] tracking-tight leading-[1.05]">
@@ -284,40 +348,63 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               {product.description || 'Handcrafted contemporary A4 picture frame with clear optical acrylic glazing. Arrives ready to hang.'}
             </p>
 
-            {/* 3. Finish Selection */}
-            <div className="space-y-2">
-              <span className="font-mono text-[11px] tracking-wider uppercase text-[#1F211D] font-medium block">
-                FINISH
-              </span>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => handleFinishChange('black')}
-                  className={`p-3 text-left border text-xs transition-all flex items-center gap-2.5 cursor-pointer rounded-[2px] ${
-                    product.finish === 'black'
-                      ? 'border-[#1F211D] bg-[#1F211D] text-white font-medium shadow-xs'
-                      : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
-                  }`}
-                >
-                  <span className="w-3.5 h-3.5 rounded-full bg-[#181615] border border-white/40 shrink-0" />
-                  <span className="font-medium">Black</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleFinishChange('white')}
-                  className={`p-3 text-left border text-xs transition-all flex items-center gap-2.5 cursor-pointer rounded-[2px] ${
-                    product.finish === 'white'
-                      ? 'border-[#1F211D] bg-[#1F211D] text-white font-medium shadow-xs'
-                      : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
-                  }`}
-                >
-                  <span className="w-3.5 h-3.5 rounded-full bg-white border border-[#DED8CC] shrink-0" />
-                  <span className="font-medium">White</span>
-                </button>
+            {/* 3. Finish Selection: Driven strictly by product.availableColors */}
+            {availableColors.length === 1 ? (
+              <div className="space-y-1.5" data-testid="single-color-info">
+                <span className="font-mono text-[11px] tracking-wider uppercase text-[#1F211D] font-medium block">
+                  FINISH
+                </span>
+                <div className="py-2.5 px-3.5 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={`w-3.5 h-3.5 rounded-full shrink-0 ${
+                        availableColors[0] === 'white'
+                          ? 'bg-white border border-[#DED8CC]'
+                          : 'bg-[#181615] border border-white/40'
+                      }`}
+                    />
+                    <span className="font-medium text-[#1F211D]">
+                      {availableColors[0] === 'white' ? 'Studio Satin White' : 'Matte Charcoal Black'}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-mono text-[#77766C] tracking-wider uppercase">
+                    Exclusively {availableColors[0] === 'white' ? 'White' : 'Black'}
+                  </span>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="space-y-2" data-testid="multi-color-selector">
+                <span className="font-mono text-[11px] tracking-wider uppercase text-[#1F211D] font-medium block">
+                  FINISH
+                </span>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {availableColors.map((color) => {
+                    const isSelected = selectedFinish === color;
+                    return (
+                      <button
+                        key={color}
+                        type="button"
+                        onClick={() => handleFinishChange(color)}
+                        className={`p-3 text-left border text-xs transition-all flex items-center gap-2.5 cursor-pointer rounded-[2px] ${
+                          isSelected
+                            ? 'border-[#1F211D] bg-[#1F211D] text-white font-medium shadow-xs'
+                            : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
+                        }`}
+                      >
+                        <span
+                          className={`w-3.5 h-3.5 rounded-full shrink-0 ${
+                            color === 'white'
+                              ? 'bg-white border border-[#DED8CC]'
+                              : 'bg-[#181615] border border-white/40'
+                          }`}
+                        />
+                        <span className="font-medium capitalize">{color}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* 4. Orientation & Counterpart Link */}
             <div className="space-y-1.5">
@@ -328,17 +415,28 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <span>{isLandscape ? 'Landscape (Horizontal)' : 'Portrait (Vertical)'}</span>
                 <span className="text-[#77766C]">{product.dimensions}</span>
               </div>
-              <div className="pt-1">
-                <Link
-                  href={`/products/a4-${product.finish}-${isLandscape ? 'portrait' : 'landscape'}`}
-                  className="text-xs text-[#77766C] hover:text-[#1F211D] inline-flex items-center gap-1 transition-colors"
-                >
-                  <span>Looking for the {isLandscape ? 'vertical' : 'horizontal'} version?</span>
-                  <span className="text-[#1F211D] font-medium underline underline-offset-2 hover:text-[#F15B3B]">
-                    View A4 {product.finish === 'black' ? 'Black' : 'White'} {isLandscape ? 'Portrait' : 'Landscape'} &rarr;
-                  </span>
-                </Link>
-              </div>
+              {(() => {
+                const counterpartSlug = isGenericStarter
+                  ? `a4-${selectedFinish}-${isLandscape ? 'portrait' : 'landscape'}`
+                  : null;
+                const counterpartProduct = counterpartSlug
+                  ? allProducts.find((p) => p.slug === counterpartSlug)
+                  : null;
+                if (!counterpartProduct) return null;
+                return (
+                  <div className="pt-1">
+                    <Link
+                      href={`/products/${counterpartProduct.slug}`}
+                      className="text-xs text-[#77766C] hover:text-[#1F211D] inline-flex items-center gap-1 transition-colors"
+                    >
+                      <span>Looking for the {isLandscape ? 'vertical' : 'horizontal'} version?</span>
+                      <span className="text-[#1F211D] font-medium underline underline-offset-2 hover:text-[#F15B3B]">
+                        View {counterpartProduct.name} &rarr;
+                      </span>
+                    </Link>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* 5. Quantity Stepper & Add to Bag */}
@@ -536,6 +634,171 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
             ))}
           </div>
         </section>
+      )}
+
+      {/* Extended Image Lightbox Modal */}
+      {isExpanded && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Expanded image view"
+          className="fixed inset-0 z-50 bg-[#141513]/94 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6 animate-in fade-in duration-200"
+          onClick={() => setIsExpanded(false)}
+        >
+          {/* Top Bar */}
+          <div
+            className="w-full max-w-6xl mx-auto flex items-center justify-between py-2 text-[#FAF8F5] z-10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-0.5">
+              <h3 className="font-serif text-lg sm:text-xl text-[#FAF8F5] tracking-tight">
+                {displayTitle}
+              </h3>
+              <p className="text-[11px] font-mono uppercase tracking-widest text-[#B3AEA3]">
+                {((activeImage || product.imagePath) === product.imagePath)
+                  ? `Framed · ${selectedFinish.toUpperCase()} FINISH · ${product.dimensions}`
+                  : 'Catalogue Detail Photograph'}
+                {allGalleryImages.length > 1 &&
+                  ` · ${allGalleryImages.indexOf(activeImage || product.imagePath) + 1} of ${allGalleryImages.length}`}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3">
+              {/* Toggle Raw Artwork vs Framed when on cover */}
+              {(activeImage || product.imagePath) === product.imagePath && (
+                <button
+                  type="button"
+                  onClick={() => setExpandedRawView(!expandedRawView)}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#252723] hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-[2px] text-xs font-mono tracking-wider uppercase transition-colors cursor-pointer"
+                >
+                  {expandedRawView ? 'Show Framed Presentation' : 'Show Raw Print Detail'}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setIsExpanded(false)}
+                aria-label="Close expanded view"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#252723] hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-[2px] text-xs font-mono tracking-wider uppercase transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+                <span className="hidden sm:inline">Close</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Middle Stage: Extended high-resolution view */}
+          <div
+            className="relative flex-1 w-full max-w-5xl mx-auto flex items-center justify-center py-4 px-2 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Prev Image Arrow */}
+            {allGalleryImages.length > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const currentImg = activeImage || product.imagePath;
+                  const currentIdx = allGalleryImages.indexOf(currentImg);
+                  const prevIdx = (currentIdx - 1 + allGalleryImages.length) % allGalleryImages.length;
+                  setActiveImage(allGalleryImages[prevIdx]);
+                }}
+                aria-label="Previous image"
+                className="absolute left-2 sm:left-4 z-20 p-2.5 bg-[#252723]/90 hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-full shadow-lg transition-all cursor-pointer hover:scale-105"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+            )}
+
+            {/* Central Expanded Display */}
+            <div className="relative max-h-[75vh] max-w-full flex items-center justify-center p-2">
+              {(() => {
+                const currentImg = activeImage || product.imagePath;
+                const isCover = currentImg === product.imagePath;
+
+                if (isCover && !expandedRawView) {
+                  return (
+                    <div className="w-[340px] sm:w-[440px] md:w-[500px] lg:w-[540px] max-w-full">
+                      <FramePreview
+                        src={product.imagePath}
+                        alt={product.name}
+                        finish={selectedFinish || product.finish}
+                        orientation={product.orientation}
+                        dimensions={isLandscape ? '297 × 210 mm' : '210 × 297 mm'}
+                        aspectRatio={isLandscape ? 'stage-editorial' : 'stage-editorial'}
+                        priority={true}
+                        className="shadow-2xl"
+                      />
+                    </div>
+                  );
+                }
+
+                return (
+                  <img
+                    src={getProductMediaUrl(currentImg)}
+                    alt={`${product.name} extended high-resolution view`}
+                    className="max-h-[72vh] max-w-full object-contain rounded-[2px] shadow-2xl select-none"
+                  />
+                );
+              })()}
+            </div>
+
+            {/* Next Image Arrow */}
+            {allGalleryImages.length > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const currentImg = activeImage || product.imagePath;
+                  const currentIdx = allGalleryImages.indexOf(currentImg);
+                  const nextIdx = (currentIdx + 1) % allGalleryImages.length;
+                  setActiveImage(allGalleryImages[nextIdx]);
+                }}
+                aria-label="Next image"
+                className="absolute right-2 sm:right-4 z-20 p-2.5 bg-[#252723]/90 hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-full shadow-lg transition-all cursor-pointer hover:scale-105"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            )}
+          </div>
+
+          {/* Bottom Thumbnails Navigation */}
+          {allGalleryImages.length > 1 && (
+            <div
+              className="w-full max-w-xl mx-auto flex items-center justify-center gap-2 pt-2 pb-1 overflow-x-auto z-10"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {allGalleryImages.map((rawUrl, idx) => {
+                const resolvedUrl = getProductMediaUrl(rawUrl);
+                const isCurrent = (activeImage || product.imagePath) === rawUrl;
+                const isCover = rawUrl === product.imagePath;
+
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveImage(rawUrl)}
+                    aria-label={`View photo ${idx + 1}`}
+                    className={`relative w-12 h-12 rounded-[2px] border overflow-hidden transition-all cursor-pointer bg-[#252723] ${
+                      isCurrent
+                        ? 'border-[#FAF8F5] ring-2 ring-[#FAF8F5]/60 scale-105'
+                        : 'border-[#3E423B] opacity-50 hover:opacity-100 hover:border-[#FAF8F5]'
+                    }`}
+                  >
+                    <img
+                      src={resolvedUrl}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                    {isCover && (
+                      <span className="absolute bottom-0 inset-x-0 bg-[#1F211D]/80 text-[7px] font-mono text-center text-[#FAF8F5] py-0.2 uppercase">
+                        Frame
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

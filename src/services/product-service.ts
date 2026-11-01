@@ -98,6 +98,18 @@ export function mapDbProduct(raw: any): Product {
     'Dual Brass D-Ring Hardware',
   ];
 
+  const rawColors = attrs.available_colors || attrs.availableColors || attrs.colors || attrs.finishes;
+  let availableColors: ('black' | 'white')[] = [];
+  if (Array.isArray(rawColors) && rawColors.length > 0) {
+    availableColors = rawColors
+      .map((c: any) => String(c).toLowerCase().trim())
+      .filter((c: string): c is 'black' | 'white' => c === 'black' || c === 'white');
+  }
+  if (availableColors.length === 0) {
+    const defaultColor = raw.finish === 'white' ? 'white' : 'black';
+    availableColors = [defaultColor];
+  }
+
   return {
     id: raw.id,
     slug: raw.slug,
@@ -111,6 +123,7 @@ export function mapDbProduct(raw: any): Product {
     materials,
     frameTone: raw.finish || 'black',
     finish: raw.finish || 'black',
+    availableColors,
     orientation: raw.orientation || 'portrait',
     dimensions: raw.dimensions || '210 × 297 mm',
     profileDepth: raw.profile_depth || '24mm',
@@ -332,6 +345,7 @@ export async function getAllCatalogListings(): Promise<CatalogListing[]> {
     detailUrl: `/products/${p.slug}`,
     badgeLabel: 'INDIVIDUAL',
     finish: p.finish,
+    availableColors: p.availableColors,
     orientation: p.orientation,
     dimensions: p.dimensions,
     frameCount: 1,
@@ -408,9 +422,12 @@ export async function searchAndFilterCatalogListings(
 
   // 2. Filter by finish
   if (filters.finish && filters.finish !== 'all') {
-    results = results.filter(
-      (item) => item.finish === filters.finish || item.finish === 'mixed'
-    );
+    results = results.filter((item) => {
+      if (item.availableColors && item.availableColors.length > 0) {
+        return item.availableColors.includes(filters.finish as any) || item.finish === 'mixed';
+      }
+      return item.finish === filters.finish || item.finish === 'mixed';
+    });
   }
 
   // 3. Filter by orientation
