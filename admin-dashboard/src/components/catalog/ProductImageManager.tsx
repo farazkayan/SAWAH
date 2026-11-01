@@ -441,15 +441,7 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
       {/* Header and Quick Stats */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <h4 className="text-sm font-medium text-sawah-cream">Product Artwork &amp; Photographs</h4>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-sawah-sidebar text-sawah-cream border border-sawah-border">
-              PDF &amp; WebP Pipeline Active
-            </span>
-          </div>
-          <p className="text-xs text-sawah-muted mt-0.5">
-            Accepts PDF documents and JPEG/PNG/WebP images. All files are automatically converted to high-resolution WebP before upload to Backblaze B2.
-          </p>
+          <h4 className="text-sm font-medium text-sawah-cream">Product Artwork &amp; Photographs</h4>
         </div>
 
         <label className="btn-primary flex items-center gap-2 cursor-pointer text-xs py-2 px-3 self-start sm:self-auto">
@@ -524,9 +516,6 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
           </div>
           <p className="text-xs text-sawah-cream font-medium">
             Drag and drop artwork PDF documents or images here, or click to browse
-          </p>
-          <p className="text-[11px] text-sawah-muted mt-1 max-w-md mx-auto">
-            Accepts PDF (.pdf), JPEG (.jpg, .jpeg), PNG (.png), or WebP (.webp). Originals remain on your computer; only optimized WebP files will be stored in Backblaze B2.
           </p>
         </div>
 

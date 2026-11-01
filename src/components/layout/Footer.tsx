@@ -78,6 +78,14 @@ export const Footer: React.FC = () => {
                     Questions &amp; FAQ
                   </Link>
                 </li>
+                <li>
+                  <a
+                    href="/admin-dashboard/"
+                    className="hover:text-[#F15B3B] transition-colors text-xs font-mono text-[#DED8CC]/70"
+                  >
+                    Admin Portal ↗
+                  </a>
+                </li>
               </ul>
             </div>
 

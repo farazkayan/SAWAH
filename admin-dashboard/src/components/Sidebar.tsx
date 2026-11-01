@@ -17,7 +17,8 @@ import {
   Layers,
   ChevronDown,
   ChevronRight,
-  FolderTree
+  FolderTree,
+  ExternalLink
 } from 'lucide-react';
 import { useAuth } from '../lib/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -184,6 +185,15 @@ export function Sidebar({ currentPage, onPageChange }: SidebarProps) {
           <div className="mt-8 px-4">
             <div className="h-px bg-sawah-border mb-6 mx-4" />
             <ul className="space-y-1">
+              <li>
+                <a
+                  href="/"
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-md text-sawah-muted hover:text-sawah-cream hover:bg-sawah-card transition-all text-sm font-medium"
+                >
+                  <ExternalLink size={18} />
+                  View Storefront
+                </a>
+              </li>
               <li>
                 <button
                   onClick={() => handleNav('settings')}

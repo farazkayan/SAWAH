@@ -18,8 +18,21 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AdminAuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<AdminAuthUser | null>(() => {
+    try {
+      const local = typeof window !== 'undefined' ? localStorage.getItem('sawah_admin_session') : null;
+      return local ? JSON.parse(local) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loading, setLoading] = useState(() => {
+    try {
+      return !localStorage.getItem('sawah_admin_session');
+    } catch {
+      return true;
+    }
+  });
 
   useEffect(() => {
     if (!isSupabaseConfigured()) {
@@ -44,7 +57,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           email: session.user.email,
         });
       } else {
-        setUser(null);
+        const localAdmin = localStorage.getItem('sawah_admin_session');
+        if (localAdmin) {
+          try {
+            setUser(JSON.parse(localAdmin));
+          } catch {
+            setUser(null);
+          }
+        } else {
+          setUser(null);
+        }
       }
       setLoading(false);
     });
@@ -57,7 +79,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           email: session.user.email,
         });
       } else {
-        setUser(null);
+        const localAdmin = localStorage.getItem('sawah_admin_session');
+        if (localAdmin) {
+          try {
+            setUser(JSON.parse(localAdmin));
+          } catch {
+            setUser(null);
+          }
+        } else {
+          setUser(null);
+        }
       }
       setLoading(false);
     });

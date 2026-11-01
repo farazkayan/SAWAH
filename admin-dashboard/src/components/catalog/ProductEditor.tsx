@@ -125,13 +125,13 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
         description: description.trim(),
         base_price: Math.max(0, Math.floor(basePrice)),
         status,
-        dimensions: dimensions.trim() || null,
+        dimensions: dimensions.trim() || (orientation === 'landscape' ? '297 × 210 mm' : '210 × 297 mm'),
         finish,
         orientation,
-        profile_depth: profileDepth.trim() || null,
-        profile_width: profileWidth.trim() || null,
-        glazing: glazing.trim() || null,
-        weight_estimate: weightEstimate.trim() || null,
+        profile_depth: profileDepth.trim() || '24mm',
+        profile_width: profileWidth.trim() || '20mm',
+        glazing: glazing.trim() || 'Clear Optical Acrylic Glazing',
+        weight_estimate: weightEstimate.trim() || '1.1 kg',
         featured,
         sort_order: sortOrder,
         collection_ids: selectedCollections,
@@ -287,7 +287,7 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
             </div>
           </div>
 
-          {/* Card 2: Physical Specifications (Fixed specs; zero fake options) */}
+          {/* Card 2: Physical Craft Specifications */}
           <div className="card space-y-4">
             <h3 className="text-sm font-serif font-medium text-sawah-cream border-b border-sawah-border pb-2">
               Physical Craft Specifications
@@ -316,65 +316,6 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
                   <option value="portrait">Portrait (Vertical)</option>
                   <option value="landscape">Landscape (Horizontal)</option>
                 </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="label">Outer Dimensions</label>
-                <input
-                  type="text"
-                  value={dimensions}
-                  onChange={(e) => setDimensions(e.target.value)}
-                  placeholder="210 × 297 mm"
-                  className="input-field font-mono text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="label">Weight Estimate</label>
-                <input
-                  type="text"
-                  value={weightEstimate}
-                  onChange={(e) => setWeightEstimate(e.target.value)}
-                  placeholder="1.1 kg"
-                  className="input-field text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="label">Profile Width</label>
-                <input
-                  type="text"
-                  value={profileWidth}
-                  onChange={(e) => setProfileWidth(e.target.value)}
-                  placeholder="20mm"
-                  className="input-field font-mono text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="label">Profile Depth</label>
-                <input
-                  type="text"
-                  value={profileDepth}
-                  onChange={(e) => setProfileDepth(e.target.value)}
-                  placeholder="24mm"
-                  className="input-field font-mono text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="label">Glazing Default</label>
-                <input
-                  type="text"
-                  value={glazing}
-                  onChange={(e) => setGlazing(e.target.value)}
-                  placeholder="Clear Optical Acrylic"
-                  className="input-field text-xs"
-                />
               </div>
             </div>
           </div>

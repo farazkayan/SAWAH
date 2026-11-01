@@ -110,7 +110,25 @@ function RouteSwitch() {
     return <ContactPage />;
   }
 
-  // 14. Fallback 404
+  // 14. Admin Dashboard Gateway (/admin, /admin-dashboard, /dashboard)
+  if (clean === '/admin' || clean === '/admin-dashboard' || clean === '/dashboard') {
+    if (typeof window !== 'undefined') {
+      window.location.href = '/admin-dashboard/';
+    }
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center p-8 text-center">
+        <p className="text-sm font-mono text-[#77766C] mb-4">Redirecting to Sawah Admin Dashboard...</p>
+        <a
+          href="/admin-dashboard/"
+          className="px-4 py-2 bg-[#1F211D] text-[#F4F0E8] rounded text-xs font-mono uppercase tracking-wider hover:bg-[#F15B3B] transition-colors"
+        >
+          Open Admin Dashboard
+        </a>
+      </div>
+    );
+  }
+
+  // 15. Fallback 404
   return <NotFoundPage />;
 }
 
