@@ -8,7 +8,7 @@ export const COLLECTIONS: Collection[] = [
     tagline: 'Matte charcoal black frames',
     description:
       'Two A4 frames in matte black — one portrait, one landscape. Designed to hang together as a pair.',
-    imagePath: '/images/collections/collection-black.webp',
+    imagePath: '',
     productIds: ['a4-black-portrait', 'a4-black-landscape'],
     featured: true,
     isPurchasable: true,
@@ -24,7 +24,7 @@ export const COLLECTIONS: Collection[] = [
     tagline: 'Studio satin white frames',
     description:
       'Two A4 frames in studio white — one portrait, one landscape. Bright and subtle on any wall.',
-    imagePath: '/images/collections/collection-white.webp',
+    imagePath: '',
     productIds: ['a4-white-portrait', 'a4-white-landscape'],
     featured: true,
     isPurchasable: true,
@@ -40,7 +40,7 @@ export const COLLECTIONS: Collection[] = [
     tagline: 'Vertical 210 × 297 mm frames',
     description:
       'Two vertical A4 frames — one in matte black and one in studio white.',
-    imagePath: '/images/collections/collection-portrait.webp',
+    imagePath: '',
     productIds: ['a4-black-portrait', 'a4-white-portrait'],
     featured: true,
     isPurchasable: false,
@@ -56,7 +56,7 @@ export const COLLECTIONS: Collection[] = [
     tagline: 'Horizontal 297 × 210 mm frames',
     description:
       'Two horizontal A4 frames — one in matte black and one in studio white.',
-    imagePath: '/images/collections/collection-landscape.webp',
+    imagePath: '',
     productIds: ['a4-black-landscape', 'a4-white-landscape'],
     featured: true,
     isPurchasable: false,

@@ -69,7 +69,7 @@ if (typeof window !== 'undefined' && isSupabaseConfigured()) {
   }
 }
 
-function mapDbProduct(raw: any): Product {
+export function mapDbProduct(raw: any): Product {
   const rawImages = raw.product_images || [];
   // Sort gallery images by display_order ascending, then created_at
   const sortedImages = [...rawImages].sort((a: any, b: any) => {
@@ -79,9 +79,13 @@ function mapDbProduct(raw: any): Product {
     return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
   });
 
-  // The first image in the ordered gallery is ALWAYS the cover image
-  const primaryImg = sortedImages[0] || rawImages.find((i: any) => i.is_primary) || rawImages[0];
-  const detailImgs = sortedImages.slice(1).map((i: any) => getProductMediaUrl(i.storage_key));
+  // The primary/cover image: explicitly check is_primary first, then first in ordered sequence
+  const primaryImg = rawImages.find((i: any) => i.is_primary) || sortedImages[0] || rawImages[0];
+  const primaryUrl = primaryImg ? getProductMediaUrl(primaryImg.storage_key) : `/images/products/${raw.slug}.webp`;
+  
+  // All remaining gallery images are mockup photographs showing the frame in settings
+  const remainingImages = sortedImages.filter((i: any) => i.id !== primaryImg?.id);
+  const detailImgs = remainingImages.map((i: any) => getProductMediaUrl(i.storage_key));
 
   const collectionIds = (raw.collection_products || []).map((cp: any) => cp.collection_id);
   const primaryColId = collectionIds[0] || (raw.finish === 'black' ? 'black-collection' : 'white-collection');
@@ -99,16 +103,16 @@ function mapDbProduct(raw: any): Product {
     slug: raw.slug,
     name: raw.name,
     collectionId: primaryColId,
-    tagline: raw.tagline || `${raw.dimensions || 'A4'} ┬╖ Contemporary Handcrafted Frame`,
+    tagline: raw.tagline || `${raw.dimensions || 'A4'} · Contemporary Handcrafted Frame`,
     description: raw.description || '',
     basePrice: raw.base_price || 499,
-    imagePath: primaryImg ? getProductMediaUrl(primaryImg.storage_key) : `/images/products/${raw.slug}.webp`,
+    imagePath: primaryUrl,
     detailImages: detailImgs,
     materials,
     frameTone: raw.finish || 'black',
     finish: raw.finish || 'black',
     orientation: raw.orientation || 'portrait',
-    dimensions: raw.dimensions || '210 ├ù 297 mm',
+    dimensions: raw.dimensions || '210 × 297 mm',
     profileDepth: raw.profile_depth || '24mm',
     profileWidth: raw.profile_width || '20mm',
     glazingDefault: raw.glazing || 'Clear Optical Acrylic Glazing',
@@ -116,8 +120,8 @@ function mapDbProduct(raw: any): Product {
     availableVariants: [
       {
         id: `v-${raw.id}`,
-        sizeName: `A4 ${raw.orientation === 'landscape' ? 'Landscape' : 'Portrait'} ┬╖ ${raw.dimensions || '210 ├ù 297 mm'}`,
-        dimensions: raw.dimensions || '210 ├ù 297 mm',
+        sizeName: `A4 ${raw.orientation === 'landscape' ? 'Landscape' : 'Portrait'} · ${raw.dimensions || '210 × 297 mm'}`,
+        dimensions: raw.dimensions || '210 × 297 mm',
         price: raw.base_price || 499,
         inStock: true,
       },
@@ -132,10 +136,15 @@ function mapDbProduct(raw: any): Product {
   };
 }
 
-function mapDbCollection(raw: any): Collection {
+export function mapDbCollection(raw: any): Collection {
   const memberProductIds = (raw.collection_products || [])
     .sort((a: any, b: any) => a.sort_order - b.sort_order)
     .map((cp: any) => cp.product_id);
+
+  // If a manual thumbnail was uploaded to Backblaze B2, resolve it; otherwise empty string
+  const customCoverUrl = raw.cover_image_key && raw.cover_image_key.trim()
+    ? getProductMediaUrl(raw.cover_image_key)
+    : '';
 
   return {
     id: raw.id,
@@ -145,7 +154,7 @@ function mapDbCollection(raw: any): Collection {
     description: raw.description || '',
     leadStory: raw.lead_story || '',
     curatorialNote: raw.curatorial_note || '',
-    imagePath: raw.cover_image_key ? getProductMediaUrl(raw.cover_image_key) : `/images/collections/${raw.slug}.webp`,
+    imagePath: customCoverUrl,
     productIds: memberProductIds,
     productCount: memberProductIds.length,
     featured: !!raw.featured,

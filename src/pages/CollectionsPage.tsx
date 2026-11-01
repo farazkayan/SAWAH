@@ -161,6 +161,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
                         collectionId={col.id}
                         imagePath={col.imagePath}
                         title={col.title}
+                        products={includedProds}
                         className="shadow-sm rounded-[1px] transition-transform duration-300 group-hover:scale-[1.01]"
                       />
                     </Link>

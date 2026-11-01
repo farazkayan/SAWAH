@@ -225,6 +225,7 @@ export const HomePage: React.FC = () => {
                           collectionId={col.id}
                           imagePath={col.imagePath}
                           title={col.title}
+                          products={allProducts.filter((p) => col.productIds?.includes(p.id))}
                           className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
                         />
                       </Link>

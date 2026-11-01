@@ -58,6 +58,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
             imagePath={imagePath}
             title={displayTitle}
             priority={priority}
+            products={listing?.includedProducts}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
           />
         </Link>

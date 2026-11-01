@@ -163,17 +163,38 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           {/* LEFT: Product Presentation Column (7 cols)               */}
           {/* ======================================================== */}
           <div className="lg:col-span-7 space-y-4">
-            {/* The Framing Stage: Code-Generated Physical Frame */}
-            <div className="border border-[#DED8CC] bg-[#FAF8F5] p-6 sm:p-10 rounded-[2px] flex items-center justify-center">
-              <FramePreview
-                src={activeImage || product.imagePath}
-                alt={product.name}
-                finish={product.finish}
-                orientation={product.orientation}
-                dimensions={isLandscape ? '297 × 210 mm' : '210 × 297 mm'}
-                aspectRatio={isLandscape ? 'stage-editorial' : 'stage-editorial'}
-                priority={true}
-              />
+            {/* The Framing Stage: Automatic physical frame for cover photograph ONLY; clean mockup for details */}
+            <div className="border border-[#DED8CC] bg-[#FAF8F5] p-6 sm:p-10 rounded-[2px] flex items-center justify-center min-h-[380px] sm:min-h-[460px]">
+              {(() => {
+                const currentImageUrl = activeImage || product.imagePath;
+                const isCoverActive = currentImageUrl === product.imagePath;
+
+                if (isCoverActive) {
+                  return (
+                    <FramePreview
+                      src={product.imagePath}
+                      alt={product.name}
+                      finish={product.finish}
+                      orientation={product.orientation}
+                      dimensions={isLandscape ? '297 × 210 mm' : '210 × 297 mm'}
+                      aspectRatio={isLandscape ? 'stage-editorial' : 'stage-editorial'}
+                      priority={true}
+                    />
+                  );
+                }
+
+                // Remaining gallery photographs: Display untouched mockup images normally
+                return (
+                  <div className="relative w-full aspect-square flex items-center justify-center p-2 sm:p-4 overflow-hidden">
+                    <img
+                      src={getProductMediaUrl(currentImageUrl)}
+                      alt={`${product.name} lifestyle mockup view`}
+                      className="max-h-full max-w-full object-contain rounded-[1px] shadow-sm select-none"
+                      loading="eager"
+                    />
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Gallery Thumbnails (if multiple photos available) */}
@@ -182,6 +203,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 {allGalleryImages.map((rawUrl, idx) => {
                   const resolvedUrl = getProductMediaUrl(rawUrl);
                   const isCurrent = (activeImage || product.imagePath) === rawUrl;
+                  const isCover = rawUrl === product.imagePath;
 
                   return (
                     <button
@@ -190,22 +212,30 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       role="tab"
                       aria-selected={isCurrent}
                       onClick={() => setActiveImage(rawUrl)}
-                      aria-label={`View photo ${idx + 1}`}
+                      aria-label={`View photo ${idx + 1}${isCover ? ' (Primary Frame)' : ' (Mockup View)'}`}
                       className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-[2px] border overflow-hidden p-0.5 transition-all cursor-pointer bg-[#F2EDE4] ${
                         isCurrent
                           ? 'border-[#1F211D] ring-2 ring-[#1F211D]/30 shadow-xs'
                           : 'border-[#DED8CC] opacity-60 hover:opacity-100 hover:border-[#1F211D]'
                       }`}
                     >
-                      <FramePreview
-                        src={rawUrl}
-                        alt={`Photo view ${idx + 1}`}
-                        finish={product.finish}
-                        orientation={product.orientation}
-                        aspectRatio="stage-square"
-                        showGlassSheen={false}
-                        className="!p-1 !bg-transparent w-full h-full pointer-events-none"
-                      />
+                      {isCover ? (
+                        <FramePreview
+                          src={rawUrl}
+                          alt={`Photo view ${idx + 1}`}
+                          finish={product.finish}
+                          orientation={product.orientation}
+                          aspectRatio="stage-square"
+                          showGlassSheen={false}
+                          className="!p-1 !bg-transparent w-full h-full pointer-events-none"
+                        />
+                      ) : (
+                        <img
+                          src={resolvedUrl}
+                          alt={`Mockup view ${idx + 1}`}
+                          className="w-full h-full object-cover rounded-[1px] pointer-events-none"
+                        />
+                      )}
                     </button>
                   );
                 })}

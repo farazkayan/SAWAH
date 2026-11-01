@@ -160,6 +160,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 collectionId={collection.id}
                 imagePath={collection.imagePath}
                 title={collection.title}
+                products={includedProducts}
                 priority={true}
                 className="w-full"
               />
