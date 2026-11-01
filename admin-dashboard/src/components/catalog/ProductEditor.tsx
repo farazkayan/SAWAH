@@ -49,6 +49,12 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
   const [images, setImages] = useState<any[]>([]);
   const [currentProduct, setCurrentProduct] = useState<AdminProduct | null>(null);
 
+  const [effectiveProductId, setEffectiveProductId] = useState<string | undefined>(productId);
+
+  useEffect(() => {
+    setEffectiveProductId(productId);
+  }, [productId]);
+
   useEffect(() => {
     async function loadInitial() {
       try {
@@ -105,6 +111,59 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
     );
   };
 
+  const handleAutoSaveProduct = async (): Promise<string | null> => {
+    if (!name.trim()) {
+      showToast('Please enter a product title before uploading artwork', 'error');
+      return null;
+    }
+    const finalSlug = slug.trim() || name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (!finalSlug) {
+      showToast('Please enter a URL slug before uploading artwork', 'error');
+      return null;
+    }
+    if (!slug.trim()) {
+      setSlug(finalSlug);
+    }
+
+    setSaving(true);
+    try {
+      const payload: Partial<AdminProduct> & { collection_ids: string[] } = {
+        name: name.trim(),
+        slug: finalSlug,
+        tagline: tagline.trim() || null,
+        description: description.trim(),
+        base_price: Math.max(0, Math.floor(basePrice)),
+        status,
+        dimensions: dimensions.trim() || (orientation === 'landscape' ? '297 × 210 mm' : '210 × 297 mm'),
+        finish,
+        orientation,
+        profile_depth: profileDepth.trim() || '24mm',
+        profile_width: profileWidth.trim() || '20mm',
+        glazing: glazing.trim() || 'Clear Optical Acrylic Glazing',
+        weight_estimate: weightEstimate.trim() || '1.1 kg',
+        featured,
+        sort_order: sortOrder,
+        collection_ids: selectedCollections,
+      };
+
+      let saved: AdminProduct;
+      if (effectiveProductId) {
+        saved = await updateProduct(effectiveProductId, payload);
+      } else {
+        saved = await createProduct(payload);
+        setEffectiveProductId(saved.id);
+        setCurrentProduct(saved);
+        showToast('Draft product created! Proceeding to upload artwork...', 'info');
+      }
+      return saved.id;
+    } catch (err: any) {
+      showToast(`Could not save product: ${err.message}`, 'error');
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
@@ -138,11 +197,13 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
       };
 
       let saved: AdminProduct;
-      if (productId) {
-        saved = await updateProduct(productId, payload);
+      const targetId = effectiveProductId || productId;
+      if (targetId) {
+        saved = await updateProduct(targetId, payload);
         showToast('Product updated successfully', 'success');
       } else {
         saved = await createProduct(payload);
+        setEffectiveProductId(saved.id);
         showToast('Product created successfully', 'success');
       }
 
@@ -323,9 +384,10 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
           {/* Card 3: Product Photographs & Gallery Manager */}
           <div className="card">
             <ProductImageManager
-              productId={productId}
+              productId={effectiveProductId || productId}
               images={images}
               onImagesChange={setImages}
+              onRequestSaveProduct={handleAutoSaveProduct}
             />
           </div>
         </div>

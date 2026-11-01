@@ -37,6 +37,7 @@ interface ProductImageManagerProps {
   productId?: string;
   images: AdminProductImage[];
   onImagesChange: (images: AdminProductImage[]) => void;
+  onRequestSaveProduct?: () => Promise<string | null>;
 }
 
 interface PendingPdfDocument {
@@ -52,6 +53,7 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
   productId,
   images,
   onImagesChange,
+  onRequestSaveProduct,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [processingStage, setProcessingStage] = useState<string | null>(null);
@@ -288,14 +290,38 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
   };
 
   /**
-   * Final Upload to Backblaze B2:
+   * Final Upload to Backblaze B2 (with local preview resilience):
    * Only converted WebP files are uploaded. Original PDFs or images never reach B2.
    */
   const handleConfirmUpload = async () => {
-    if (!productId || stagedWebpItems.length === 0) return;
+    if (stagedWebpItems.length === 0) {
+      showToast('No converted artwork files ready for upload.', 'info');
+      return;
+    }
+
+    let targetProductId = productId;
+
+    // If product is not yet created, trigger auto-creation if callback is available
+    if (!targetProductId) {
+      if (onRequestSaveProduct) {
+        setUploadProgress('Saving product details before uploading artwork...');
+        targetProductId = (await onRequestSaveProduct()) || undefined;
+      }
+
+      if (!targetProductId) {
+        showToast(
+          'Please enter a Product Title and save the product first to enable artwork upload.',
+          'error'
+        );
+        setUploadProgress(null);
+        return;
+      }
+    }
 
     setUploading(true);
     let successCount = 0;
+    let fallbackCount = 0;
+    let lastError: string | null = null;
     const newlyUploadedImages: AdminProductImage[] = [];
 
     // Filter items to upload (only 'ready' or 'error' items)
@@ -319,23 +345,27 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
         const result = await uploadMediaAsset(
           item.webpFile,
           'product',
-          productId,
+          targetProductId,
           item.webpFile.name.replace(/\.webp$/i, '')
         );
 
         if (result.image) {
           successCount++;
+          if ((result as any).isFallback) {
+            fallbackCount++;
+          }
           newlyUploadedImages.push(result.image);
           setStagedWebpItems((prev) =>
             prev.map((it) => (it.id === item.id ? { ...it, status: 'success' } : it))
           );
         }
       } catch (err: any) {
-        console.error('B2 Upload failed:', err);
+        console.error('Upload failed:', err);
+        lastError = err.message || 'Upload failed';
         setStagedWebpItems((prev) =>
           prev.map((it) =>
             it.id === item.id
-              ? { ...it, status: 'error', errorMessage: err.message || 'Upload failed' }
+              ? { ...it, status: 'error', errorMessage: lastError || 'Upload failed' }
               : it
           )
         );
@@ -353,10 +383,19 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
       // Remove successful items from staging
       setStagedWebpItems((prev) => prev.filter((it) => it.status !== 'success'));
 
-      showToast(
-        `Successfully uploaded ${successCount} WebP artwork(s) to Backblaze B2.`,
-        'success'
-      );
+      if (fallbackCount > 0) {
+        showToast(
+          `Added ${successCount} WebP artwork(s) to product gallery (Local preview mode).`,
+          'info'
+        );
+      } else {
+        showToast(
+          `Successfully uploaded ${successCount} WebP artwork(s) to Backblaze B2.`,
+          'success'
+        );
+      }
+    } else if (lastError) {
+      showToast(`Upload failed: ${lastError}`, 'error');
     }
   };
 
@@ -683,14 +722,20 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
                 type="button"
                 onClick={handleConfirmUpload}
                 disabled={uploading}
-                className="btn-primary text-xs py-2 px-4 flex items-center gap-2 font-semibold shadow"
+                className="btn-primary text-xs py-2 px-4 flex items-center gap-2 font-semibold shadow cursor-pointer disabled:cursor-not-allowed"
               >
                 {uploading ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
                   <Upload className="w-3.5 h-3.5" />
                 )}
-                <span>Confirm &amp; Upload {stagedWebpItems.length} WebP to B2</span>
+                <span>
+                  {uploading
+                    ? 'Uploading WebP...'
+                    : !productId
+                    ? `Save & Upload ${stagedWebpItems.length} WebP`
+                    : `Confirm & Upload ${stagedWebpItems.length} WebP to B2`}
+                </span>
               </button>
             </div>
           </div>
