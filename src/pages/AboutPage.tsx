@@ -1,10 +1,24 @@
 import React from 'react';
 import { Link } from '../context/RouterContext';
 import { ArrowRight, Sparkles } from 'lucide-react';
+import { SEOHead } from '../components/seo/SEOHead';
+import { getOrganizationSchema } from '../data/seo-config';
 
 export const AboutPage: React.FC = () => {
   return (
     <div className="pb-28">
+      <SEOHead
+        title="Our Story · Contemporary Framing Handcrafted in Dhaka | SAWAH"
+        description="Learn about SAWAH's mission to give everyday photographs an intentional place through contemporary, accessible A4 framing handcrafted in Dhaka."
+        canonicalPath="/about"
+        ogType="website"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'About Sawah', path: '/about' },
+        ]}
+        jsonLd={getOrganizationSchema()}
+      />
+
       {/* Editorial Header */}
       <section className="pt-16 sm:pt-24 pb-14 border-b border-[#DED8CC]">
         <div className="max-w-4xl mx-auto px-5 sm:px-8">

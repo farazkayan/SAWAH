@@ -106,7 +106,7 @@ function CarouselFrameItem({
               <img
                 src={displaySrc}
                 srcSet={`${displaySrc} 1x, ${displaySrc} 2x`}
-                alt={product.name}
+                alt={`${product.name} — Contemporary A4 Picture Frame in Dhaka`}
                 referrerPolicy="no-referrer"
                 loading={priority ? 'eager' : 'lazy'}
                 decoding="async"

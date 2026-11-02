@@ -12,6 +12,7 @@ import { CityZone, DeliverySpeed } from '../types';
 import { submitOrder } from '../services/order-service';
 import { ProductMedia } from '../components/ui/ProductMedia';
 import { ArrowLeft, AlertCircle, Bookmark, Check, User as UserIcon, AlertTriangle, MapPin } from 'lucide-react';
+import { SEOHead } from '../components/seo/SEOHead';
 
 export const CheckoutPage: React.FC = () => {
   const { items, subtotal, pricing, totalFrames, clearCart } = useCart();
@@ -215,6 +216,13 @@ export const CheckoutPage: React.FC = () => {
 
   return (
     <div className="pb-28 pt-8 max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+      <SEOHead
+        title="Checkout · Secure Delivery in Dhaka | SAWAH"
+        description="Complete your order for handcrafted contemporary A4 picture frames."
+        canonicalPath="/checkout"
+        noindex={true}
+      />
+
       {/* Back link */}
       <div className="mb-6">
         <Link

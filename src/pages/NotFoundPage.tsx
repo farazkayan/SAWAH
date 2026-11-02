@@ -1,10 +1,17 @@
 import React from 'react';
 import { Link } from '../context/RouterContext';
 import { ArrowRight } from 'lucide-react';
+import { SEOHead } from '../components/seo/SEOHead';
 
 export const NotFoundPage: React.FC = () => {
   return (
     <div className="py-24 sm:py-32 max-w-xl mx-auto px-5 text-center">
+      <SEOHead
+        title="Page Not Found | SAWAH"
+        description="The requested page could not be located in our catalogue."
+        canonicalPath="/404"
+        noindex={true}
+      />
       <span className="index-label text-[#77766C] block mb-2">
         404 / NOT FOUND
       </span>

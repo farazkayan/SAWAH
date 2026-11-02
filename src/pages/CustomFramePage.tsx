@@ -16,6 +16,8 @@ import {
   Plus,
   Minus,
 } from 'lucide-react';
+import { SEOHead } from '../components/seo/SEOHead';
+import { getCustomFrameStudioSchema } from '../data/seo-config';
 
 interface CropState {
   x: number;
@@ -239,6 +241,18 @@ export const CustomFramePage: React.FC = () => {
         isDragOver ? 'bg-[#EBE6DC]' : 'bg-[#F4F0E8]'
       }`}
     >
+      <SEOHead
+        title="Custom Picture Frames in Dhaka · Photo Upload | SAWAH"
+        description="Upload your photograph and preview it in handcrafted A4 black or white frames. Free photo printing, optical acrylic, and 3–5 day delivery in Dhaka from ৳499."
+        canonicalPath="/custom-frame"
+        ogType="website"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Custom Frame Studio', path: '/custom-frame' },
+        ]}
+        jsonLd={getCustomFrameStudioSchema()}
+      />
+
       <input
         ref={fileInputRef}
         type="file"

@@ -8,6 +8,8 @@ import { ProductCard } from '../components/product/ProductCard';
 import { formatPrice, calculateFramePricing } from '../utils/pricing';
 import { getProductMediaUrl } from '../utils/media';
 import { Plus, Minus, Check, ChevronDown, Sparkles, Maximize2, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { SEOHead } from '../components/seo/SEOHead';
+import { getProductSchema } from '../data/seo-config';
 
 export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const { navigate } = useRouter();
@@ -102,6 +104,12 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   if (!product) {
     return (
       <div className="max-w-md mx-auto px-5 py-24 text-center">
+        <SEOHead
+          title="Frame Not Found | SAWAH"
+          description="This picture frame could not be located in our catalogue."
+          canonicalPath={`/products/${slug}`}
+          noindex={true}
+        />
         <h2 className="font-serif text-3xl text-[#1F211D]">Frame Not Found</h2>
         <p className="text-[#77766C] text-xs sm:text-sm mt-2">
           This picture frame could not be located in our catalogue.
@@ -194,6 +202,23 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
   return (
     <div className="pb-24">
+      <SEOHead
+        title={`${product.name} (${product.dimensions}) | SAWAH Dhaka`}
+        description={
+          product.description ||
+          `Handcrafted contemporary A4 frame in ${product.finish} finish with shatterproof optical acrylic glazing in Dhaka.`
+        }
+        canonicalPath={`/products/${product.slug}`}
+        ogType="product"
+        ogImage={product.imagePath}
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Frames', path: '/shop' },
+          { name: product.name, path: `/products/${product.slug}` },
+        ]}
+        jsonLd={getProductSchema(product)}
+      />
+
       {/* Editorial Breadcrumb */}
       <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-6 pb-4">
         <nav className="flex items-center gap-2 text-xs font-mono text-[#77766C]">
@@ -286,7 +311,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       {isCover ? (
                         <FramePreview
                           src={rawUrl}
-                          alt={`Photo view ${idx + 1}`}
+                          alt={`${product.name} — Primary Studio View`}
                           finish={product.finish}
                           orientation={product.orientation}
                           aspectRatio="stage-square"
@@ -296,7 +321,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       ) : (
                         <img
                           src={resolvedUrl}
-                          alt={`Mockup view ${idx + 1}`}
+                          alt={`${product.name} — Corner Profile & Architectural Detail`}
                           className="w-full h-full object-cover rounded-[1px] pointer-events-none"
                         />
                       )}

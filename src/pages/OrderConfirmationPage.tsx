@@ -5,6 +5,7 @@ import { getOrderById } from '../services/order-service';
 import { formatPrice } from '../utils/pricing';
 import { ProductMedia } from '../components/ui/ProductMedia';
 import { Printer, ArrowRight } from 'lucide-react';
+import { SEOHead } from '../components/seo/SEOHead';
 
 export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }) => {
   const [order, setOrder] = useState<CustomerOrder | null>(null);
@@ -35,6 +36,12 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
   if (!order) {
     return (
       <div className="max-w-md mx-auto px-5 py-24 text-center">
+        <SEOHead
+          title="Order Not Located | SAWAH"
+          description="The requested order reference could not be found."
+          canonicalPath={`/order-confirmation/${orderId}`}
+          noindex={true}
+        />
         <h2 className="font-serif text-3xl font-normal text-[#1F211D]">Order Not Located</h2>
         <p className="text-[#77766C] text-xs mt-2">
           Reference &ldquo;{orderId}&rdquo; was not found in active session history.
@@ -57,6 +64,12 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
 
   return (
     <div className="pb-28 pt-8 max-w-3xl mx-auto px-5 sm:px-8">
+      <SEOHead
+        title={`Order Confirmed (${order.orderId}) | SAWAH`}
+        description="Thank you for your picture framing order with SAWAH Dhaka."
+        canonicalPath={`/order-confirmation/${order.orderId}`}
+        noindex={true}
+      />
       <div className="border border-[#DED8CC] bg-[#FAF8F5] p-6 sm:p-10 shadow-xs space-y-8 rounded-[2px]">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4 pb-6 border-b border-[#DED8CC]">

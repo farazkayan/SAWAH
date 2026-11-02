@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from '../context/RouterContext';
 import { ChevronDown, ArrowRight } from 'lucide-react';
+import { SEOHead } from '../components/seo/SEOHead';
+import { getFaqPageSchema } from '../data/seo-config';
 
 interface FaqItem {
   q: string;
@@ -87,6 +89,18 @@ export const FaqPage: React.FC = () => {
 
   return (
     <div className="pb-28">
+      <SEOHead
+        title="Frequently Asked Questions · Frames & Delivery | SAWAH"
+        description="Answers to common questions about frame sizes, optical acrylic glazing, custom photo printing, bundle pricing, and delivery across Dhaka."
+        canonicalPath="/faq"
+        ogType="website"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Frequently Asked Questions', path: '/faq' },
+        ]}
+        jsonLd={getFaqPageSchema(FAQ_DATA.flatMap((c) => c.items))}
+      />
+
       {/* Editorial Header */}
       <section className="pt-16 sm:pt-24 pb-14 border-b border-[#DED8CC]">
         <div className="max-w-4xl mx-auto px-5 sm:px-8">

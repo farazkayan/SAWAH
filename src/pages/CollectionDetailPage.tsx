@@ -26,6 +26,8 @@ import {
   Minus,
   Plus,
 } from 'lucide-react';
+import { SEOHead } from '../components/seo/SEOHead';
+import { getCollectionSchema } from '../data/seo-config';
 
 export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const { navigate } = useRouter();
@@ -79,6 +81,12 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   if (!collection) {
     return (
       <div className="max-w-md mx-auto px-5 py-24 text-center">
+        <SEOHead
+          title="Collection Not Found | SAWAH"
+          description="The requested collection could not be located in our catalogue."
+          canonicalPath={`/collections/${slug}`}
+          noindex={true}
+        />
         <h2 className="font-serif text-3xl text-[#1F211D]">Collection Not Found</h2>
         <p className="text-[#77766C] text-xs sm:text-sm mt-2">
           This curated collection could not be located.
@@ -137,6 +145,23 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
   return (
     <div className="pb-28">
+      <SEOHead
+        title={`${collection.title} · Diptych A4 Frame Set | SAWAH`}
+        description={
+          collection.leadStory ||
+          collection.description ||
+          `Curated pair of A4 frames in contemporary finish. Coordinated gallery wall diptych with bundle pricing in Dhaka.`
+        }
+        canonicalPath={`/collections/${collection.slug}`}
+        ogType="website"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Collections', path: '/collections' },
+          { name: collection.title, path: `/collections/${collection.slug}` },
+        ]}
+        jsonLd={getCollectionSchema(collection, includedProducts)}
+      />
+
       {/* 1. Breadcrumbs */}
       <section className="pt-6 sm:pt-8 pb-4 border-b border-[#DED8CC]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">

@@ -165,7 +165,7 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
                   <div className="w-full h-full max-w-[320px] sm:max-w-[380px] max-h-[330px] sm:max-h-[370px] flex items-center justify-center">
                     <FramePreview
                       src={item.imagePath}
-                      alt={`${item.name} · ${item.finishLabel}`}
+                      alt={`${item.name} in ${item.finishLabel} finish — Contemporary A4 picture frame in Dhaka`}
                       finish={item.finish === 'white' ? 'white' : 'black'}
                       orientation={item.orientation}
                       dimensions={item.dimensions}

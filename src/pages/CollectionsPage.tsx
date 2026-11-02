@@ -7,6 +7,8 @@ import { CollectionCoverMedia } from '../components/ui/CollectionCoverMedia';
 import { IncludedCoordinatedDesigns } from '../components/ui/IncludedCoordinatedDesigns';
 import { formatPrice } from '../utils/pricing';
 import { ArrowRight, ShoppingBag, Check, Sparkles, Layers } from 'lucide-react';
+import { SEOHead } from '../components/seo/SEOHead';
+import { SITE_URL } from '../data/seo-config';
 
 export interface CollectionsPageProps {
   collections?: Collection[];
@@ -83,6 +85,34 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
 
   return (
     <div className="pb-28">
+      <SEOHead
+        title="Curated Frame Collections · Gallery Wall Sets | SAWAH"
+        description="Discover coordinated A4 picture frame sets for gallery walls in Dhaka. Pair portrait & landscape frames with bundle pricing from ৳899."
+        canonicalPath="/collections"
+        ogType="website"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Curated Collections', path: '/collections' },
+        ]}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'Curated Picture Frame Collections · SAWAH Dhaka',
+          description:
+            'Coordinated A4 frames designed to hang together in modern gallery walls with bundle savings.',
+          url: `${SITE_URL}/collections`,
+          mainEntity: {
+            '@type': 'ItemList',
+            itemListElement: collections.map((col, index) => ({
+              '@type': 'ListItem',
+              position: index + 1,
+              name: col.title,
+              url: `${SITE_URL}/collections/${col.slug}`,
+            })),
+          },
+        }}
+      />
+
       {/* 1. Curatorial Header */}
       <section className="pt-12 sm:pt-16 pb-10 border-b border-[#DED8CC]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">

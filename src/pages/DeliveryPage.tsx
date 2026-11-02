@@ -2,10 +2,32 @@ import React from 'react';
 import { SITE_CONFIG } from '../data/site-config';
 import { formatPrice } from '../utils/pricing';
 import { ShieldCheck, Package, Sparkles } from 'lucide-react';
+import { SEOHead } from '../components/seo/SEOHead';
+import { SITE_URL } from '../data/seo-config';
 
 export const DeliveryPage: React.FC = () => {
   return (
     <div className="pb-28">
+      <SEOHead
+        title="Packaging, Delivery & Care in Dhaka | SAWAH Frames"
+        description="Reliable home delivery across Dhaka in 3–5 working days. Secure shock-absorbing packaging, delivery rates, and acrylic cleaning instructions."
+        canonicalPath="/delivery"
+        ogType="website"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Delivery & Care', path: '/delivery' },
+        ]}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          '@id': `${SITE_URL}/delivery#webpage`,
+          name: 'Safe Packaging & Delivery Standards',
+          description:
+            'Courier delivery timelines, protective foam packaging, and acrylic glazing care instructions for picture frames across Dhaka.',
+          url: `${SITE_URL}/delivery`,
+        }}
+      />
+
       {/* Editorial Header */}
       <section className="pt-16 sm:pt-24 pb-14 border-b border-[#DED8CC]">
         <div className="max-w-4xl mx-auto px-5 sm:px-8">

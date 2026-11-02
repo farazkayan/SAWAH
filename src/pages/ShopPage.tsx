@@ -4,6 +4,8 @@ import { CatalogListing } from '../types';
 import { searchAndFilterCatalogListings } from '../services/product-service';
 import { ProductCard } from '../components/product/ProductCard';
 import { Search, SlidersHorizontal, X, ArrowRight, Sparkles, ChevronDown } from 'lucide-react';
+import { SEOHead } from '../components/seo/SEOHead';
+import { SITE_URL } from '../data/seo-config';
 
 const FINISHES = [
   { id: 'all', label: 'All' },
@@ -143,6 +145,34 @@ export const ShopPage: React.FC = () => {
 
   return (
     <div className="pb-28">
+      <SEOHead
+        title="Shop Picture Frames in Dhaka · A4 Wall Frames | SAWAH"
+        description="Explore our collection of contemporary A4 picture frames handcrafted in Dhaka. Matte black & studio white finishes with bundle savings from ৳499."
+        canonicalPath="/shop"
+        ogType="website"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Shop All Frames', path: '/shop' },
+        ]}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'All Picture Frames · SAWAH Dhaka',
+          description:
+            'Contemporary handcrafted A4 picture frames in matte black and studio white finishes.',
+          url: `${SITE_URL}/shop`,
+          mainEntity: {
+            '@type': 'ItemList',
+            itemListElement: listings.map((item, index) => ({
+              '@type': 'ListItem',
+              position: index + 1,
+              name: item.title,
+              url: `${SITE_URL}${item.detailUrl}`,
+            })),
+          },
+        }}
+      />
+
       {/* 1. Header: Minimal, Clean, Uncluttered */}
       <section className="pt-12 sm:pt-16 pb-8 border-b border-[#DED8CC]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">

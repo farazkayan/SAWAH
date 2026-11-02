@@ -1,0 +1,28 @@
+# Sawah Picture Framing — robots.txt
+# Website: https://sawah.farazkh.dev
+# Target Market: Dhaka, Bangladesh
+
+User-agent: *
+Allow: /
+Allow: /custom-frame
+Allow: /shop
+Allow: /collections
+Allow: /collections/
+Allow: /products/
+Allow: /about
+Allow: /delivery
+Allow: /faq
+Allow: /contact
+
+# Exclude private checkout, customer accounts, and internal management
+Disallow: /checkout
+Disallow: /account
+Disallow: /account/
+Disallow: /order-confirmation/
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin-dashboard/
+Disallow: /dashboard
+
+# Sitemaps
+Sitemap: https://sawah.farazkh.dev/sitemap.xml

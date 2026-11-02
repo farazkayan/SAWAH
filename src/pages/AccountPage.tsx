@@ -27,6 +27,7 @@ import {
   Copy,
   Check,
 } from 'lucide-react';
+import { SEOHead } from '../components/seo/SEOHead';
 
 interface AccountPageProps {
   initialOrderId?: string;
@@ -333,6 +334,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
   if (!user) {
     return (
       <div className="max-w-md mx-auto px-5 py-20 text-center">
+        <SEOHead
+          title="Customer Account | SAWAH"
+          description="Sign in or create an account to view and track your handcrafted frame orders in Dhaka."
+          canonicalPath="/account"
+          noindex={true}
+        />
         <div className="w-14 h-14 mx-auto rounded-full bg-[#1F211D]/5 flex items-center justify-center text-[#1F211D] mb-4">
           <UserIcon className="w-7 h-7 stroke-[1.5]" />
         </div>
@@ -386,6 +393,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
 
   return (
     <div className="max-w-6xl mx-auto px-5 sm:px-8 py-10 sm:py-16">
+      <SEOHead
+        title="Customer Account & Order Tracking | SAWAH"
+        description="View your order history, delivery status, and account settings."
+        canonicalPath="/account"
+        noindex={true}
+      />
       {/* Unverified Email Warning Banner */}
       {!isEmailVerified && (
         <div className="mb-8 p-4 sm:p-5 bg-amber-50 border border-amber-200 text-amber-900 rounded-[2px] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

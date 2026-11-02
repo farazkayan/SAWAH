@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+
+  <!-- 1. Home -->
+  <url>
+    <loc>https://sawah.farazkh.dev/</loc>
+    <lastmod>2026-11-02</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://sawah.farazkh.dev/images/products/a4-black-portrait.webp</image:loc>
+      <image:title>SAWAH — Contemporary Picture Framing in Dhaka</image:title>
+      <image:caption>Thoughtfully handcrafted A4 picture frames in matte black and studio white with shatterproof optical acrylic glazing in Dhaka, Bangladesh.</image:caption>
+    </image:image>
+  </url>
+
+  <!-- 2. Custom Frame Studio -->
+  <url>
+    <loc>https://sawah.farazkh.dev/custom-frame</loc>
+    <lastmod>2026-11-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://sawah.farazkh.dev/images/products/a4-white-portrait.webp</image:loc>
+      <image:title>Custom Picture Frames in Dhaka · Upload Your Photo</image:title>
+      <image:caption>Interactive online picture framing builder for custom A4 photo printing and framing in Dhaka.</image:caption>
+    </image:image>
+  </url>
+
+  <!-- 3. All Products Catalogue -->
+  <url>
+    <loc>https://sawah.farazkh.dev/shop</loc>
+    <lastmod>2026-11-02</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- 4. Curated Collections -->
+  <url>
+    <loc>https://sawah.farazkh.dev/collections</loc>
+    <lastmod>2026-11-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- 5. Collection Details -->
+  <url>
+    <loc>https://sawah.farazkh.dev/collections/black-collection</loc>
+    <lastmod>2026-11-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://sawah.farazkh.dev/images/products/a4-black-portrait.webp</image:loc>
+      <image:title>The Black Collection · Diptych A4 Frame Set</image:title>
+      <image:caption>Two A4 frames in matte black — one portrait, one landscape designed to hang together as a pair.</image:caption>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://sawah.farazkh.dev/collections/white-collection</loc>
+    <lastmod>2026-11-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://sawah.farazkh.dev/images/products/a4-white-portrait.webp</image:loc>
+      <image:title>The White Collection · Diptych A4 Frame Set</image:title>
+      <image:caption>Two A4 frames in studio white — one portrait, one landscape for bright gallery walls in Dhaka.</image:caption>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://sawah.farazkh.dev/collections/portrait-gallery</loc>
+    <lastmod>2026-11-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://sawah.farazkh.dev/images/products/a4-black-portrait.webp</image:loc>
+      <image:title>Portrait Gallery · Dual Vertical A4 Frame Set</image:title>
+      <image:caption>Two vertical A4 frames in matte black and studio white for gallery displays in Dhaka.</image:caption>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://sawah.farazkh.dev/collections/landscape-editions</loc>
+    <lastmod>2026-11-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://sawah.farazkh.dev/images/products/a4-black-landscape.webp</image:loc>
+      <image:title>Landscape Editions · Dual Horizontal A4 Frame Set</image:title>
+      <image:caption>Two horizontal A4 frames in matte black and studio white for wide photography and prints.</image:caption>
+    </image:image>
+  </url>
+
+  <!-- 6. Individual Products -->
+  <url>
+    <loc>https://sawah.farazkh.dev/products/a4-black-portrait</loc>
+    <lastmod>2026-11-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://sawah.farazkh.dev/images/products/a4-black-portrait.webp</image:loc>
+      <image:title>A4 Black Frame · Portrait (210 × 297 mm)</image:title>
+      <image:caption>Contemporary A4 portrait frame in velvety matte charcoal black with shatterproof optical acrylic glazing.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://sawah.farazkh.dev/images/products/a4-black-corner.webp</image:loc>
+      <image:title>A4 Black Frame Mitered Corner Detail</image:title>
+      <image:caption>Precision 45-degree mitered corner join on contemporary architectural profile frame.</image:caption>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://sawah.farazkh.dev/products/a4-black-landscape</loc>
+    <lastmod>2026-11-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://sawah.farazkh.dev/images/products/a4-black-landscape.webp</image:loc>
+      <image:title>A4 Black Frame · Landscape (297 × 210 mm)</image:title>
+      <image:caption>Contemporary A4 landscape frame in velvety matte charcoal black with dual brass D-ring hanging system.</image:caption>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://sawah.farazkh.dev/products/a4-white-portrait</loc>
+    <lastmod>2026-11-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://sawah.farazkh.dev/images/products/a4-white-portrait.webp</image:loc>
+      <image:title>A4 White Frame · Portrait (210 × 297 mm)</image:title>
+      <image:caption>Minimalist A4 portrait frame in studio satin white with shatterproof optical acrylic glazing.</image:caption>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://sawah.farazkh.dev/products/a4-white-landscape</loc>
+    <lastmod>2026-11-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://sawah.farazkh.dev/images/products/a4-white-landscape.webp</image:loc>
+      <image:title>A4 White Frame · Landscape (297 × 210 mm)</image:title>
+      <image:caption>Contemporary A4 landscape frame in studio satin white for photographs and architectural prints.</image:caption>
+    </image:image>
+  </url>
+
+  <!-- 7. Informational & Support Pages -->
+  <url>
+    <loc>https://sawah.farazkh.dev/delivery</loc>
+    <lastmod>2026-11-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://sawah.farazkh.dev/faq</loc>
+    <lastmod>2026-11-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://sawah.farazkh.dev/about</loc>
+    <lastmod>2026-11-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
+  <url>
+    <loc>https://sawah.farazkh.dev/contact</loc>
+    <lastmod>2026-11-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
+</urlset>

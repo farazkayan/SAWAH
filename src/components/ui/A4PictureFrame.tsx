@@ -163,6 +163,13 @@ export const A4PictureFrame = React.memo(function A4PictureFrame({
   const isLandscape = orientation === 'landscape';
   const isBlack = finish === 'black';
 
+  const effectiveAlt =
+    alt && alt !== 'Handcrafted A4 picture frame'
+      ? alt
+      : name
+      ? `${name} — Contemporary Picture Frame in Dhaka`
+      : `Handcrafted A4 ${orientation} picture frame in Dhaka`;
+
   // Proportional sizing based on usage context — calibrated for razor-sharp physical rendering
   const sizeClasses = {
     ribbon: isLandscape
@@ -264,7 +271,7 @@ export const A4PictureFrame = React.memo(function A4PictureFrame({
                     ? '(max-width: 640px) 160px, 200px'
                     : '(max-width: 640px) 300px, 500px'
                 }
-                alt={alt}
+                alt={effectiveAlt}
                 loading={priority ? 'eager' : 'lazy'}
                 decoding="async"
                 draggable={false}

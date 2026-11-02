@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { SITE_CONFIG } from '../data/site-config';
 import { CheckCircle2, MessageCircle, Mail, Phone } from 'lucide-react';
+import { SEOHead } from '../components/seo/SEOHead';
+import { getOrganizationSchema } from '../data/seo-config';
 
 export const ContactPage: React.FC = () => {
   const [name, setName] = useState('');
@@ -17,6 +19,18 @@ export const ContactPage: React.FC = () => {
 
   return (
     <div className="pb-28">
+      <SEOHead
+        title="Contact SAWAH · Direct Inquiries & Framing Support"
+        description="Get in touch with SAWAH founders for framing inquiries, custom orders, or photo assistance via WhatsApp, email, or direct message in Dhaka."
+        canonicalPath="/contact"
+        ogType="website"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Contact Us', path: '/contact' },
+        ]}
+        jsonLd={getOrganizationSchema()}
+      />
+
       {/* Editorial Header */}
       <section className="pt-16 sm:pt-24 pb-14 border-b border-[#DED8CC]">
         <div className="max-w-5xl mx-auto px-5 sm:px-8">
