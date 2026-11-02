@@ -11,7 +11,7 @@ const SAVINGS_PER_ADDITIONAL_FRAME = 99;
 const FREE_DELIVERY_THRESHOLD = 5000;
 
 const DELIVERY_RATES = {
-  dhaka: { standard: 120, express: 250 },
+  dhaka: { standard: 70, express: 250 },
   outside: { standard: 220, express: 380 },
 } as const;
 
@@ -551,9 +551,9 @@ test('10. Pricing is calculated server-side authoritatively', () => {
   const savings = (frameCount - 1) * SAVINGS_PER_ADDITIONAL_FRAME;
   assert.equal(savings, 198, '3 frames yield ৳198 in bundle savings');
 
-  // Rule: Standard Dhaka delivery is ৳120; free if subtotal >= ৳5000
-  assert.equal(calculateAuthoritativeDeliveryFee(499, 'dhaka', 'standard'), 120);
-  assert.equal(calculateAuthoritativeDeliveryFee(4999, 'dhaka', 'standard'), 120);
+  // Rule: Standard Dhaka delivery is ৳70; free if subtotal >= ৳5000
+  assert.equal(calculateAuthoritativeDeliveryFee(499, 'dhaka', 'standard'), 70);
+  assert.equal(calculateAuthoritativeDeliveryFee(4999, 'dhaka', 'standard'), 70);
   assert.equal(calculateAuthoritativeDeliveryFee(5000, 'dhaka', 'standard'), 0, 'Subtotal >= ৳5000 qualifies for free Dhaka delivery');
   assert.equal(calculateAuthoritativeDeliveryFee(6000, 'dhaka', 'standard'), 0);
 
@@ -1012,10 +1012,10 @@ test('19. Authoritative pricing calculation preserves exact ৳899 two-frame pri
 
   // Verify delivery calculation keeps delivery fee strictly separate
   const deliveryDhakaStd = calculateAuthoritativeDeliveryFee(frame2Subtotal, 'dhaka', 'standard');
-  assert.equal(deliveryDhakaStd, 120, 'Dhaka standard delivery is ৳120');
+  assert.equal(deliveryDhakaStd, 70, 'Dhaka standard delivery is ৳70');
 
   const grandTotal2Frames = frame2Subtotal + deliveryDhakaStd;
-  assert.equal(grandTotal2Frames, 1019, 'Grand total for 2 frames with Dhaka delivery is ৳899 + ৳120 = ৳1,019');
+  assert.equal(grandTotal2Frames, 969, 'Grand total for 2 frames with Dhaka delivery is ৳899 + ৳70 = ৳969');
 
   // Verify that savings is NOT subtracted again from subtotal (no double discounting)
   const savings = (2 - 1) * SAVINGS_PER_ADDITIONAL_FRAME;

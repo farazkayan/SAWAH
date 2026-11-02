@@ -475,7 +475,7 @@ export const ShopPage: React.FC = () => {
               Have a personal photo to frame?
             </h3>
             <p className="text-xs sm:text-sm text-[#77766C] leading-relaxed">
-              Upload your image, choose Black or White moulding, inspect the real-time crop preview, and we will print, mount, and deliver your framed art with optical acrylic glazing.
+              Upload your image, choose Black or White finish, inspect the real-time crop preview, and we will print it on glossy photo paper and mount it with shatterproof acrylic front protection.
             </p>
           </div>
           <Link

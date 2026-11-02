@@ -94,8 +94,8 @@ export function mapDbProduct(raw: any): Product {
   const materials = Array.isArray(attrs.materials) ? attrs.materials : [
     'Contemporary Architectural Profile',
     raw.finish === 'black' ? 'Matte Charcoal Finish' : 'Studio Satin White Finish',
-    'Clear Optical Acrylic Glazing',
-    'Dual Brass D-Ring Hardware',
+    'Shatterproof Acrylic Front Protection',
+    'Pre-Installed Wall-Hanging Hook',
   ];
 
   const rawColors = attrs.available_colors || attrs.availableColors || attrs.colors || attrs.finishes;
@@ -128,7 +128,7 @@ export function mapDbProduct(raw: any): Product {
     dimensions: raw.dimensions || '210 × 297 mm',
     profileDepth: raw.profile_depth || '24mm',
     profileWidth: raw.profile_width || '20mm',
-    glazingDefault: raw.glazing || 'Clear Optical Acrylic Glazing',
+    glazingDefault: raw.glazing || 'Shatterproof Acrylic Front Protection',
     featured: !!raw.featured,
     availableVariants: [
       {
@@ -141,8 +141,8 @@ export function mapDbProduct(raw: any): Product {
     ],
     specs: {
       timberOrigin: attrs.timberOrigin || 'Contemporary architectural profile handcrafted with care in Dhaka',
-      glazing: raw.glazing || '2mm clear optical acrylic (lightweight, shatterproof, crystal clarity)',
-      hangingSystem: attrs.hangingSystem || 'Heavy-gauge braided wire with dual brass D-rings installed for hanging',
+      glazing: raw.glazing || 'Shatterproof acrylic front protection (lightweight, durable, crystal clarity)',
+      hangingSystem: attrs.hangingSystem || 'Pre-installed wall-hanging hook for immediate wall mounting',
       matting: attrs.matting || 'Precision mounting board with protective dust barrier',
       weightEstimate: raw.weight_estimate || '1.1 kg',
     },

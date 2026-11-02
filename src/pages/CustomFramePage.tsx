@@ -243,7 +243,7 @@ export const CustomFramePage: React.FC = () => {
     >
       <SEOHead
         title="Custom Picture Frames in Dhaka · Photo Upload | SAWAH"
-        description="Upload your photograph and preview it in handcrafted A4 black or white frames. Free photo printing, optical acrylic, and 3–5 day delivery in Dhaka from ৳499."
+        description="Upload your photograph and preview it in handcrafted A4 black or white frames. Printed on glossy photo paper with shatterproof acrylic front protection and 3–5 day delivery in Dhaka from ৳499."
         canonicalPath="/custom-frame"
         ogType="website"
         breadcrumbs={[
@@ -634,7 +634,7 @@ export const CustomFramePage: React.FC = () => {
 
               <div className="pt-1 flex items-center gap-2 text-xs text-[#77766C]">
                 <ShieldCheck className="w-4 h-4 text-[#F15B3B] shrink-0" />
-                <span>Handcrafted with care by Sawah · Shatterproof optical acrylic</span>
+                <span>Handcrafted with care by Sawah · Shatterproof acrylic front protection</span>
               </div>
             </div>
           </div>

@@ -296,7 +296,7 @@ export const A4PictureFrame = React.memo(function A4PictureFrame({
               />
             )}
 
-            {/* LAYER E: Optical Acrylic Glazing Sheen */}
+            {/* LAYER E: Acrylic Glazing Sheen */}
             {showGlassSheen && (
               <div
                 className="absolute inset-0 pointer-events-none z-20"

@@ -8,7 +8,7 @@ export const PRODUCTS: Product[] = [
     collectionId: 'black-collection',
     tagline: 'Matte charcoal architectural profile · 210 × 297 mm',
     description:
-      'Handcrafted with care by Sawah. Contemporary A4 portrait frame in velvety matte charcoal black. Designed with clean architectural sightlines, clear optical acrylic glazing, and balanced margins to complement photography, drawings, and prints.',
+      'Handcrafted with care by Sawah. Contemporary A4 portrait frame in velvety matte charcoal black. Designed with clean architectural sightlines, shatterproof acrylic front protection, and balanced margins to complement photography, drawings, and prints.',
     basePrice: 499,
     dimensions: '210 × 297 mm',
     finish: 'black',
@@ -23,12 +23,12 @@ export const PRODUCTS: Product[] = [
     materials: [
       'Contemporary Architectural Profile',
       'Matte Charcoal Finish',
-      'Clear Optical Acrylic Glazing',
-      'Dual Brass D-Ring Hardware',
+      'Shatterproof Acrylic Front Protection',
+      'Wall-Hanging Hook',
     ],
     profileDepth: '24mm',
     profileWidth: '20mm',
-    glazingDefault: 'Clear Optical Acrylic Glazing',
+    glazingDefault: 'Shatterproof Acrylic Front Protection',
     featured: true,
     availableVariants: [
       {
@@ -41,8 +41,8 @@ export const PRODUCTS: Product[] = [
     ],
     specs: {
       timberOrigin: 'Contemporary architectural profile handcrafted with care',
-      glazing: '2mm clear optical acrylic (lightweight, shatterproof, crystal clarity)',
-      hangingSystem: 'Heavy-gauge braided wire with dual brass D-rings installed for portrait hanging',
+      glazing: 'Shatterproof acrylic front protection (lightweight, shatterproof clarity)',
+      hangingSystem: 'Pre-installed wall-hanging hook for balanced portrait hanging',
       matting: 'Precision mounting board with protective dust barrier',
       weightEstimate: '1.1 kg',
     },
@@ -69,12 +69,12 @@ export const PRODUCTS: Product[] = [
     materials: [
       'Contemporary Architectural Profile',
       'Matte Charcoal Finish',
-      'Clear Optical Acrylic Glazing',
-      'Dual Brass D-Ring Hardware',
+      'Shatterproof Acrylic Front Protection',
+      'Wall-Hanging Hook',
     ],
     profileDepth: '24mm',
     profileWidth: '20mm',
-    glazingDefault: 'Clear Optical Acrylic Glazing',
+    glazingDefault: 'Shatterproof Acrylic Front Protection',
     featured: true,
     availableVariants: [
       {
@@ -87,8 +87,8 @@ export const PRODUCTS: Product[] = [
     ],
     specs: {
       timberOrigin: 'Contemporary architectural profile handcrafted with care',
-      glazing: '2mm clear optical acrylic (lightweight, shatterproof, crystal clarity)',
-      hangingSystem: 'Heavy-gauge braided wire with dual brass D-rings installed for landscape hanging',
+      glazing: 'Shatterproof acrylic front protection (lightweight, shatterproof clarity)',
+      hangingSystem: 'Pre-installed wall-hanging hook for balanced landscape hanging',
       matting: 'Precision mounting board with protective dust barrier',
       weightEstimate: '1.1 kg',
     },
@@ -115,12 +115,12 @@ export const PRODUCTS: Product[] = [
     materials: [
       'Contemporary Architectural Profile',
       'Studio Satin White Finish',
-      'Clear Optical Acrylic Glazing',
-      'Dual Brass D-Ring Hardware',
+      'Shatterproof Acrylic Front Protection',
+      'Wall-Hanging Hook',
     ],
     profileDepth: '24mm',
     profileWidth: '20mm',
-    glazingDefault: 'Clear Optical Acrylic Glazing',
+    glazingDefault: 'Shatterproof Acrylic Front Protection',
     featured: true,
     availableVariants: [
       {
@@ -133,8 +133,8 @@ export const PRODUCTS: Product[] = [
     ],
     specs: {
       timberOrigin: 'Contemporary architectural profile handcrafted with care',
-      glazing: '2mm clear optical acrylic (lightweight, shatterproof, crystal clarity)',
-      hangingSystem: 'Heavy-gauge braided wire with dual brass D-rings installed for portrait hanging',
+      glazing: 'Shatterproof acrylic front protection (lightweight, shatterproof clarity)',
+      hangingSystem: 'Pre-installed wall-hanging hook for balanced portrait hanging',
       matting: 'Precision mounting board with protective dust barrier',
       weightEstimate: '1.1 kg',
     },
@@ -161,12 +161,12 @@ export const PRODUCTS: Product[] = [
     materials: [
       'Contemporary Architectural Profile',
       'Studio Satin White Finish',
-      'Clear Optical Acrylic Glazing',
-      'Dual Brass D-Ring Hardware',
+      'Shatterproof Acrylic Front Protection',
+      'Wall-Hanging Hook',
     ],
     profileDepth: '24mm',
     profileWidth: '20mm',
-    glazingDefault: 'Clear Optical Acrylic Glazing',
+    glazingDefault: 'Shatterproof Acrylic Front Protection',
     featured: true,
     availableVariants: [
       {
@@ -179,8 +179,8 @@ export const PRODUCTS: Product[] = [
     ],
     specs: {
       timberOrigin: 'Contemporary architectural profile handcrafted with care',
-      glazing: '2mm clear optical acrylic (lightweight, shatterproof, crystal clarity)',
-      hangingSystem: 'Heavy-gauge braided wire with dual brass D-rings installed for landscape hanging',
+      glazing: 'Shatterproof acrylic front protection (lightweight, shatterproof clarity)',
+      hangingSystem: 'Pre-installed wall-hanging hook for balanced landscape hanging',
       matting: 'Precision mounting board with protective dust barrier',
       weightEstimate: '1.1 kg',
     },

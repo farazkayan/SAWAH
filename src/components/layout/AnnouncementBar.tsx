@@ -13,12 +13,12 @@ export const AnnouncementBar: React.FC = () => {
       <div className="max-w-5xl mx-auto flex items-center justify-center gap-1.5 sm:gap-2">
         <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#F15B3B] shrink-0" aria-hidden="true" />
         <span className="font-medium text-[#F4F0E8]/90">
-          <span className="sm:hidden">Complimentary Dhaka delivery over ৳5,000</span>
-          <span className="hidden sm:inline">Complimentary delivery across Dhaka on orders over ৳5,000</span>
+          <span className="sm:hidden">Dhaka Delivery ৳70 · Frames from ৳499</span>
+          <span className="hidden sm:inline">Handcrafted Contemporary Frames in Dhaka · Flat ৳70 Delivery · From ৳499</span>
         </span>
         <span className="hidden sm:inline text-[#77766C]" aria-hidden="true">/</span>
         <span className="hidden sm:inline text-[#DED8CC]">
-          Bundles from ৳499 (+৳400 each additional frame)
+          ৳499 first frame · +৳400 each additional frame
         </span>
         <span className="hidden md:inline text-[#77766C]" aria-hidden="true">/</span>
         <Link

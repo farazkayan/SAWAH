@@ -207,7 +207,7 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
                   draggable={false}
                 />
 
-                {/* Subtle Glazing / Optical Acrylic Reflection Sheen */}
+                {/* Subtle Glazing / Acrylic Reflection Sheen */}
                 <div
                   className="absolute inset-0 pointer-events-none opacity-40 mix-blend-screen"
                   style={{

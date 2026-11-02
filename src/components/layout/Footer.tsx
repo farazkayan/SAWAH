@@ -16,7 +16,7 @@ export const Footer: React.FC = () => {
               SAWAH
             </Link>
             <p className="text-xs text-[#DED8CC]/80 font-normal leading-relaxed max-w-sm">
-              Handmade A4 picture frames with shatterproof acrylic glazing. Founded in Dhaka by two founders to help people give their favourite photos a place in everyday life.
+              Handmade A4 picture frames with shatterproof acrylic front protection. Founded in Dhaka by two founders to help people give their favourite photos a place in everyday life.
             </p>
             <div className="pt-2 text-[11px] font-mono tracking-wider uppercase text-[#77766C]">
               <span>A4 ONLY · BLACK &amp; WHITE · FROM ৳499</span>
@@ -110,7 +110,7 @@ export const Footer: React.FC = () => {
                   </a>
                 </li>
                 <li>
-                  <a href={`tel:${SITE_CONFIG.phone}`} className="hover:text-white transition-colors">
+                  <a href={`tel:${SITE_CONFIG.phoneTel}`} className="hover:text-white transition-colors">
                     {SITE_CONFIG.phone}
                   </a>
                 </li>

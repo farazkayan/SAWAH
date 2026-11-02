@@ -206,7 +206,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
         title={`${product.name} (${product.dimensions}) | SAWAH Dhaka`}
         description={
           product.description ||
-          `Handcrafted contemporary A4 frame in ${product.finish} finish with shatterproof optical acrylic glazing in Dhaka.`
+          `Handcrafted contemporary A4 frame in ${product.finish} finish with shatterproof acrylic front protection and wall-hanging hook in Dhaka.`
         }
         canonicalPath={`/products/${product.slug}`}
         ogType="product"
@@ -335,7 +335,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
             <div className="py-2.5 px-3.5 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#77766C]">
               <span>A4 · {isLandscape ? '297 × 210 MM' : '210 × 297 MM'}</span>
               <span>20MM FACE × 24MM DEPTH</span>
-              <span>OPTICAL ACRYLIC GLAZING</span>
+              <span>SHATTERPROOF ACRYLIC FRONT</span>
             </div>
           </div>
 
@@ -370,7 +370,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
             {/* 2. Concise Product Description */}
             <p className="text-xs sm:text-sm text-[#1F211D]/80 leading-relaxed">
-              {product.description || 'Handcrafted contemporary A4 picture frame with clear optical acrylic glazing. Arrives ready to hang.'}
+              {product.description || 'Handcrafted contemporary A4 picture frame with shatterproof acrylic front protection. Ready to hang.'}
             </p>
 
             {/* 3. Finish Selection: Driven strictly by product.availableColors */}
@@ -554,9 +554,9 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 {openSection === 'specs' && (
                   <div className="pb-4 space-y-2 text-[#77766C] text-xs leading-relaxed animate-in fade-in duration-100">
                     <p>• <strong>Moulding:</strong> Contemporary architectural profile (20mm face width, 24mm profile depth).</p>
-                    <p>• <strong>Glazing:</strong> 2mm optical acrylic—crystal-clear, lightweight, and shatterproof.</p>
+                    <p>• <strong>Protection:</strong> Shatterproof acrylic front protection included as standard—crystal-clear, lightweight, and impact-resistant.</p>
                     <p>• <strong>Backing:</strong> Protective backing board with secure flexi-point tabs.</p>
-                    <p>• <strong>Hanging:</strong> Pre-installed dual brass D-rings for immediate wall hanging.</p>
+                    <p>• <strong>Hanging:</strong> Pre-installed wall-hanging hook for immediate wall mounting.</p>
                   </div>
                 )}
               </div>
@@ -597,10 +597,11 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 </button>
                 {openSection === 'delivery' && (
                   <div className="pb-4 space-y-2 text-[#77766C] text-xs leading-relaxed animate-in fade-in duration-100">
-                    <p>• <strong>Inside Dhaka:</strong> ৳120 standard (3–5 days) · ৳250 express courier.</p>
-                    <p>• <strong>Outside Dhaka:</strong> ৳220 standard (5–7 days) · ৳380 express courier nationwide.</p>
-                    <p>• <strong>Free Delivery:</strong> Orders over ৳5,000 receive complimentary standard delivery in Dhaka.</p>
-                    <p>• <strong>Packaging:</strong> Individually cushioned in multi-layer impact foam with rigid corner guards.</p>
+                    <p>• <strong>Dhaka Metropolitan Delivery:</strong> Flat ৳70 delivery fee throughout Dhaka.</p>
+                    <p>• <strong>Estimated Timeline:</strong> 3–5 calendar days standard delivery estimate.</p>
+                    <p>• <strong>Payment Method:</strong> Cash on Delivery (COD) only.</p>
+                    <p>• <strong>3-Day Replacement:</strong> Full replacement if a frame arrives damaged or printing is incorrect (request within 3 days of receipt).</p>
+                    <p>• <strong>Packaging:</strong> Individually cushioned in multi-layer protective wrap with corner guards.</p>
                   </div>
                 )}
               </div>
@@ -620,7 +621,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 </button>
                 {openSection === 'care' && (
                   <div className="pb-4 space-y-2 text-[#77766C] text-xs leading-relaxed animate-in fade-in duration-100">
-                    <p>• Clean optical acrylic gently with a soft dry microfiber cloth.</p>
+                    <p>• Clean acrylic front protection gently with a soft dry microfiber cloth.</p>
                     <p>• Avoid harsh ammonia glass sprays or abrasive scourers.</p>
                     <p>• Hang away from damp surfaces or continuous harsh direct sunlight.</p>
                   </div>

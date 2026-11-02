@@ -36,7 +36,7 @@ const mockFrame1: Product = {
   materials: ['Contemporary Architectural Profile'],
   profileDepth: '24mm',
   profileWidth: '20mm',
-  glazingDefault: 'Clear Optical Acrylic Glazing',
+  glazingDefault: 'Shatterproof Acrylic Front Protection',
   featured: true,
   availableVariants: [
     {
@@ -72,7 +72,7 @@ const mockFrame2: Product = {
   materials: ['Contemporary Architectural Profile'],
   profileDepth: '24mm',
   profileWidth: '20mm',
-  glazingDefault: 'Clear Optical Acrylic Glazing',
+  glazingDefault: 'Shatterproof Acrylic Front Protection',
   featured: true,
   availableVariants: [
     {

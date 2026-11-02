@@ -97,7 +97,7 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
         {/* Status notice */}
         <div className="text-xs text-[#1F211D] leading-relaxed bg-[#F4F0E8] p-4 border border-[#DED8CC] rounded-[1px]">
           <p>
-            Your frame is being prepared with care in Dhaka. We will coordinate delivery to <strong>{order.shippingAddress.phoneNumber}</strong> upon dispatch.
+            Your frame is being prepared with care in Dhaka. Cash on Delivery (COD) will be collected upon delivery and inspection. We will coordinate delivery to <strong>{order.shippingAddress.phoneNumber}</strong> upon dispatch.
           </p>
         </div>
 
@@ -109,22 +109,16 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
             </span>
             <p className="font-semibold">{order.shippingAddress.fullName}</p>
             <p className="text-[#77766C]">{order.shippingAddress.addressLine}</p>
-            <p className="text-[#77766C]">
-              {order.shippingAddress.cityZone === 'dhaka' ? 'Dhaka Metro' : 'Outside Dhaka (Nationwide)'}
-            </p>
+            <p className="text-[#77766C]">Dhaka, Bangladesh</p>
           </div>
 
           <div>
             <span className="index-label text-[#77766C] block mb-1">
-              PAYMENT &amp; SPEED
+              PAYMENT &amp; DELIVERY
             </span>
-            <p className="font-semibold">
-              {order.paymentMethod === 'cash_on_delivery'
-                ? 'Cash on Delivery (COD)'
-                : 'Direct Transfer / bKash'}
-            </p>
+            <p className="font-semibold">Cash on Delivery (COD)</p>
             <p className="text-[#77766C]">
-              {order.deliverySpeed === 'standard' ? 'Standard Insured' : 'Express Courier'} (3–5 working days)
+              Standard Delivery (৳70) · Estimated 3–5 days
             </p>
           </div>
         </div>

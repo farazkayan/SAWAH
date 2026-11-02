@@ -216,7 +216,7 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
               <FallbackArtwork orientation={effectiveOrientation} />
             )}
 
-            {/* 3. Optical Acrylic Clear Glazing: Subtle Ambient Glint (Artwork remains crisp and unobstructed) */}
+            {/* 3. Acrylic Glazing: Subtle Ambient Glint (Artwork remains crisp and unobstructed) */}
             {showGlassSheen && (
               <div
                 className="absolute inset-0 pointer-events-none z-20"

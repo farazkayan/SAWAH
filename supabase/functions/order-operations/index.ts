@@ -14,7 +14,7 @@ const SAVINGS_PER_ADDITIONAL_FRAME = 99;
 const FREE_DELIVERY_THRESHOLD = 5000;
 
 const DELIVERY_RATES = {
-  dhaka: { standard: 120, express: 250 },
+  dhaka: { standard: 70, express: 250 },
   outside: { standard: 220, express: 380 },
 } as const;
 

@@ -1001,7 +1001,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                     <p className="text-xs font-mono text-[#77766C]">{addr.phoneNumber}</p>
                     <p className="text-xs text-[#1F211D] mt-2 leading-relaxed">{addr.addressLine}</p>
                     <p className="text-xs text-[#77766C] capitalize mt-0.5">
-                      Zone: {addr.cityZone === 'dhaka' ? 'Inside Dhaka (৳60)' : 'Outside Dhaka (৳120)'}
+                      Zone: Dhaka Metropolitan (৳70)
                     </p>
                   </div>
 
@@ -1207,8 +1207,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                     onChange={(e) => setAddrCityZone(e.target.value as any)}
                     className="w-full px-3 py-2 bg-white border border-[#DED8CC] text-xs text-[#1F211D] rounded-[2px]"
                   >
-                    <option value="dhaka">Inside Dhaka (৳60)</option>
-                    <option value="outside">Outside Dhaka (৳120)</option>
+                    <option value="dhaka">Dhaka Metropolitan (৳70)</option>
                   </select>
                 </div>
                 <div>

@@ -152,35 +152,43 @@ export const ContactPage: React.FC = () => {
           <div className="lg:col-span-5 space-y-6 text-xs text-[#77766C]">
             <div>
               <span className="index-label text-[#77766C] block mb-1">
-                LOCATION
+                LOCATION &amp; SERVICE AREA
               </span>
               <h3 className="font-serif text-2xl font-normal text-[#1F211D] mb-2">
-                Handcrafted in Dhaka
+                Online-Only in Dhaka
               </h3>
               <p className="leading-relaxed">
-                We handcraft our frames at home in Dhaka and deliver across Bangladesh. As an independent small business, we do not operate a walk-in retail showroom, but we are always accessible online and happy to assist directly.
+                SAWAH is an online-only contemporary picture framing business serving <strong>Dhaka, Bangladesh only</strong>. We do not have a physical shop or showroom.
               </p>
             </div>
 
             <div className="pt-2 border-t border-[#DED8CC]">
               <span className="index-label text-[#77766C] block mb-1">
-                HOURS
+                WAYS TO ORDER
               </span>
-              <h3 className="font-serif text-2xl font-normal text-[#1F211D] mb-1">
-                Online Inquiries
+              <h3 className="font-serif text-2xl font-normal text-[#1F211D] mb-2">
+                Order Channels
               </h3>
-              <p className="text-[#1F211D] font-medium">Saturday – Thursday: 10:00 – 20:00</p>
-              <p className="mt-0.5">We reply promptly to WhatsApp messages and calls.</p>
+              <p className="leading-relaxed text-[#1F211D]">
+                Customers can order directly through our website, WhatsApp, Messenger, and Instagram.
+              </p>
             </div>
 
-            <div className="pt-2 border-t border-[#DED8CC] space-y-2">
+            <div className="pt-2 border-t border-[#DED8CC] space-y-2.5">
               <span className="index-label text-[#77766C] block mb-1">
-                CONTACT CHANNELS
+                DIRECT CONTACT
               </span>
               <p className="flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5 text-[#77766C]" />
                 <span className="font-medium text-[#1F211D]">Phone:</span>
-                <a href={`tel:${SITE_CONFIG.phone}`} className="text-[#1F211D] underline underline-offset-2 hover:text-[#F15B3B]">
+                <a href={`tel:${SITE_CONFIG.phoneTel}`} className="text-[#1F211D] font-mono underline underline-offset-2 hover:text-[#F15B3B]">
+                  {SITE_CONFIG.phone}
+                </a>
+              </p>
+              <p className="flex items-center gap-2">
+                <MessageCircle className="w-3.5 h-3.5 text-[#77766C]" />
+                <span className="font-medium text-[#1F211D]">WhatsApp:</span>
+                <a href={SITE_CONFIG.whatsappUrl} target="_blank" rel="noopener noreferrer" className="text-[#1F211D] font-mono underline underline-offset-2 hover:text-[#F15B3B]">
                   {SITE_CONFIG.phone}
                 </a>
               </p>
@@ -193,7 +201,7 @@ export const ContactPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="pt-3">
+            <div className="pt-3 flex flex-wrap gap-3">
               <a
                 href={SITE_CONFIG.whatsappUrl}
                 target="_blank"
@@ -202,6 +210,13 @@ export const ContactPage: React.FC = () => {
               >
                 <MessageCircle className="w-3.5 h-3.5 text-[#F15B3B]" />
                 <span>Message on WhatsApp</span>
+              </a>
+              <a
+                href={`tel:${SITE_CONFIG.phoneTel}`}
+                className="inline-flex items-center gap-2 px-5 py-3 border border-[#DED8CC] bg-white text-[#1F211D] hover:border-[#1F211D] rounded-[2px] text-xs font-semibold uppercase tracking-wider transition-all"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#77766C]" />
+                <span>Call {SITE_CONFIG.phone}</span>
               </a>
             </div>
           </div>

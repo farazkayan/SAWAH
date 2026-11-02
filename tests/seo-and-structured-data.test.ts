@@ -36,14 +36,15 @@ describe('SAWAH — Comprehensive Technical SEO & Structured Data Verification',
       assert.match(content, /Allow:\s*\/products\//);
     });
 
-    it('verifies public/robots.txt excludes private, authenticated, and admin routes', () => {
+    it('verifies public/robots.txt excludes admin portals while allowing noindex tag discovery on transactional routes', () => {
       const content = fs.readFileSync(robotsPath, 'utf-8');
-      assert.match(content, /Disallow:\s*\/checkout/);
-      assert.match(content, /Disallow:\s*\/account/);
-      assert.match(content, /Disallow:\s*\/order-confirmation\//);
       assert.match(content, /Disallow:\s*\/admin/);
       assert.match(content, /Disallow:\s*\/admin-dashboard\//);
       assert.match(content, /Disallow:\s*\/dashboard/);
+      // Ensure transactional routes are NOT blocked in robots.txt so Googlebot can discover their noindex meta tag
+      assert.strictEqual(content.includes('Disallow: /checkout'), false);
+      assert.strictEqual(content.includes('Disallow: /account'), false);
+      assert.strictEqual(content.includes('Disallow: /order-confirmation'), false);
     });
 
     it('verifies public/robots.txt references the production sitemap URL', () => {

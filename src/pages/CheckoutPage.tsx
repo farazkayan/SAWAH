@@ -25,10 +25,8 @@ export const CheckoutPage: React.FC = () => {
   const [cityZone, setCityZone] = useState<CityZone>('dhaka');
   const [postalCode, setPostalCode] = useState('');
   const [specialNotes, setSpecialNotes] = useState('');
-  const [deliverySpeed, setDeliverySpeed] = useState<DeliverySpeed>('standard');
-  const [paymentMethod, setPaymentMethod] = useState<'cash_on_delivery' | 'bank_transfer'>(
-    'cash_on_delivery'
-  );
+  const [deliverySpeed] = useState<DeliverySpeed>('standard');
+  const [paymentMethod] = useState<'cash_on_delivery'>('cash_on_delivery');
 
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -244,7 +242,7 @@ export const CheckoutPage: React.FC = () => {
           Complete Your Order
         </h1>
         <p className="text-xs text-[#77766C] mt-1.5">
-          Handcrafted in Dhaka. Cash on Delivery or Direct Transfer available.
+          Handcrafted in Dhaka. Cash on Delivery (COD) available throughout Dhaka.
         </p>
       </div>
 
@@ -435,9 +433,11 @@ export const CheckoutPage: React.FC = () => {
                       onChange={(e) => setCityZone(e.target.value as CityZone)}
                       className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D] cursor-pointer"
                     >
-                      <option value="dhaka">Dhaka Metropolitan Area</option>
-                      <option value="outside">Outside Dhaka (Nationwide)</option>
+                      <option value="dhaka">Dhaka Metropolitan Area (Dhaka Only)</option>
                     </select>
+                    <p className="text-[11px] text-[#77766C] mt-1">
+                      SAWAH currently delivers exclusively within Dhaka, Bangladesh.
+                    </p>
                   </div>
 
                   <div>
@@ -471,54 +471,20 @@ export const CheckoutPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Delivery Speed */}
+            {/* Delivery Method */}
             <div className="space-y-4">
               <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC]">
                 3. DELIVERY METHOD
               </h2>
 
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setDeliverySpeed('standard')}
-                  className={`p-3.5 border text-left transition-colors cursor-pointer rounded-[2px] ${
-                    deliverySpeed === 'standard'
-                      ? 'border-[#1F211D] bg-[#1F211D] text-white font-medium'
-                      : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
-                  }`}
-                >
-                  <div className="flex justify-between items-baseline">
-                    <span className="font-semibold">Standard</span>
-                    <span className="font-mono text-[11px]">
-                      {cityZone === 'dhaka' && qualifiesForFreeDhaka
-                        ? 'FREE'
-                        : formatPrice(calculateDeliveryFee(subtotal, cityZone, 'standard'))}
-                    </span>
-                  </div>
-                  <p className={`text-[11px] mt-1 ${deliverySpeed === 'standard' ? 'text-[#DED8CC]' : 'text-[#77766C]'}`}>
-                    3–5 working days
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setDeliverySpeed('express')}
-                  className={`p-3.5 border text-left transition-colors cursor-pointer rounded-[2px] ${
-                    deliverySpeed === 'express'
-                      ? 'border-[#1F211D] bg-[#1F211D] text-white font-medium'
-                      : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
-                  }`}
-                >
-                  <div className="flex justify-between items-baseline">
-                    <span className="font-semibold">Express</span>
-                    <span className="font-mono text-[11px]">
-                      {formatPrice(calculateDeliveryFee(subtotal, cityZone, 'express'))}
-                    </span>
-                  </div>
-                  <p className={`text-[11px] mt-1 ${deliverySpeed === 'express' ? 'text-[#DED8CC]' : 'text-[#77766C]'}`}>
-                    Priority dispatch
-                  </p>
-                </button>
+              <div className="p-4 border border-[#1F211D] bg-[#1F211D] text-white rounded-[2px] text-xs">
+                <div className="flex justify-between items-baseline font-semibold">
+                  <span>Standard Delivery (Dhaka)</span>
+                  <span className="font-mono text-[11px]">{formatPrice(70)}</span>
+                </div>
+                <p className="text-[11px] text-[#DED8CC] mt-1 leading-relaxed">
+                  Estimated 3–5 days (calendar days). Delivery charge of ৳70 is charged separately from the frame price.
+                </p>
               </div>
             </div>
 
@@ -528,36 +494,16 @@ export const CheckoutPage: React.FC = () => {
                 4. PAYMENT METHOD
               </h2>
 
-              <div className="space-y-2.5 text-xs">
-                <label className="flex items-center gap-3 p-3.5 border border-[#DED8CC] bg-white rounded-[2px] cursor-pointer hover:border-[#1F211D]">
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="cash_on_delivery"
-                    checked={paymentMethod === 'cash_on_delivery'}
-                    onChange={() => setPaymentMethod('cash_on_delivery')}
-                    className="text-[#1F211D] focus:ring-[#1F211D]"
-                  />
-                  <div>
-                    <span className="font-semibold text-[#1F211D]">Cash on Delivery (COD)</span>
-                    <span className="text-[#77766C] ml-2">Pay upon receiving and inspecting the package</span>
-                  </div>
-                </label>
-
-                <label className="flex items-center gap-3 p-3.5 border border-[#DED8CC] bg-white rounded-[2px] cursor-pointer hover:border-[#1F211D]">
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="bank_transfer"
-                    checked={paymentMethod === 'bank_transfer'}
-                    onChange={() => setPaymentMethod('bank_transfer')}
-                    className="text-[#1F211D] focus:ring-[#1F211D]"
-                  />
-                  <div>
-                    <span className="font-semibold text-[#1F211D]">Direct Transfer / bKash</span>
-                    <span className="text-[#77766C] ml-2">Instructions provided upon order confirmation</span>
-                  </div>
-                </label>
+              <div className="p-4 border border-[#DED8CC] bg-white rounded-[2px] flex items-start gap-3 text-xs">
+                <div className="w-4 h-4 rounded-full border-2 border-[#1F211D] flex items-center justify-center mt-0.5 shrink-0">
+                  <div className="w-2 h-2 rounded-full bg-[#1F211D]" />
+                </div>
+                <div className="space-y-1">
+                  <span className="font-semibold text-[#1F211D] block">Cash on Delivery (COD)</span>
+                  <p className="text-[#77766C] leading-relaxed">
+                    Pay in cash upon receiving and inspecting your package in Dhaka.
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -680,9 +626,9 @@ export const CheckoutPage: React.FC = () => {
               )}
 
               <div className="flex justify-between">
-                <span>Delivery ({cityZone === 'dhaka' ? 'Dhaka' : 'Nationwide'})</span>
+                <span>Delivery (Dhaka)</span>
                 <span className="font-semibold text-[#1F211D] tabular-nums font-mono">
-                  {deliveryFee === 0 ? 'Complimentary' : formatPrice(deliveryFee)}
+                  {formatPrice(deliveryFee)}
                 </span>
               </div>
 
@@ -695,7 +641,7 @@ export const CheckoutPage: React.FC = () => {
             </div>
 
             <p className="text-[11px] text-[#77766C] pt-1 leading-relaxed">
-              All frames handcrafted with shatterproof optical acrylic and packed in shock-absorbing protective foam.
+              All frames handcrafted with shatterproof acrylic front protection and packed in shock-absorbing protective foam.
             </p>
           </div>
         </div>

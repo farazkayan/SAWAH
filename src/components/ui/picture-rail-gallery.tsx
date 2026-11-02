@@ -2063,8 +2063,8 @@ export function adaptProductsToPictureRailItems(products: Product[]): PictureRai
         `A4 ${isLandscape ? 'Landscape' : 'Portrait'}`,
         prod.dimensions || (isLandscape ? '297 × 210 mm' : '210 × 297 mm'),
         isWhite ? 'Studio Satin White' : 'Matte Charcoal Black',
-        prod.specs?.glazing || 'Clear Optical Acrylic Glazing',
-        'Dual Brass D-Ring Hardware',
+        prod.specs?.glazing || 'Shatterproof Acrylic Front Protection',
+        'Pre-Installed Wall-Hanging Hook',
       ],
       product: prod,
     };

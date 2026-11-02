@@ -14,11 +14,7 @@ Allow: /delivery
 Allow: /faq
 Allow: /contact
 
-# Exclude private checkout, customer accounts, and internal management
-Disallow: /checkout
-Disallow: /account
-Disallow: /account/
-Disallow: /order-confirmation/
+# Internal management portals
 Disallow: /admin
 Disallow: /admin/
 Disallow: /admin-dashboard/

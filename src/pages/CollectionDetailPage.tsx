@@ -245,9 +245,9 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <div className="flex items-start gap-2.5">
                   <ShieldCheck className="w-4 h-4 text-[#F15B3B] shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-medium text-[#1F211D]">Glazing: </span>
+                    <span className="font-medium text-[#1F211D]">Front Protection: </span>
                     <span className="text-[#77766C]">
-                      Lightweight 2mm shatterproof optical acrylic glazing on all frames
+                      Shatterproof acrylic front protection included on all frames
                     </span>
                   </div>
                 </div>
@@ -405,7 +405,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                         </Link>
                       </h3>
                       <p className="text-xs text-[#77766C] mt-1 font-mono">
-                        {product.dimensions} · Optical Acrylic Glazing
+                        {product.dimensions} · Shatterproof Acrylic
                       </p>
                     </div>
 

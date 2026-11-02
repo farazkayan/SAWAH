@@ -14,7 +14,7 @@ export const SEO_DEFAULTS = {
   brandName: 'SAWAH',
   siteTitle: 'SAWAH — Contemporary Picture Framing in Dhaka',
   siteDescription:
-    'Handcrafted contemporary A4 picture frames in Dhaka. Velvet matte black & studio white finishes, shatterproof optical acrylic, and custom photo printing from ৳499.',
+    'Handcrafted contemporary A4 picture frames in Dhaka. Velvet matte black & studio white finishes, shatterproof acrylic front protection, and glossy photo printing from ৳499.',
   locale: 'en_US',
   currency: 'BDT',
   region: 'BD-13',
@@ -51,9 +51,9 @@ export function getOrganizationSchema() {
     logo: `${SITE_URL}/images/products/a4-black-portrait.webp`,
     image: `${SITE_URL}/images/products/a4-black-portrait.webp`,
     description:
-      'Contemporary picture framing brand handcrafted with care in Dhaka, Bangladesh. Offering A4 frames in matte black and studio white with shatterproof optical acrylic and photo printing.',
+      'Contemporary picture framing brand handcrafted with care in Dhaka, Bangladesh. Offering A4 frames in matte black and studio white with shatterproof acrylic front protection and glossy photo printing.',
     email: 'inquiries@sawahframes.com',
-    telephone: '+8801711000000',
+    telephone: '+8801643945890',
     areaServed: {
       '@type': 'City',
       name: 'Dhaka',
@@ -61,15 +61,15 @@ export function getOrganizationSchema() {
     },
     currenciesAccepted: 'BDT',
     priceRange: '৳৳',
-    paymentAccepted: 'Cash on Delivery, Bank Transfer',
+    paymentAccepted: 'Cash on Delivery',
     sameAs: [
-      'https://wa.me/8801711000000',
+      'https://wa.me/8801643945890',
       'https://instagram.com/sawahframes',
     ],
     contactPoint: [
       {
         '@type': 'ContactPoint',
-        telephone: '+8801711000000',
+        telephone: '+8801643945890',
         contactType: 'customer service',
         availableLanguage: ['English', 'Bengali'],
         areaServed: 'BD',
@@ -146,7 +146,7 @@ export function getProductSchema(product: Product) {
       name: 'SAWAH',
     },
     color: product.finish === 'white' ? 'White' : 'Black',
-    material: 'Architectural Profile Wood Moulding, Clear Optical Acrylic Glazing, Dual Brass D-Rings',
+    material: 'Contemporary Architectural Profile, Shatterproof Acrylic Front Protection, Wall-Hanging Hook',
     size: isLandscape ? 'A4 Landscape (297 × 210 mm)' : 'A4 Portrait (210 × 297 mm)',
     category: 'Home & Garden > Decor > Picture Frames',
     countryOfOrigin: {
@@ -173,7 +173,7 @@ export function getProductSchema(product: Product) {
         '@type': 'OfferShippingDetails',
         shippingRate: {
           '@type': 'MonetaryAmount',
-          value: 120,
+          value: 70,
           currency: 'BDT',
         },
         shippingDestination: {
@@ -191,8 +191,8 @@ export function getProductSchema(product: Product) {
           },
           transitTime: {
             '@type': 'QuantitativeValue',
-            minValue: 2,
-            maxValue: 3,
+            minValue: 3,
+            maxValue: 5,
             unitCode: 'DAY',
           },
         },
@@ -201,9 +201,10 @@ export function getProductSchema(product: Product) {
         '@type': 'MerchantReturnPolicy',
         applicableCountry: 'BD',
         returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-        merchantReturnDays: 7,
+        merchantReturnDays: 3,
         returnMethod: 'https://schema.org/ReturnByMail',
         returnFees: 'https://schema.org/FreeReturn',
+        description: 'Full replacement if a frame arrives damaged or printing is incorrect, requested within 3 days of delivery.',
       },
     },
   };
@@ -273,7 +274,7 @@ export function getCustomFrameStudioSchema() {
     operatingSystem: 'All modern web browsers',
     browserRequirements: 'Requires JavaScript and HTML5 canvas support.',
     description:
-      'Online interactive picture frame builder. Upload personal photos, adjust alignment, choose contemporary black or white frames, and order handcrafted frames in Dhaka from ৳499 with free printing.',
+      'Online interactive picture frame builder. Upload personal photos, adjust alignment, choose contemporary black or white frames with shatterproof acrylic front protection, and order handcrafted frames in Dhaka from ৳499 with free glossy photo printing.',
     offers: {
       '@type': 'Offer',
       price: 499,

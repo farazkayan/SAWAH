@@ -80,20 +80,20 @@ export const AboutPage: React.FC = () => {
             <div className="space-y-2">
               <span className="font-mono text-[#F15B3B] text-[11px] font-semibold">02</span>
               <h3 className="font-serif text-lg font-normal text-[#1F211D]">
-                Shatterproof Glazing
+                Shatterproof Acrylic
               </h3>
               <p className="text-[#77766C] leading-relaxed">
-                2mm optical acrylic glazing provides crystal-clear visual clarity without the fragile danger of standard glass, ensuring safe courier delivery and lightweight hanging.
+                Shatterproof acrylic front protection provides crystal-clear clarity without the fragile danger of standard glass, ensuring safe delivery across Dhaka and lightweight wall hanging.
               </p>
             </div>
 
             <div className="space-y-2">
               <span className="font-mono text-[#F15B3B] text-[11px] font-semibold">03</span>
               <h3 className="font-serif text-lg font-normal text-[#1F211D]">
-                Free Custom Mounting
+                Glossy Photo Printing
               </h3>
               <p className="text-[#77766C] leading-relaxed">
-                Upload any photograph in our Studio. We print and hand-mount it inside your frame with a clean white mat border at no extra cost.
+                Upload your picture in our Studio. We print your photograph on glossy photo paper and carefully mount it inside your frame, complete with a wall-hanging hook.
               </p>
             </div>
           </div>

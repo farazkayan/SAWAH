@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from '../context/RouterContext';
-import { ChevronDown, ArrowRight } from 'lucide-react';
+import { SITE_CONFIG } from '../data/site-config';
+import { ChevronDown, ArrowRight, Phone, MessageCircle } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
 import { getFaqPageSchema } from '../data/seo-config';
 
@@ -16,7 +17,7 @@ interface FaqCategory {
 
 const FAQ_DATA: FaqCategory[] = [
   {
-    category: 'Frames & Catalogue',
+    category: 'Frames & Customization',
     items: [
       {
         q: 'What frame sizes and finishes do you offer?',
@@ -24,11 +25,15 @@ const FAQ_DATA: FaqCategory[] = [
       },
       {
         q: 'Can I frame my own pictures?',
-        a: 'Yes. In our Create a Frame Studio, you can upload any digital photograph, adjust the crop and alignment, preview it live inside our black or white frame, and have it printed and mounted with no additional customization fee.',
+        a: 'Yes. In our Create a Frame Studio, you can choose your frame colour and upload your own digital photograph. SAWAH prints your uploaded picture on glossy photo paper and places it inside the frame, mounted with no extra customization fee.',
       },
       {
         q: 'How are Sawah frames constructed?',
-        a: 'Every Sawah frame features a 20mm face and 24mm profile depth with mitered 45° corner joins, lightweight shatterproof optical acrylic glazing, a clean white mat border, and pre-installed dual brass D-ring hanging hardware.',
+        a: 'Every Sawah frame features a 20mm face and 24mm profile depth with precision mitered 45° corner joins, shatterproof acrylic front protection as a standard feature at no extra charge, a clean white mat border, and an installed wall-hanging hook.',
+      },
+      {
+        q: 'Does each frame come with hanging hardware?',
+        a: 'Yes. Every frame comes with a wall-hanging hook installed so your frame arrives ready to hang.',
       },
     ],
   },
@@ -37,41 +42,53 @@ const FAQ_DATA: FaqCategory[] = [
     items: [
       {
         q: 'How does Sawah bundle pricing work?',
-        a: 'Our pricing is simple and transparent: ৳499 for your first frame, and ৳400 for every additional frame (automatically saving ৳99 on each extra piece). For example: 1 frame is ৳499, 2 frames are ৳899, 3 frames are ৳1,299, 4 frames are ৳1,699, 5 frames are ৳2,099, and 10 frames are ৳4,099. There is no maximum limit of four frames.',
+        a: 'Our pricing model is transparent and simple: your first frame is ৳499, and every additional frame is ৳400. For example: 1 frame is ৳499, 2 frames are ৳899, 3 frames are ৳1,299, 4 frames are ৳1,699, and 5 frames are ৳2,099. The formula is ৳499 + ৳400 for every additional frame. This pricing applies regardless of frame colour or orientation.',
       },
       {
         q: 'Is there an extra fee for custom photo printing?',
-        a: 'No. Photo printing and hand-mounting are completely included. You pay the exact same bundle price whether you order a standard frame or upload your own personal photograph.',
+        a: 'No. Photo printing on glossy photo paper and placing it inside the frame is completely included. You pay the exact same price whether you order a standard frame or upload your personal photograph.',
       },
       {
         q: 'Can I mix different finishes and orientations in one bundle?',
-        a: 'Yes. You can freely combine black, white, portrait, landscape, and custom uploaded photographs. The bundle discount applies across all physical frames in your cart automatically.',
+        a: 'Yes. You can freely combine black, white, portrait, landscape, and custom uploaded photographs. The bundle pricing applies across all frames in your order automatically.',
       },
     ],
   },
   {
-    category: 'Materials & Glazing',
+    category: 'Delivery & Service Area',
     items: [
       {
-        q: 'Why do you use optical acrylic instead of glass?',
-        a: 'Optical acrylic is shatterproof, lightweight, and provides crystal-clear optical clarity without the greenish tint of standard glass. It ensures your frame arrives safely during courier transit across Bangladesh and is much safer to hang on domestic walls.',
+        q: 'Where do you deliver and what are the charges?',
+        a: 'SAWAH is an online-only contemporary picture framing business serving Dhaka, Bangladesh only. We deliver throughout Dhaka for a flat delivery charge of ৳70. Delivery is charged separately from the product price.',
       },
       {
-        q: 'How should I clean my frame?',
-        a: 'Gently wipe the optical acrylic glazing and wood moulding with a dry, clean microfiber cloth. Never use ammonia-based household window cleaners or abrasive scouring sponges.',
-      },
-    ],
-  },
-  {
-    category: 'Orders & Delivery',
-    items: [
-      {
-        q: 'What are the delivery rates and timelines?',
-        a: 'Within Dhaka: ৳120 standard (3–5 working days) or ৳250 express (priority courier). Orders over ৳5,000 receive complimentary standard delivery in Dhaka. Outside Dhaka: ৳220 standard or ৳380 express across Bangladesh.',
+        q: 'How long does delivery take?',
+        a: 'Standard estimated delivery time is 3–5 days (calendar days, not working days). This is an estimate, not a guaranteed deadline. Larger orders or unavoidable circumstances may take longer.',
       },
       {
         q: 'What payment methods do you accept?',
-        a: 'We accept Cash on Delivery (COD) across Bangladesh as well as direct transfer / bKash.',
+        a: 'We accept Cash on Delivery (COD) only throughout Dhaka. You pay in cash to the courier upon receiving and inspecting your package.',
+      },
+      {
+        q: 'Do you have a physical showroom or shop in Dhaka?',
+        a: 'No. SAWAH is an online-only contemporary picture framing business. We do not have a physical shop or showroom. Customers can order easily through our website, WhatsApp, Messenger, and Instagram.',
+      },
+    ],
+  },
+  {
+    category: 'Replacement Policy & Care',
+    items: [
+      {
+        q: 'What is your replacement policy?',
+        a: 'SAWAH offers a full replacement if a frame arrives damaged or if the photo printing is incorrect. Customers must request the replacement within 3 days of receiving the frame.',
+      },
+      {
+        q: 'Why do you use shatterproof acrylic front protection instead of glass?',
+        a: 'Every frame includes shatterproof acrylic front protection as a standard feature, at no extra charge. Shatterproof acrylic is impact-resistant, lightweight, and crystal clear. It ensures your frame arrives safely during courier transit across Dhaka and is much safer to hang in your home.',
+      },
+      {
+        q: 'How should I clean and care for my frame?',
+        a: 'Gently wipe the acrylic front protection with a dry, clean microfiber cloth. Never use paper towels, coarse cloths, or ammonia-based window cleaners, as these can haze acrylic surfaces. For best longevity, hang away from areas with active humidity or continuous harsh direct sunlight.',
       },
     ],
   },
@@ -79,8 +96,10 @@ const FAQ_DATA: FaqCategory[] = [
 
 export const FaqPage: React.FC = () => {
   const [openItems, setOpenItems] = useState<Record<string, boolean>>({
-    'Frames & Catalogue-0': true,
+    'Frames & Customization-0': true,
     'Pricing & Bundles-0': true,
+    'Delivery & Service Area-0': true,
+    'Replacement Policy & Care-0': true,
   });
 
   const toggleItem = (key: string) => {
@@ -90,8 +109,8 @@ export const FaqPage: React.FC = () => {
   return (
     <div className="pb-28">
       <SEOHead
-        title="Frequently Asked Questions · Frames & Delivery | SAWAH"
-        description="Answers to common questions about frame sizes, optical acrylic glazing, custom photo printing, bundle pricing, and delivery across Dhaka."
+        title="Frequently Asked Questions · Framing, Delivery & Policy | SAWAH"
+        description="Clear answers about SAWAH A4 frames, ৳499 + ৳400 bundle pricing, glossy photo printing, ৳70 Dhaka delivery, Cash on Delivery, and our 3-day replacement policy."
         canonicalPath="/faq"
         ogType="website"
         breadcrumbs={[
@@ -113,7 +132,7 @@ export const FaqPage: React.FC = () => {
             Frequently Asked Questions
           </h1>
           <p className="mt-4 text-base sm:text-lg text-[#1F211D]/80 max-w-2xl leading-relaxed">
-            Everything you need to know about our A4 frames, bundle pricing, photo customization, and delivery standards.
+            Everything you need to know about our handcrafted A4 frames, bundle pricing, photo customization, delivery in Dhaka, and 3-day replacement policy.
           </p>
         </div>
       </section>
@@ -167,17 +186,29 @@ export const FaqPage: React.FC = () => {
               Have a question that isn&rsquo;t answered here?
             </h3>
             <p className="text-xs text-[#77766C] max-w-md">
-              We are two founders running this business directly. Send us a message and we will respond promptly.
+              We are two founders running this business directly. Call or message us at <strong>{SITE_CONFIG.phone}</strong> and we will respond promptly.
             </p>
           </div>
 
-          <Link
-            href="/contact"
-            className="px-6 py-3.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors inline-flex items-center gap-2 shrink-0"
-          >
-            <span>Contact Us</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          <div className="flex items-center gap-3 shrink-0">
+            <a
+              href={SITE_CONFIG.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-5 py-3 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] hover:bg-[#1F211D] hover:text-white rounded-[2px] text-xs font-semibold uppercase tracking-wider transition-all inline-flex items-center gap-1.5"
+            >
+              <MessageCircle className="w-3.5 h-3.5 text-[#F15B3B]" />
+              <span>WhatsApp</span>
+            </a>
+
+            <Link
+              href="/contact"
+              className="px-6 py-3.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors inline-flex items-center gap-2"
+            >
+              <span>Contact Page</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
       </div>
     </div>

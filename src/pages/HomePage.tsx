@@ -86,7 +86,7 @@ export const HomePage: React.FC = () => {
     <div className="space-y-20 sm:space-y-28 pb-24">
       <SEOHead
         title="SAWAH — Contemporary Picture Framing in Dhaka"
-        description="Handcrafted contemporary A4 picture frames in Dhaka. Velvet matte black & studio white finishes, shatterproof optical acrylic, and custom photo printing from ৳499."
+        description="Handcrafted contemporary A4 picture frames in Dhaka. Velvet matte black & studio white finishes, shatterproof acrylic front protection, and glossy photo paper printing from ৳499."
         canonicalPath="/"
         ogType="website"
         jsonLd={[getOrganizationSchema(), getWebSiteSchema()]}
@@ -372,7 +372,7 @@ export const HomePage: React.FC = () => {
                   You do not need to hunt down a photo printer and then search for a framer. Upload your photograph directly in our Studio, adjust the crop, and preview it live inside an A4 frame.
                 </p>
                 <p>
-                  We print your photo on photo paper, cut the mat to size, and hand-mount it behind shatterproof optical acrylic glazing. It arrives fully assembled and ready to hang.
+                  We print your photo on glossy photo paper and carefully mount it behind shatterproof acrylic front protection. It arrives fully assembled with a wall-hanging hook and ready to hang.
                 </p>
               </div>
 

@@ -337,7 +337,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
               Frames designed to hang together.
             </h3>
             <p className="text-xs sm:text-sm text-[#77766C] leading-relaxed">
-              Each collection features complementary A4 frames that share the same clean profile and shatterproof optical acrylic glazing. Whether you mount them side by side or stacked, they arrive ready to hang with pre-installed hardware.
+              Each collection features complementary A4 frames that share the same clean profile and shatterproof acrylic front protection. Whether you mount them side by side or stacked, they arrive ready to hang with a pre-installed wall-hanging hook.
             </p>
             <div className="pt-4 flex flex-wrap items-center gap-4">
               <Link

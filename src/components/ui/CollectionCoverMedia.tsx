@@ -179,7 +179,7 @@ function ArchitecturalDiptychFallback({ collectionId }: { collectionId: string }
         </div>
       )}
 
-      {/* Optical Acrylic Glazing Sheen */}
+      {/* Acrylic Glazing Sheen */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{

@@ -296,7 +296,7 @@ test('calculateFramePricing guards against invalid, negative or non-integer quan
 
 test('calculateDeliveryFee keeps delivery charges strictly separate from frame bundle pricing', () => {
   // 1 frame (499) in Dhaka standard
-  assert.equal(calculateDeliveryFee(499, 'dhaka', 'standard'), 120);
+  assert.equal(calculateDeliveryFee(499, 'dhaka', 'standard'), 70);
   assert.equal(calculateDeliveryFee(499, 'dhaka', 'express'), 250);
 
   // 4 frames (1699) outside Dhaka
@@ -304,7 +304,7 @@ test('calculateDeliveryFee keeps delivery charges strictly separate from frame b
   assert.equal(calculateDeliveryFee(1699, 'outside', 'express'), 380);
 
   // 5 frames (2099) in Dhaka standard
-  assert.equal(calculateDeliveryFee(2099, 'dhaka', 'standard'), 120);
+  assert.equal(calculateDeliveryFee(2099, 'dhaka', 'standard'), 70);
 
   // Free delivery threshold test (5,000 BDT)
   assert.equal(itemsQualifyForFreeDelivery(FREE_DELIVERY_THRESHOLD), true);

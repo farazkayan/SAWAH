@@ -41,10 +41,11 @@ export const FRAME_BUNDLE_PRICES = {
 export type SupportedFrameQuantity = number;
 
 export const FREE_DELIVERY_THRESHOLD = 5000;
+export const STANDARD_DELIVERY_FEE = 70;
 
 export const DELIVERY_RATES = {
   dhaka: {
-    standard: 120,
+    standard: 70,
     express: 250,
   },
   outside: {
