@@ -169,9 +169,27 @@ export const ContactPage: React.FC = () => {
               <h3 className="font-serif text-2xl font-normal text-[#1F211D] mb-2">
                 Order Channels
               </h3>
-              <p className="leading-relaxed text-[#1F211D]">
+              <p className="leading-relaxed text-[#1F211D] mb-3">
                 Customers can order directly through our website, WhatsApp, Messenger, and Instagram.
               </p>
+              <div className="flex flex-wrap gap-2 text-[11px] font-mono">
+                <a
+                  href={SITE_CONFIG.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-1 bg-white border border-[#DED8CC] hover:border-[#1F211D] text-[#1F211D] transition-colors"
+                >
+                  Instagram: @sawah.bd ↗
+                </a>
+                <a
+                  href={SITE_CONFIG.facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-1 bg-white border border-[#DED8CC] hover:border-[#1F211D] text-[#1F211D] transition-colors"
+                >
+                  Facebook Page ↗
+                </a>
+              </div>
             </div>
 
             <div className="pt-2 border-t border-[#DED8CC] space-y-2.5">

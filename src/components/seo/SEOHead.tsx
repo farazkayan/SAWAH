@@ -104,19 +104,11 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
     setMeta('name', 'twitter:image', resolvedOgImage);
     setMeta('name', 'twitter:image:alt', imageAlt);
 
-    // 7. Local Geographic Targeting for Dhaka, Bangladesh
+    // 7. Local Geographic Targeting for Dhaka, Bangladesh (Region & City)
     setMeta('name', 'geo.region', SEO_DEFAULTS.region);
     setMeta('name', 'geo.placename', SEO_DEFAULTS.placename);
-    setMeta(
-      'name',
-      'geo.position',
-      `${SEO_DEFAULTS.geoCoordinates.latitude};${SEO_DEFAULTS.geoCoordinates.longitude}`
-    );
-    setMeta(
-      'name',
-      'ICBM',
-      `${SEO_DEFAULTS.geoCoordinates.latitude}, ${SEO_DEFAULTS.geoCoordinates.longitude}`
-    );
+    document.querySelector('meta[name="geo.position"]')?.remove();
+    document.querySelector('meta[name="ICBM"]')?.remove();
 
     // 8. Search Engine Verification Meta Tags (if configured)
     const googleVerification = import.meta.env.VITE_GOOGLE_SITE_VERIFICATION;

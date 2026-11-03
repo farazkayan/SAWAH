@@ -35,8 +35,8 @@ export interface Product {
   finish: FrameFinish;
   availableColors?: FrameFinish[];
   orientation: FrameOrientation;
-  profileDepth: string;
-  profileWidth: string;
+  profileDepth?: string;
+  profileWidth?: string;
   glazingDefault: string;
   availableVariants: ProductVariant[];
   featured: boolean;

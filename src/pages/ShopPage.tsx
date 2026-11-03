@@ -146,8 +146,8 @@ export const ShopPage: React.FC = () => {
   return (
     <div className="pb-28">
       <SEOHead
-        title="Shop Picture Frames in Dhaka · A4 Wall Frames | SAWAH"
-        description="Explore our collection of contemporary A4 picture frames handcrafted in Dhaka. Matte black & studio white finishes with bundle savings from ৳499."
+        title="A4 Picture Frames in Dhaka · Handcrafted Matte Black & Studio White | SAWAH"
+        description="Shop handcrafted contemporary A4 picture frames in Dhaka. Velvet matte black and studio satin white finishes with shatterproof acrylic front protection from ৳499."
         canonicalPath="/shop"
         ogType="website"
         breadcrumbs={[

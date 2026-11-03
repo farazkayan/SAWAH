@@ -5,7 +5,7 @@ export interface FrameFinishOption {
   description: string;
   frameColor: string;
   mouldingClass: string;
-  miterBorder: string;
+  cornerHighlight: string;
   innerRebateShadow: string;
   swatchBg: string;
 }
@@ -25,7 +25,7 @@ export const CUSTOM_FRAME_CONFIG = {
       description: 'Velvety matte charcoal finish with clean architectural edge',
       frameColor: '#191A18',
       mouldingClass: 'bg-[#191A18] border-[#22211E]',
-      miterBorder: 'rgba(255, 255, 255, 0.05)',
+      cornerHighlight: 'rgba(255, 255, 255, 0.05)',
       innerRebateShadow: 'inset 0 1px 2px rgba(0,0,0,0.22), inset 0 0 0 1px rgba(0,0,0,0.24)',
       swatchBg: 'bg-[#191A18]',
     },
@@ -36,7 +36,7 @@ export const CUSTOM_FRAME_CONFIG = {
       description: 'Understated satin white finish that allows artwork to breathe',
       frameColor: '#FAF8F5',
       mouldingClass: 'bg-[#FAF8F5] border-[#E2DCD2]',
-      miterBorder: 'rgba(0, 0, 0, 0.04)',
+      cornerHighlight: 'rgba(0, 0, 0, 0.04)',
       innerRebateShadow: 'inset 0 1px 1.5px rgba(0,0,0,0.04), inset 0 0 0 1px #E8E3DA',
       swatchBg: 'bg-[#FAF8F5] border border-stone-300',
     },

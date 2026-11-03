@@ -334,7 +334,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
             {/* Quiet Craft Bar Under Image */}
             <div className="py-2.5 px-3.5 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#77766C]">
               <span>A4 · {isLandscape ? '297 × 210 MM' : '210 × 297 MM'}</span>
-              <span>20MM FACE × 24MM DEPTH</span>
+              <span>CONTEMPORARY PROFILE</span>
               <span>SHATTERPROOF ACRYLIC FRONT</span>
             </div>
           </div>
@@ -553,9 +553,9 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 </button>
                 {openSection === 'specs' && (
                   <div className="pb-4 space-y-2 text-[#77766C] text-xs leading-relaxed animate-in fade-in duration-100">
-                    <p>• <strong>Moulding:</strong> Contemporary architectural profile (20mm face width, 24mm profile depth).</p>
+                    <p>• <strong>Moulding:</strong> Contemporary profile handcrafted and assembled with care in Dhaka.</p>
                     <p>• <strong>Protection:</strong> Shatterproof acrylic front protection included as standard—crystal-clear, lightweight, and impact-resistant.</p>
-                    <p>• <strong>Backing:</strong> Protective backing board with secure flexi-point tabs.</p>
+                    <p>• <strong>Backing:</strong> Protective backing board.</p>
                     <p>• <strong>Hanging:</strong> Pre-installed wall-hanging hook for immediate wall mounting.</p>
                   </div>
                 )}

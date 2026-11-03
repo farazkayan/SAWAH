@@ -28,6 +28,19 @@
     </image:image>
   </url>
 
+  <!-- 2b. Framing & Print Preparation Guide -->
+  <url>
+    <loc>https://sawah.farazkh.dev/framing-guide</loc>
+    <lastmod>2026-11-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://sawah.farazkh.dev/images/products/a4-black-portrait.webp</image:loc>
+      <image:title>How to Choose, Print and Hang A4 Picture Frames in Dhaka</image:title>
+      <image:caption>Technical framing specifications, photo print resolution DPI standards, and gallery hanging guidelines.</image:caption>
+    </image:image>
+  </url>
+
   <!-- 3. All Products Catalogue -->
   <url>
     <loc>https://sawah.farazkh.dev/shop</loc>
@@ -106,8 +119,8 @@
     </image:image>
     <image:image>
       <image:loc>https://sawah.farazkh.dev/images/products/a4-black-corner.webp</image:loc>
-      <image:title>A4 Black Frame Mitered Corner Detail</image:title>
-      <image:caption>Precision 45-degree mitered corner join on contemporary architectural profile frame. Handcrafted with care in Dhaka.</image:caption>
+      <image:title>A4 Black Frame Corner Detail</image:title>
+      <image:caption>Clean corner detail on contemporary architectural profile frame. Handcrafted and assembled with care in Dhaka.</image:caption>
     </image:image>
   </url>
 

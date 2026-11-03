@@ -26,8 +26,6 @@ export const PRODUCTS: Product[] = [
       'Shatterproof Acrylic Front Protection',
       'Wall-Hanging Hook',
     ],
-    profileDepth: '24mm',
-    profileWidth: '20mm',
     glazingDefault: 'Shatterproof Acrylic Front Protection',
     featured: true,
     availableVariants: [
@@ -54,7 +52,7 @@ export const PRODUCTS: Product[] = [
     collectionId: 'black-collection',
     tagline: 'Matte charcoal architectural profile · 297 × 210 mm',
     description:
-      'Handcrafted with care by Sawah. Contemporary A4 landscape frame in velvety matte charcoal black. Proportioned specifically for horizontal prints, architectural drawings, and photography with clean mitered corners. Handcrafted and assembled with care in Dhaka.',
+      'Handcrafted with care by Sawah. Contemporary A4 landscape frame in velvety matte charcoal black. Proportioned specifically for horizontal prints, architectural drawings, and photography. Handcrafted and assembled with care in Dhaka.',
     basePrice: 499,
     dimensions: '297 × 210 mm',
     finish: 'black',
@@ -72,8 +70,6 @@ export const PRODUCTS: Product[] = [
       'Shatterproof Acrylic Front Protection',
       'Wall-Hanging Hook',
     ],
-    profileDepth: '24mm',
-    profileWidth: '20mm',
     glazingDefault: 'Shatterproof Acrylic Front Protection',
     featured: true,
     availableVariants: [
@@ -118,8 +114,6 @@ export const PRODUCTS: Product[] = [
       'Shatterproof Acrylic Front Protection',
       'Wall-Hanging Hook',
     ],
-    profileDepth: '24mm',
-    profileWidth: '20mm',
     glazingDefault: 'Shatterproof Acrylic Front Protection',
     featured: true,
     availableVariants: [
@@ -164,8 +158,6 @@ export const PRODUCTS: Product[] = [
       'Shatterproof Acrylic Front Protection',
       'Wall-Hanging Hook',
     ],
-    profileDepth: '24mm',
-    profileWidth: '20mm',
     glazingDefault: 'Shatterproof Acrylic Front Protection',
     featured: true,
     availableVariants: [

@@ -138,29 +138,29 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
                 : 'inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,0,0,0.06)',
           }}
         >
-          {/* Miter Joint Diagonal Accents in Corners */}
+          {/* Corner Bevel & Highlight Accents */}
           <div
             className="absolute top-0 left-0 w-5 h-5 pointer-events-none"
             style={{
-              background: `linear-gradient(135deg, ${activeFinish.miterBorder} 0%, transparent 60%)`,
+              background: `linear-gradient(135deg, ${activeFinish.cornerHighlight} 0%, transparent 60%)`,
             }}
           />
           <div
             className="absolute top-0 right-0 w-5 h-5 pointer-events-none"
             style={{
-              background: `linear-gradient(225deg, ${activeFinish.miterBorder} 0%, transparent 60%)`,
+              background: `linear-gradient(225deg, ${activeFinish.cornerHighlight} 0%, transparent 60%)`,
             }}
           />
           <div
             className="absolute bottom-0 left-0 w-5 h-5 pointer-events-none"
             style={{
-              background: `linear-gradient(45deg, ${activeFinish.miterBorder} 0%, transparent 60%)`,
+              background: `linear-gradient(45deg, ${activeFinish.cornerHighlight} 0%, transparent 60%)`,
             }}
           />
           <div
             className="absolute bottom-0 right-0 w-5 h-5 pointer-events-none"
             style={{
-              background: `linear-gradient(315deg, ${activeFinish.miterBorder} 0%, transparent 60%)`,
+              background: `linear-gradient(315deg, ${activeFinish.cornerHighlight} 0%, transparent 60%)`,
             }}
           />
 

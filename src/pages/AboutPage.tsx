@@ -73,7 +73,7 @@ export const AboutPage: React.FC = () => {
                 A4 Geometry
               </h3>
               <p className="text-[#77766C] leading-relaxed">
-                Standard ISO A4 (210 × 297 mm) proportion. Designed with a 20mm face and 24mm profile depth to complement drawings, prints, and personal photographs.
+                Standard ISO A4 (210 × 297 mm) proportion. Handcrafted to complement personal photographs, art prints, and drawings.
               </p>
             </div>
 

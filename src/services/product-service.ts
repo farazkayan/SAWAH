@@ -126,8 +126,8 @@ export function mapDbProduct(raw: any): Product {
     availableColors,
     orientation: raw.orientation || 'portrait',
     dimensions: raw.dimensions || '210 × 297 mm',
-    profileDepth: raw.profile_depth || '24mm',
-    profileWidth: raw.profile_width || '20mm',
+    profileDepth: raw.profile_depth || undefined,
+    profileWidth: raw.profile_width || undefined,
     glazingDefault: raw.glazing || 'Shatterproof Acrylic Front Protection',
     featured: !!raw.featured,
     availableVariants: [

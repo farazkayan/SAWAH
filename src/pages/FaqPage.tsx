@@ -28,8 +28,12 @@ const FAQ_DATA: FaqCategory[] = [
         a: 'Yes. In our Create a Frame Studio, you can choose your frame colour and upload your own digital photograph. SAWAH prints your uploaded picture on glossy photo paper and places it inside the frame, mounted with no extra customization fee.',
       },
       {
+        q: 'What photo resolution is recommended for A4 photo printing?',
+        a: 'For sharp, gallery-grade A4 photo printing (210 × 297 mm), we recommend an image of at least 2480 × 3508 pixels at 300 DPI. Standard smartphone cameras (12MP or higher) produce files that print crisply at A4 size. You can preview your photo in real time in our Custom Studio.',
+      },
+      {
         q: 'How are Sawah frames constructed?',
-        a: 'Every Sawah frame features a 20mm face and 24mm profile depth with precision mitered 45° corner joins, shatterproof acrylic front protection as a standard feature at no extra charge, a clean white mat border, and a pre-installed wall-hanging hook. Handcrafted and assembled with care in Dhaka.',
+        a: 'Every Sawah frame is handcrafted and assembled with care in Dhaka, featuring shatterproof acrylic front protection as a standard feature at no extra charge, clean contemporary lines, and a pre-installed wall-hanging hook.',
       },
       {
         q: 'Does each frame come with hanging hardware?',

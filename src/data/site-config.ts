@@ -6,7 +6,8 @@ export const SITE_CONFIG = {
   phoneTel: '+8801643945890',
   whatsappUrl: 'https://wa.me/8801643945890',
   email: 'inquiries@sawahframes.com',
-  instagramUrl: 'https://instagram.com/sawahframes',
+  instagramUrl: 'https://www.instagram.com/sawah.bd/',
+  facebookUrl: 'https://www.facebook.com/profile.php?id=61590185577800',
   announcement: {
     enabled: true,
     text: 'Contemporary picture frames handcrafted in Dhaka · Flat ৳70 delivery across Dhaka · From ৳499',
@@ -46,6 +47,7 @@ export const SITE_CONFIG = {
     ],
     company: [
       { label: 'Our Story', href: '/about' },
+      { label: 'Framing & Print Guide', href: '/framing-guide' },
       { label: 'Delivery & Care', href: '/delivery' },
       { label: 'Frequently Asked Questions', href: '/faq' },
       { label: 'Contact Us', href: '/contact' },

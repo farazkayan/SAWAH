@@ -77,41 +77,25 @@ describe('Flowing Frame Gallery & MarqueeAlongSvgPath Tests', () => {
     });
   });
 
-  describe('3. HomePage Story Section Integration', () => {
+  describe('3. Story Section & Component Architecture', () => {
     const homePath = path.resolve(process.cwd(), 'src/pages/HomePage.tsx');
     const homeContent = fs.readFileSync(homePath, 'utf-8');
+    const marqueePath = path.resolve(process.cwd(), 'src/components/ui/marquee-along-svg-path.tsx');
+    const marqueeContent = fs.readFileSync(marqueePath, 'utf-8');
 
-    it('verifies MarqueeAlongSvgPath is imported and integrated inside Story section', () => {
-      assert.ok(homeContent.includes("import { MarqueeAlongSvgPath } from '../components/ui/marquee-along-svg-path';"));
-      assert.ok(homeContent.includes('<MarqueeAlongSvgPath'));
-      assert.ok(homeContent.includes('FLOWING_FRAME_PATH'));
+    it('verifies MarqueeAlongSvgPath is exported as a reusable UI component', () => {
+      assert.ok(marqueeContent.includes('export const MarqueeAlongSvgPath'));
+      assert.ok(marqueeContent.includes('export default MarqueeAlongSvgPath'));
     });
 
-    it('verifies allProducts from getProducts() are used rather than hardcoded mock data', () => {
+    it('verifies allProducts from getProducts() are used rather than hardcoded mock data in HomePage', () => {
       assert.ok(homeContent.includes('setAllProducts(prods);'));
-      assert.ok(homeContent.includes('allProducts.map('));
       assert.strictEqual(homeContent.includes('cdn.cosmos.so'), false, 'No Cosmos demo images should be in HomePage');
     });
 
-    it('verifies FlowingCatalogueItem uses getProductMediaUrl and handles catalogue frames', () => {
-      assert.ok(homeContent.includes('FlowingCatalogueItem'));
-      assert.ok(homeContent.includes('getProductMediaUrl('));
-    });
-
-    it('verifies Story section maintains narrative while hosting flowing gallery', () => {
+    it('verifies Story section maintains authentic founder narrative and clean typography', () => {
       assert.ok(homeContent.includes('Sawah began with two founders'));
-      assert.ok(homeContent.includes('Flowing Frame Ribbon'));
       assert.ok(homeContent.includes('overflow-hidden'));
-    });
-
-    it('verifies gallery container is borderless and seamless without square box styling', () => {
-      // The gallery canvas should not have border border-[#DED8CC] or white box background
-      const canvasIndex = homeContent.indexOf('aria-label="Flowing gallery of handcrafted Sawah frames"');
-      assert.ok(canvasIndex > 0);
-      const canvasSnippet = homeContent.substring(canvasIndex - 120, canvasIndex + 120);
-      assert.strictEqual(canvasSnippet.includes('border-[#DED8CC]'), false, 'Canvas should not have hard borders');
-      assert.strictEqual(canvasSnippet.includes('bg-[#FAF8F5]'), false, 'Canvas should not force separate background');
-      assert.strictEqual(canvasSnippet.includes('rounded-[2px]'), false, 'Canvas should not be a card box');
     });
   });
 });

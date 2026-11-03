@@ -19,10 +19,6 @@ export const SEO_DEFAULTS = {
   currency: 'BDT',
   region: 'BD-13',
   placename: 'Dhaka, Bangladesh',
-  geoCoordinates: {
-    latitude: 23.8103,
-    longitude: 90.4125,
-  },
 };
 
 /**
@@ -46,8 +42,7 @@ export function getOrganizationSchema() {
     '@type': 'Organization',
     '@id': `${SITE_URL}/#organization`,
     name: 'SAWAH',
-    legalName: 'SAWAH Contemporary Framing',
-    url: SITE_URL,
+    url: `${SITE_URL}/`,
     logo: `${SITE_URL}/images/products/a4-black-portrait.webp`,
     image: `${SITE_URL}/images/products/a4-black-portrait.webp`,
     description:
@@ -63,13 +58,14 @@ export function getOrganizationSchema() {
     priceRange: '৳৳',
     paymentAccepted: 'Cash on Delivery',
     sameAs: [
-      'https://wa.me/8801643945890',
-      'https://instagram.com/sawahframes',
+      'https://www.instagram.com/sawah.bd/',
+      'https://www.facebook.com/profile.php?id=61590185577800',
     ],
     contactPoint: [
       {
         '@type': 'ContactPoint',
         telephone: '+8801643945890',
+        url: 'https://wa.me/8801643945890',
         contactType: 'customer service',
         availableLanguage: ['English', 'Bengali'],
         areaServed: 'BD',
@@ -86,7 +82,7 @@ export function getWebSiteSchema() {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     '@id': `${SITE_URL}/#website`,
-    url: SITE_URL,
+    url: `${SITE_URL}/`,
     name: 'SAWAH',
     description: 'Contemporary Picture Framing in Dhaka, Bangladesh',
     publisher: {
@@ -284,5 +280,43 @@ export function getCustomFrameStudioSchema() {
     creator: {
       '@id': `${SITE_URL}/#organization`,
     },
+  };
+}
+
+/**
+ * Article / Guide Schema for SAWAH Framing & Print Preparation Guide
+ */
+export function getFramingGuideSchema() {
+  const canonicalUrl = `${SITE_URL}/framing-guide`;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    '@id': `${canonicalUrl}#article`,
+    headline: 'How to Choose, Print & Hang Contemporary A4 Picture Frames in Dhaka',
+    name: 'SAWAH Contemporary Framing & Print Preparation Guide',
+    description:
+      'A practical guide to ISO A4 dimensions, digital photo print resolution (300 DPI vs 150 DPI), aspect ratios, shatterproof acrylic front protection, and the 57-inch gallery hanging rule in Dhaka.',
+    url: canonicalUrl,
+    inLanguage: 'en-US',
+    publisher: {
+      '@id': `${SITE_URL}/#organization`,
+    },
+    author: {
+      '@type': 'Organization',
+      name: 'SAWAH',
+      url: `${SITE_URL}/`,
+    },
+    image: `${SITE_URL}/images/products/a4-black-portrait.webp`,
+    datePublished: '2026-11-01',
+    dateModified: '2026-11-03',
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': canonicalUrl,
+    },
+    about: [
+      { '@type': 'Thing', name: 'Picture Framing' },
+      { '@type': 'Thing', name: 'A4 Photo Printing' },
+      { '@type': 'Thing', name: 'Wall Art Installation' },
+    ],
   };
 }

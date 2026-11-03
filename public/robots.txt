@@ -10,6 +10,7 @@ Allow: /collections
 Allow: /collections/
 Allow: /products/
 Allow: /about
+Allow: /framing-guide
 Allow: /delivery
 Allow: /faq
 Allow: /contact

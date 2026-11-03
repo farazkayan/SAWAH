@@ -7,49 +7,9 @@ import { FlowButton } from '../components/ui/flow-button';
 import { HeroShowcase } from '../components/home/HeroShowcase';
 import { PictureRailGallery, adaptProductsToPictureRailItems } from '../components/ui/picture-rail-gallery';
 import { EditorialMarquee } from '../components/home/EditorialMarquee';
-import { MarqueeAlongSvgPath } from '../components/ui/marquee-along-svg-path';
-import { getProductMediaUrl } from '../utils/media';
 import { formatPrice } from '../utils/pricing';
 import { ArrowRight, Sparkles, Upload } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
-import { getOrganizationSchema, getWebSiteSchema } from '../data/seo-config';
-
-const FLOWING_FRAME_PATH =
-  'M1.12756 531.57C28.0893 516.8 74.8013 483.241 115.862 435.167M115.862 435.167C142.71 403.734 167.142 366.095 182.056 323.447C229.212 188.604 -65.6747 303.582 53.6794 397.09C73.8056 412.858 94.5052 425.626 115.862 435.167ZM115.862 435.167C221.157 482.211 342.426 450.85 489.709 314.125C517.752 288.093 540.139 265.319 557.876 245.305M557.876 245.305C652.19 138.884 615.024 110.493 597.546 85.1004C576.782 54.9327 401.867 14.2899 417.559 188.351C424.308 263.214 481.985 261.608 557.876 245.305ZM557.876 245.305C646.667 226.232 760.389 187.041 846.65 226.667M846.65 226.667C858.081 231.918 869.031 238.554 879.376 246.804C1034.5 370.518 957.576 540.884 843.253 562.658C768.137 576.964 767.606 395.943 846.65 226.667ZM846.65 226.667C887.908 138.309 950.848 53.1511 1036.18 0.642822';
-
-import { A4PictureFrame } from '../components/ui/A4PictureFrame';
-import { calculateRibbonRepeatCount } from '../utils/frame-math';
-
-interface FlowingCatalogueItemProps {
-  product: Product;
-}
-
-const FlowingCatalogueItem: React.FC<FlowingCatalogueItemProps> = React.memo(({ product }) => {
-  const isLandscape = product.orientation === 'landscape';
-  const finish = product.finish === 'white' ? 'white' : 'black';
-  const mediaUrl = getProductMediaUrl(product.imagePath);
-
-  return (
-    <Link
-      href={`/products/${product.slug}`}
-      className="block cursor-pointer select-none group focus-visible:outline-hidden"
-      draggable={false}
-      aria-label={`View ${product.name}`}
-    >
-      <A4PictureFrame
-        src={mediaUrl}
-        alt={product.name}
-        name={product.name}
-        finish={finish}
-        orientation={isLandscape ? 'landscape' : 'portrait'}
-        size="ribbon"
-        showMat={true}
-        showGlassSheen={true}
-        priority={true}
-      />
-    </Link>
-  );
-});
 
 export const HomePage: React.FC = () => {
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
@@ -78,10 +38,6 @@ export const HomePage: React.FC = () => {
     return unsubscribe;
   }, [loadData]);
 
-  const repeatCount = useMemo(() => {
-    return calculateRibbonRepeatCount(allProducts.length, 40);
-  }, [allProducts.length]);
-
   return (
     <div className="space-y-20 sm:space-y-28 pb-24">
       <SEOHead
@@ -89,7 +45,6 @@ export const HomePage: React.FC = () => {
         description="Handcrafted contemporary A4 picture frames in Dhaka. Velvet matte black & studio white finishes, shatterproof acrylic front protection, and glossy photo paper printing from ৳499."
         canonicalPath="/"
         ogType="website"
-        jsonLd={[getOrganizationSchema(), getWebSiteSchema()]}
       />
 
       {/* ============================================================ */}
@@ -454,51 +409,7 @@ export const HomePage: React.FC = () => {
                   </Link>
                 </div>
               </div>
-
-              {/* Path metadata and interaction hint */}
-              <div className="hidden lg:flex flex-col items-end gap-1.5 text-right font-mono text-[11px] text-[#77766C]">
-                <span className="uppercase tracking-[0.16em] text-[#1F211D] font-medium">Flowing Frame Ribbon</span>
-                <span>{allProducts.length} published pieces · drag or hover to steer</span>
-              </div>
             </div>
-          </div>
-        </div>
-
-        {/* Dense Animated Curved Path Gallery Canvas — Full Width, Seamless Integration */}
-        <div className="w-full mt-4 sm:mt-6">
-          <div
-            className="relative w-full h-[360px] sm:h-[420px] md:h-[480px] lg:h-[540px] xl:h-[580px] overflow-hidden flex items-center justify-center select-none"
-            aria-label="Flowing gallery of handcrafted Sawah frames"
-          >
-            {/* Marquee Along SVG Path */}
-            {allProducts.length > 0 ? (
-              <MarqueeAlongSvgPath
-                path={FLOWING_FRAME_PATH}
-                viewBox="0 0 1040 570"
-                baseVelocity={6}
-                showPath={false}
-                slowdownOnHover={true}
-                draggable={true}
-                dragAwareDirection={true}
-                dragVelocityDecay={0.98}
-                dragSensitivity={0.06}
-                scrollAwareDirection={true}
-                useScrollVelocity={true}
-                repeat={repeatCount}
-                enableRollingZIndex={true}
-                responsive={true}
-                grabCursor={true}
-                className="w-full h-full"
-              >
-                {allProducts.map((prod) => (
-                  <FlowingCatalogueItem key={prod.id} product={prod} />
-                ))}
-              </MarqueeAlongSvgPath>
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-xs font-mono text-[#77766C]">
-                Loading frame collection...
-              </div>
-            )}
           </div>
         </div>
       </section>

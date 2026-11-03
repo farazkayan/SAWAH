@@ -111,6 +111,19 @@ export const Header: React.FC = () => {
                 )}
               </Link>
 
+              {/* Framing Guide */}
+              <Link
+                href="/framing-guide"
+                className={`hover:text-[#F15B3B] transition-colors py-1 relative whitespace-nowrap shrink-0 ${
+                  path === '/framing-guide' ? 'text-[#1F211D] font-semibold' : 'text-[#1F211D]/80'
+                }`}
+              >
+                Framing Guide
+                {path === '/framing-guide' && (
+                  <span className="absolute -bottom-1 left-0 right-0 h-[2px] bg-[#1F211D]" />
+                )}
+              </Link>
+
               {/* Delivery & FAQ */}
               <Link
                 href="/delivery"
@@ -224,6 +237,13 @@ export const Header: React.FC = () => {
               </Link>
 
               <div className="pt-4 border-t border-[#DED8CC] flex flex-col space-y-2 text-xs text-[#77766C]">
+                <Link
+                  href="/framing-guide"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="hover:text-[#1F211D] py-1"
+                >
+                  Framing &amp; Print Guide
+                </Link>
                 <Link
                   href="/delivery"
                   onClick={() => setIsMobileMenuOpen(false)}

@@ -121,7 +121,7 @@ function A4ArtworkArt({
  * Programmatically Constructed Realistic A4 Picture Frame.
  *
  * Implements real physical framing architecture:
- * A. Outer Moulding: Contemporary profile with mitered depth, highlights, and shadow.
+ * A. Outer Moulding: Contemporary profile with corner depth, highlights, and shadow.
  * B. Inner Bevel / Rebate: Recessed shadow line separating moulding from mat.
  * C. Mat Board: Clean mount board providing balanced margin.
  * D. Artwork Aperture: Pure ISO 216 A4 ratio (210 : 297 mm or 297 : 210 mm).

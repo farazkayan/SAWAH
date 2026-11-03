@@ -16,7 +16,7 @@ export const Footer: React.FC = () => {
               SAWAH
             </Link>
             <p className="text-xs text-[#DED8CC]/80 font-normal leading-relaxed max-w-sm">
-              Handcrafted A4 picture frames with shatterproof acrylic front protection. Handcrafted and assembled with care in Dhaka by two founders to help people give their favourite photos a place in everyday life.
+              Handcrafted A4 picture frames with shatterproof acrylic front protection. Handcrafted and assembled with care in Dhaka to help people give their favourite photos a place in everyday life.
             </p>
             <div className="pt-2 text-[11px] font-mono tracking-wider uppercase text-[#77766C]">
               <span>A4 ONLY · BLACK &amp; WHITE · FROM ৳499</span>
@@ -69,6 +69,11 @@ export const Footer: React.FC = () => {
                   </Link>
                 </li>
                 <li>
+                  <Link href="/framing-guide" className="hover:text-[#F15B3B] transition-colors">
+                    Framing &amp; Print Guide
+                  </Link>
+                </li>
+                <li>
                   <Link href="/delivery" className="hover:text-white transition-colors">
                     Delivery &amp; Care
                   </Link>
@@ -78,20 +83,12 @@ export const Footer: React.FC = () => {
                     Questions &amp; FAQ
                   </Link>
                 </li>
-                <li>
-                  <a
-                    href="/admin-dashboard/"
-                    className="hover:text-[#F15B3B] transition-colors text-xs font-mono text-[#DED8CC]/70"
-                  >
-                    Admin Portal ↗
-                  </a>
-                </li>
               </ul>
             </div>
 
             <div className="space-y-3">
               <span className="index-label text-[#77766C] block">
-                CONTACT
+                CONTACT &amp; SOCIAL
               </span>
               <ul className="space-y-2 text-[#DED8CC]">
                 <li>
@@ -106,12 +103,27 @@ export const Footer: React.FC = () => {
                     rel="noopener noreferrer"
                     className="hover:text-[#F15B3B] transition-colors"
                   >
-                    WhatsApp Chat
+                    WhatsApp (01643945890)
                   </a>
                 </li>
                 <li>
-                  <a href={`tel:${SITE_CONFIG.phoneTel}`} className="hover:text-white transition-colors">
-                    {SITE_CONFIG.phone}
+                  <a
+                    href={SITE_CONFIG.instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#F15B3B] transition-colors"
+                  >
+                    Instagram (@sawah.bd)
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={SITE_CONFIG.facebookUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#F15B3B] transition-colors"
+                  >
+                    Facebook Page
                   </a>
                 </li>
               </ul>

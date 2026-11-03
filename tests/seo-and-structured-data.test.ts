@@ -63,11 +63,12 @@ describe('SAWAH — Comprehensive Technical SEO & Structured Data Verification',
       assert.match(content, /<urlset\s+xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9"/);
     });
 
-    it('verifies all 16 canonical indexable routes are present in sitemap.xml', () => {
+    it('verifies all 17 canonical indexable routes are present in sitemap.xml', () => {
       const content = fs.readFileSync(sitemapPath, 'utf-8');
       const expectedRoutes = [
         'https://sawah.farazkh.dev/',
         'https://sawah.farazkh.dev/custom-frame',
+        'https://sawah.farazkh.dev/framing-guide',
         'https://sawah.farazkh.dev/shop',
         'https://sawah.farazkh.dev/collections',
         'https://sawah.farazkh.dev/collections/black-collection',
@@ -133,10 +134,11 @@ describe('SAWAH — Comprehensive Technical SEO & Structured Data Verification',
       assert.match(content, /<meta\s+name="twitter:card"\s+content="summary_large_image"/);
     });
 
-    it('verifies local geographic meta tags for Dhaka', () => {
+    it('verifies local geographic meta tags for Dhaka without misleading coordinates', () => {
       assert.match(content, /<meta\s+name="geo\.region"\s+content="BD-13"/);
       assert.match(content, /<meta\s+name="geo\.placename"\s+content="Dhaka, Bangladesh"/);
-      assert.match(content, /<meta\s+name="geo\.position"\s+content="23\.8103;90\.4125"/);
+      assert.strictEqual(content.includes('geo.position'), false, 'Must not include fake lat/long coordinates');
+      assert.strictEqual(content.includes('ICBM'), false, 'Must not include ICBM coordinates');
     });
 
     it('verifies embedded baseline Organization & WebSite JSON-LD schema graph', () => {
@@ -144,6 +146,8 @@ describe('SAWAH — Comprehensive Technical SEO & Structured Data Verification',
       assert.match(content, /"@type":\s*"Organization"/);
       assert.match(content, /"@type":\s*"WebSite"/);
       assert.match(content, /"@type":\s*"SearchAction"/);
+      assert.strictEqual(content.includes('"legalName"'), false, 'Must not invent legalName');
+      assert.strictEqual(content.includes('"alternateName"'), false, 'Must not invent alternateName');
     });
   });
 
@@ -152,16 +156,24 @@ describe('SAWAH — Comprehensive Technical SEO & Structured Data Verification',
       const org = getOrganizationSchema();
       assert.strictEqual(org['@type'], 'Organization');
       assert.strictEqual(org.name, 'SAWAH');
+      assert.strictEqual((org as any).legalName, undefined, 'Must not include unverified legalName');
       assert.strictEqual(org.currenciesAccepted, 'BDT');
       assert.strictEqual(org.areaServed.name, 'Dhaka');
-      assert.strictEqual(org.url, 'https://sawah.farazkh.dev');
+      assert.strictEqual(org.url, 'https://sawah.farazkh.dev/');
       assert.strictEqual(Array.isArray(org.sameAs), true);
+      assert.strictEqual(org.sameAs.includes('https://www.instagram.com/sawah.bd/'), true);
+      assert.strictEqual(org.sameAs.includes('https://www.facebook.com/profile.php?id=61590185577800'), true);
+      assert.strictEqual(org.sameAs.includes('https://wa.me/8801643945890'), false, 'WhatsApp belongs in contactPoint, not sameAs');
+      assert.strictEqual(org.contactPoint[0].url, 'https://wa.me/8801643945890');
+      assert.strictEqual(org.contactPoint[0].telephone, '+8801643945890');
     });
 
-    it('verifies getWebSiteSchema creates valid SearchAction schema', () => {
+    it('verifies getWebSiteSchema preserves clean SAWAH name without keyword-stuffing alternateName', () => {
       const site = getWebSiteSchema();
       assert.strictEqual(site['@type'], 'WebSite');
-      assert.strictEqual(site.url, 'https://sawah.farazkh.dev');
+      assert.strictEqual(site.url, 'https://sawah.farazkh.dev/');
+      assert.strictEqual(site.name, 'SAWAH');
+      assert.strictEqual((site as any).alternateName, undefined, 'Omit alternateName unless confirmed');
       assert.strictEqual(site.potentialAction['@type'], 'SearchAction');
       assert.match(site.potentialAction.target.urlTemplate, /\/shop\?q=/);
     });
@@ -227,11 +239,17 @@ describe('SAWAH — Comprehensive Technical SEO & Structured Data Verification',
   });
 
   describe('5. Page-Level SEO Integration Invariants', () => {
-    it('verifies HomePage imports and mounts SEOHead with Organization & WebSite schemas', () => {
+    it('verifies HomePage mounts SEOHead without duplicating baseline index.html schema', () => {
       const content = fs.readFileSync(path.resolve(rootDir, 'src/pages/HomePage.tsx'), 'utf-8');
       assert.strictEqual(content.includes('SEOHead'), true);
-      assert.strictEqual(content.includes('getOrganizationSchema'), true);
-      assert.strictEqual(content.includes('getWebSiteSchema'), true);
+      assert.strictEqual(content.includes('jsonLd='), false, 'HomePage must not duplicate baseline schema in client DOM');
+    });
+
+    it('verifies FramingGuidePage imports and mounts SEOHead with getFramingGuideSchema', () => {
+      const content = fs.readFileSync(path.resolve(rootDir, 'src/pages/FramingGuidePage.tsx'), 'utf-8');
+      assert.strictEqual(content.includes('SEOHead'), true);
+      assert.strictEqual(content.includes('getFramingGuideSchema'), true);
+      assert.match(content, /canonicalPath="\/framing-guide"/);
     });
 
     it('verifies CustomFramePage imports and mounts SEOHead with WebApplication schema', () => {

@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { useRouter } from '../context/RouterContext';
+import { useRouter, Link } from '../context/RouterContext';
 import { useCart } from '../context/CartContext';
 import { CUSTOM_FRAME_CONFIG } from '../data/custom-frame-config';
 import { storeArtworkBlob, uploadArtworkBlobToB2, generateFramedThumbnail } from '../services/artwork-storage';
@@ -242,8 +242,8 @@ export const CustomFramePage: React.FC = () => {
       }`}
     >
       <SEOHead
-        title="Custom Picture Frames in Dhaka · Photo Upload | SAWAH"
-        description="Upload your photograph and preview it in handcrafted A4 black or white frames. Printed on glossy photo paper with shatterproof acrylic front protection and 3–5 day delivery in Dhaka from ৳499."
+        title="Custom Photo Framing in Dhaka · Upload & Frame Your Picture | SAWAH"
+        description="Upload your photograph, preview it live in contemporary handcrafted A4 frames, and order custom framing in Dhaka with complimentary glossy photo printing from ৳499."
         canonicalPath="/custom-frame"
         ogType="website"
         breadcrumbs={[
@@ -327,9 +327,17 @@ export const CustomFramePage: React.FC = () => {
                   <span className="hidden sm:inline text-[#DED8CC]">·</span>
                   <span className="hidden sm:inline">{qualityInfo.description}</span>
                 </div>
-                <span className="font-mono text-[10px] text-[#77766C] uppercase">
-                  A4 Print Ready
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[10px] text-[#77766C] uppercase">
+                    A4 Print Ready
+                  </span>
+                  <Link
+                    href="/framing-guide#resolution"
+                    className="font-mono text-[10px] text-[#F15B3B] underline hover:text-[#1F211D] transition-colors"
+                  >
+                    DPI Guide ↗
+                  </Link>
+                </div>
               </div>
             )}
           </div>

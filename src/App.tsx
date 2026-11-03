@@ -23,6 +23,7 @@ import { AboutPage } from './pages/AboutPage';
 import { DeliveryPage } from './pages/DeliveryPage';
 import { FaqPage } from './pages/FaqPage';
 import { ContactPage } from './pages/ContactPage';
+import { FramingGuidePage } from './pages/FramingGuidePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { CustomFramePage } from './pages/CustomFramePage';
 import { CollectionsPage } from './pages/CollectionsPage';
@@ -98,6 +99,11 @@ function RouteSwitch() {
   // 11. Delivery & Care Page
   if (clean === '/delivery') {
     return <DeliveryPage />;
+  }
+
+  // 11b. Framing & Print Preparation Guide
+  if (clean === '/framing-guide' || clean === '/guide') {
+    return <FramingGuidePage />;
   }
 
   // 12. FAQ Page
