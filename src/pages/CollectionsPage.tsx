@@ -127,7 +127,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
             </h1>
 
             <p className="text-base sm:text-lg text-[#1F211D]/80 font-normal leading-relaxed">
-              Coordinated A4 frames designed to hang together. Save with bundle pricing when purchasing the complete set, or explore and order individual frames separately.
+              Coordinated handcrafted A4 frames designed to hang together. Handcrafted and assembled with care in Dhaka. Save with bundle pricing when purchasing the complete set, or explore and order individual frames separately.
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-mono text-[#77766C]">

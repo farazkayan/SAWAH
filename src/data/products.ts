@@ -8,7 +8,7 @@ export const PRODUCTS: Product[] = [
     collectionId: 'black-collection',
     tagline: 'Matte charcoal architectural profile · 210 × 297 mm',
     description:
-      'Handcrafted with care by Sawah. Contemporary A4 portrait frame in velvety matte charcoal black. Designed with clean architectural sightlines, shatterproof acrylic front protection, and balanced margins to complement photography, drawings, and prints.',
+      'Handcrafted with care by Sawah. Contemporary A4 portrait frame in velvety matte charcoal black. Designed with clean architectural sightlines, shatterproof acrylic front protection, and balanced margins to complement photography, drawings, and prints. Handcrafted and assembled with care in Dhaka.',
     basePrice: 499,
     dimensions: '210 × 297 mm',
     finish: 'black',
@@ -40,7 +40,7 @@ export const PRODUCTS: Product[] = [
       },
     ],
     specs: {
-      timberOrigin: 'Contemporary architectural profile handcrafted with care',
+      timberOrigin: 'Contemporary architectural profile. Handcrafted and assembled with care in Dhaka.',
       glazing: 'Shatterproof acrylic front protection (lightweight, shatterproof clarity)',
       hangingSystem: 'Pre-installed wall-hanging hook for balanced portrait hanging',
       matting: 'Precision mounting board with protective dust barrier',
@@ -54,7 +54,7 @@ export const PRODUCTS: Product[] = [
     collectionId: 'black-collection',
     tagline: 'Matte charcoal architectural profile · 297 × 210 mm',
     description:
-      'Handcrafted with care by Sawah. Contemporary A4 landscape frame in velvety matte charcoal black. Proportioned specifically for horizontal prints, architectural drawings, and photography with clean mitered corners.',
+      'Handcrafted with care by Sawah. Contemporary A4 landscape frame in velvety matte charcoal black. Proportioned specifically for horizontal prints, architectural drawings, and photography with clean mitered corners. Handcrafted and assembled with care in Dhaka.',
     basePrice: 499,
     dimensions: '297 × 210 mm',
     finish: 'black',
@@ -86,7 +86,7 @@ export const PRODUCTS: Product[] = [
       },
     ],
     specs: {
-      timberOrigin: 'Contemporary architectural profile handcrafted with care',
+      timberOrigin: 'Contemporary architectural profile. Handcrafted and assembled with care in Dhaka.',
       glazing: 'Shatterproof acrylic front protection (lightweight, shatterproof clarity)',
       hangingSystem: 'Pre-installed wall-hanging hook for balanced landscape hanging',
       matting: 'Precision mounting board with protective dust barrier',
@@ -100,7 +100,7 @@ export const PRODUCTS: Product[] = [
     collectionId: 'white-collection',
     tagline: 'Studio satin white profile · 210 × 297 mm',
     description:
-      'Handcrafted with care by Sawah. Airy A4 portrait frame in quiet studio white. Softens visual boundaries and reflects ambient light, creating an open, understated presentation for artwork, sketches, and botanical prints.',
+      'Handcrafted with care by Sawah. Airy A4 portrait frame in quiet studio white. Softens visual boundaries and reflects ambient light, creating an open, understated presentation for artwork, sketches, and botanical prints. Handcrafted and assembled with care in Dhaka.',
     basePrice: 499,
     dimensions: '210 × 297 mm',
     finish: 'white',
@@ -132,7 +132,7 @@ export const PRODUCTS: Product[] = [
       },
     ],
     specs: {
-      timberOrigin: 'Contemporary architectural profile handcrafted with care',
+      timberOrigin: 'Contemporary architectural profile. Handcrafted and assembled with care in Dhaka.',
       glazing: 'Shatterproof acrylic front protection (lightweight, shatterproof clarity)',
       hangingSystem: 'Pre-installed wall-hanging hook for balanced portrait hanging',
       matting: 'Precision mounting board with protective dust barrier',
@@ -146,7 +146,7 @@ export const PRODUCTS: Product[] = [
     collectionId: 'white-collection',
     tagline: 'Studio satin white profile · 297 × 210 mm',
     description:
-      'Handcrafted with care by Sawah. Airy A4 landscape frame in quiet studio white. Designed for horizontal artwork, photographs, and sketches where a luminous, uncluttered border complements the scene.',
+      'Handcrafted with care by Sawah. Airy A4 landscape frame in quiet studio white. Designed for horizontal artwork, photographs, and sketches where a luminous, uncluttered border complements the scene. Handcrafted and assembled with care in Dhaka.',
     basePrice: 499,
     dimensions: '297 × 210 mm',
     finish: 'white',
@@ -178,7 +178,7 @@ export const PRODUCTS: Product[] = [
       },
     ],
     specs: {
-      timberOrigin: 'Contemporary architectural profile handcrafted with care',
+      timberOrigin: 'Contemporary architectural profile. Handcrafted and assembled with care in Dhaka.',
       glazing: 'Shatterproof acrylic front protection (lightweight, shatterproof clarity)',
       hangingSystem: 'Pre-installed wall-hanging hook for balanced landscape hanging',
       matting: 'Precision mounting board with protective dust barrier',

@@ -81,6 +81,9 @@ function CarouselFrameItem({
           boxShadow: isBlack
             ? '0 4px 12px -2px rgba(20,20,18,0.28), 0 2px 4px -1px rgba(20,20,18,0.14)'
             : '0 4px 12px -2px rgba(100,95,85,0.2), 0 2px 4px -1px rgba(100,95,85,0.1)',
+          transform: 'translateZ(0)',
+          backfaceVisibility: 'hidden',
+          contain: 'paint',
         }}
       >
         {/* Solid Moulding Structure */}
@@ -158,6 +161,9 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
   const [isHovered, setIsHovered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
+  const [isWindowScrolling, setIsWindowScrolling] = useState(false);
+  const scrollTimeoutRef = useRef<number | null>(null);
 
   // Position state (tracked via ref for 60fps rAF animation without React rerenders)
   const offsetRef = useRef(0);
@@ -176,6 +182,49 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
     const handler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
     mediaQuery.addEventListener('change', handler);
     return () => mediaQuery.removeEventListener('change', handler);
+  }, []);
+
+  // IntersectionObserver: Only run rAF animation loop when card is actually visible
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setIsVisible(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsVisible(entry.isIntersecting);
+      },
+      { threshold: 0.05, rootMargin: '60px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Window scroll listener: Pause auto-scroll during touch/scroll gestures to guarantee smooth 60fps page scrolling
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handleScroll = () => {
+      setIsWindowScrolling(true);
+      if (scrollTimeoutRef.current !== null) {
+        window.clearTimeout(scrollTimeoutRef.current);
+      }
+      scrollTimeoutRef.current = window.setTimeout(() => {
+        setIsWindowScrolling(false);
+        scrollTimeoutRef.current = null;
+      }, 150);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (scrollTimeoutRef.current !== null) {
+        window.clearTimeout(scrollTimeoutRef.current);
+      }
+    };
   }, []);
 
   // Filter to active published products with an image
@@ -215,7 +264,7 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
 
   // Continuous moderate auto-scroll loop (~34px / second)
   useEffect(() => {
-    if (eligibleProducts.length < 2 || prefersReducedMotion) {
+    if (eligibleProducts.length < 2 || prefersReducedMotion || !isVisible) {
       return;
     }
 
@@ -226,7 +275,7 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
       if (lastTimeRef.current !== null) {
         const delta = (time - lastTimeRef.current) / 1000;
 
-        if (!isHovered && !isDragging && singleSetWidthRef.current > 0) {
+        if (!isHovered && !isDragging && !isWindowScrolling && singleSetWidthRef.current > 0) {
           offsetRef.current += speed * delta;
           if (offsetRef.current >= singleSetWidthRef.current) {
             offsetRef.current = offsetRef.current % singleSetWidthRef.current;
@@ -247,7 +296,7 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
       cancelAnimationFrame(animationFrameId);
       lastTimeRef.current = null;
     };
-  }, [eligibleProducts.length, isHovered, isDragging, prefersReducedMotion]);
+  }, [eligibleProducts.length, isHovered, isDragging, prefersReducedMotion, isVisible, isWindowScrolling]);
 
   // Pointer drag gestures (supports touchscreen swipe and mouse drag)
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -329,6 +378,9 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
         // while vertical page scrolling remains completely unaffected and butter-smooth on mobile!
         touchAction: 'pan-y',
         cursor: isDragging ? 'grabbing' : 'grab',
+        contain: 'paint layout',
+        transform: 'translateZ(0)',
+        backfaceVisibility: 'hidden',
       }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -350,9 +402,11 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
       {/* Continuous Translation Track */}
       <div
         ref={trackRef}
-        className="flex items-center h-full gap-3.5 sm:gap-4.5 px-3 will-change-transform"
+        className="flex items-center h-full gap-3.5 sm:gap-4.5 px-3"
         style={{
           transform: 'translate3d(0, 0, 0)',
+          willChange: 'transform',
+          backfaceVisibility: 'hidden',
         }}
       >
         {/* Set 1 (measured to calculate seamless modulo wrap-around) */}

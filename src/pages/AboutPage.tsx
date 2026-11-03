@@ -44,7 +44,7 @@ export const AboutPage: React.FC = () => {
               WHERE WE ARE STARTING
             </span>
             <p>
-              We’re starting with handmade A4 picture frames in black and white, with portrait and landscape options and shatterproof acrylic glazing. Customers can upload their own photos to preview them in a frame.
+              We’re starting with handcrafted A4 picture frames in black and white, with portrait and landscape options and shatterproof acrylic glazing. Handcrafted and assembled with care in Dhaka. Customers can upload their own photos to preview them in a frame.
             </p>
           </div>
 
@@ -93,7 +93,7 @@ export const AboutPage: React.FC = () => {
                 Glossy Photo Printing
               </h3>
               <p className="text-[#77766C] leading-relaxed">
-                Upload your picture in our Studio. We print your photograph on glossy photo paper and carefully mount it inside your frame, complete with a wall-hanging hook.
+                Upload your picture in our Studio. We print your photograph on glossy photo paper and carefully mount it inside your frame, complete with a pre-installed wall-hanging hook.
               </p>
             </div>
           </div>

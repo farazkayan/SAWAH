@@ -19,7 +19,7 @@ export const EXAMPLE_YAML_SINGLE = `format: sawah-products/v1
 products:
   - name: "Classic White Frame · Landscape"
     tagline: "Minimal architectural profile · 297 × 210 mm"
-    description: "Handcrafted contemporary A4 frame in quiet studio satin white with anti-reflective optical acrylic."
+    description: "Handcrafted contemporary A4 frame in quiet studio satin white with shatterproof acrylic front protection. Handcrafted and assembled with care in Dhaka."
     price: 499
     currency: "BDT"
     colour: "White"
@@ -46,13 +46,13 @@ defaults:
   status: "draft"
   profile_depth: "24mm"
   profile_width: "20mm"
-  glazing: "Clear Optical Acrylic Glazing"
+  glazing: "Shatterproof Acrylic Front Protection"
   weight_estimate: "1.1 kg"
 
 products:
   - name: "Contemporary Charcoal Frame · Portrait"
-    tagline: "Deep museum profile · 210 × 297 mm"
-    description: "Handcrafted solid hardwood profile with velvety matte charcoal black finish and clear optical acrylic glazing."
+    tagline: "Contemporary architectural profile · 210 × 297 mm"
+    description: "Handcrafted contemporary profile with velvety matte charcoal black finish and shatterproof acrylic front protection. Handcrafted and assembled with care in Dhaka."
     colour: "Black"
     orientation: "portrait"
     dimensions: "210 × 297 mm"
@@ -65,8 +65,8 @@ products:
       - architectural
 
   - name: "Contemporary Charcoal Frame · Landscape"
-    tagline: "Deep museum profile · 297 × 210 mm"
-    description: "Handcrafted solid hardwood profile proportioned specifically for horizontal prints and panorama photography."
+    tagline: "Contemporary architectural profile · 297 × 210 mm"
+    description: "Handcrafted contemporary profile proportioned specifically for horizontal prints and photography. Handcrafted and assembled with care in Dhaka."
     colour: "Black"
     orientation: "landscape"
     dimensions: "297 × 210 mm"
@@ -80,7 +80,7 @@ products:
 
   - name: "Studio Satin White Frame · Portrait"
     tagline: "Light-reflecting studio profile · 210 × 297 mm"
-    description: "Airy A4 portrait frame in quiet studio white designed to soften visual boundaries."
+    description: "Handcrafted airy A4 portrait frame in quiet studio white designed to soften visual boundaries. Handcrafted and assembled with care in Dhaka."
     colour: "White"
     orientation: "portrait"
     dimensions: "210 × 297 mm"
@@ -102,7 +102,7 @@ products:
   - name: "Gallery Exhibition Frame · Portrait"
     slug: "gallery-exhibition-portrait"
     tagline: "Precision architectural profile · 210 × 297 mm"
-    description: "Handcrafted museum-grade frame with archival mount and dual brass D-ring hanging system."
+    description: "Handcrafted contemporary frame with shatterproof acrylic front protection and wall-hanging hook. Handcrafted and assembled with care in Dhaka."
     price: 499
     colour: "Black"
     orientation: "portrait"
@@ -116,16 +116,16 @@ products:
     sort_order: 10
     profile_depth: "24mm"
     profile_width: "20mm"
-    glazing: "Clear Optical Acrylic Glazing"
+    glazing: "Shatterproof Acrylic Front Protection"
     weight_estimate: "1.1 kg"
     tags:
-      - archival
+      - handcrafted
       - gallery
     materials:
       - "Contemporary Architectural Profile"
       - "Matte Charcoal Finish"
-      - "Clear Optical Acrylic Glazing"
-      - "Dual Brass D-Ring Hardware"
+      - "Shatterproof Acrylic Front Protection"
+      - "Wall-Hanging Hook"
 `;
 
 // Helper: Normalize Finish
@@ -663,7 +663,7 @@ export function validateComposeYaml(
           'Contemporary Architectural Profile',
           finish === 'white' ? 'Studio Satin White Finish' : 'Matte Charcoal Finish',
           glazing,
-          'Dual Brass D-Ring Hardware',
+          'Wall-Hanging Hook',
         ];
 
     // Build custom attributes JSON
@@ -673,11 +673,11 @@ export function validateComposeYaml(
       tags: rawTags,
       materials: rawMaterials,
       available_colors: [finish || 'black'],
-      timberOrigin: merged.timber_origin || merged.timberOrigin || 'Contemporary architectural profile handcrafted with care in Dhaka',
+      timberOrigin: merged.timber_origin || merged.timberOrigin || 'Contemporary architectural profile. Handcrafted and assembled with care in Dhaka.',
       hangingSystem:
         merged.hanging_system ||
         merged.hangingSystem ||
-        `Heavy-gauge braided wire with dual brass D-rings installed for ${orientation || 'portrait'} hanging`,
+        `Pre-installed wall-hanging hook for ${orientation || 'portrait'} hanging`,
     };
 
     const hasErrors = issues.some((i) => i.severity === 'error');

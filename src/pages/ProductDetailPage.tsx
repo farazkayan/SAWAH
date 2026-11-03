@@ -206,7 +206,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
         title={`${product.name} (${product.dimensions}) | SAWAH Dhaka`}
         description={
           product.description ||
-          `Handcrafted contemporary A4 frame in ${product.finish} finish with shatterproof acrylic front protection and wall-hanging hook in Dhaka.`
+          `Handcrafted contemporary A4 frame in ${product.finish} finish with shatterproof acrylic front protection and wall-hanging hook in Dhaka. Handcrafted and assembled with care in Dhaka.`
         }
         canonicalPath={`/products/${product.slug}`}
         ogType="product"
@@ -370,7 +370,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
             {/* 2. Concise Product Description */}
             <p className="text-xs sm:text-sm text-[#1F211D]/80 leading-relaxed">
-              {product.description || 'Handcrafted contemporary A4 picture frame with shatterproof acrylic front protection. Ready to hang.'}
+              {product.description || 'Handcrafted contemporary A4 picture frame with shatterproof acrylic front protection. Handcrafted and assembled with care in Dhaka. Ready to hang.'}
             </p>
 
             {/* 3. Finish Selection: Driven strictly by product.availableColors */}

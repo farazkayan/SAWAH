@@ -40,7 +40,7 @@ export const DeliveryPage: React.FC = () => {
             Delivery &amp; Policy Standards
           </h1>
           <p className="mt-4 text-base sm:text-lg text-[#1F211D]/80 max-w-2xl leading-relaxed">
-            Every frame is handcrafted in Dhaka, wrapped in shock-absorbing protective foam, and delivered securely across Dhaka with Cash on Delivery (COD).
+            Every frame is handcrafted in Dhaka, wrapped in shock-absorbing protective foam, and delivered securely across Dhaka with Cash on Delivery (COD). Handcrafted and assembled with care in Dhaka.
           </p>
         </div>
       </section>
@@ -185,7 +185,7 @@ export const DeliveryPage: React.FC = () => {
               • <strong>Wall placement:</strong> For best longevity, hang away from areas with active humidity or continuous harsh direct sunlight.
             </p>
             <p>
-              • <strong>Wall-hanging hook:</strong> Every frame comes with a wall-hanging hook installed for easy, balanced hanging.
+              • <strong>Wall-hanging hook:</strong> Every frame comes with a pre-installed wall-hanging hook for immediate, balanced hanging.
             </p>
           </div>
         </section>

@@ -78,7 +78,7 @@ function FallbackArtwork({ orientation }: { orientation: 'portrait' | 'landscape
  * Reusable Code-Generated Frame Presentation
  *
  * Constructs a realistic physical picture frame with visible moulding profile,
- * mitred corners, inner rebate depth, archival artwork aperture, and optical
+ * mitred corners, inner rebate depth, artwork aperture, and shatterproof
  * acrylic glazing sheen around the uploaded raw artwork.
  */
 export const FramePreview: React.FC<FramePreviewProps> = ({

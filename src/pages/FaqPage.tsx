@@ -29,11 +29,11 @@ const FAQ_DATA: FaqCategory[] = [
       },
       {
         q: 'How are Sawah frames constructed?',
-        a: 'Every Sawah frame features a 20mm face and 24mm profile depth with precision mitered 45° corner joins, shatterproof acrylic front protection as a standard feature at no extra charge, a clean white mat border, and an installed wall-hanging hook.',
+        a: 'Every Sawah frame features a 20mm face and 24mm profile depth with precision mitered 45° corner joins, shatterproof acrylic front protection as a standard feature at no extra charge, a clean white mat border, and a pre-installed wall-hanging hook. Handcrafted and assembled with care in Dhaka.',
       },
       {
         q: 'Does each frame come with hanging hardware?',
-        a: 'Yes. Every frame comes with a wall-hanging hook installed so your frame arrives ready to hang.',
+        a: 'Yes. Every frame comes with a pre-installed wall-hanging hook so your frame arrives ready to hang.',
       },
     ],
   },

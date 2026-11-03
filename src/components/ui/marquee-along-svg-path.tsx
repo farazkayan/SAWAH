@@ -277,6 +277,23 @@ export const MarqueeAlongSvgPath: React.FC<MarqueeAlongSvgPathProps> = ({
     };
   }, [responsive, viewBox]);
 
+  // Viewport visibility observer: pause animation when scrolled away
+  const isComponentInViewRef = useRef(true);
+  useEffect(() => {
+    const el = container.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isComponentInViewRef.current = entry.isIntersecting;
+      },
+      { threshold: 0.02, rootMargin: '100px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   // Lightweight passive scroll tracker
   useEffect(() => {
     if (!useScrollVelocity && !scrollAwareDirection) return;
@@ -331,7 +348,7 @@ export const MarqueeAlongSvgPath: React.FC<MarqueeAlongSvgPathProps> = ({
 
   // Ultra-lean per-frame update loop: 0 React re-renders, 0 MotionValue subscriptions
   useAnimationFrame((_, delta) => {
-    if (shouldReduceMotion) return;
+    if (shouldReduceMotion || !isComponentInViewRef.current) return;
 
     // Smooth hover factor lerp
     const targetHover = isHovered.current && slowdownOnHover ? slowDownFactor : 1;

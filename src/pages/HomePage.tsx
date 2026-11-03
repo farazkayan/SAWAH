@@ -108,7 +108,7 @@ export const HomePage: React.FC = () => {
 
               {/* Approved Supporting Copy */}
               <p className="text-base sm:text-lg text-[#1F211D]/80 font-normal leading-relaxed max-w-lg">
-                Handmade A4 frames with shatterproof acrylic glazing. Bring your own photo into the picture.
+                Handcrafted A4 frames with shatterproof acrylic glazing. Handcrafted and assembled with care in Dhaka. Bring your own photo into the picture.
               </p>
 
               {/* Dual Shopping Destinations CTAs */}
@@ -224,12 +224,24 @@ export const HomePage: React.FC = () => {
                 return (
                   <article
                     key={col.id}
-                    className="group border border-[#DED8CC] bg-[#FAF8F5] rounded-[2px] p-4 flex flex-col justify-between hover:border-[#1F211D] transition-all hover:shadow-xs"
+                    className="group border border-[#DED8CC] bg-[#FAF8F5] rounded-[2px] p-4 flex flex-col justify-between hover:border-[#1F211D] transition-[border-color,box-shadow] duration-200 hover:shadow-xs"
+                    style={{
+                      contain: 'paint layout',
+                      contentVisibility: 'auto',
+                      containIntrinsicSize: '300px 380px',
+                      transform: 'translateZ(0)',
+                      backfaceVisibility: 'hidden',
+                    }}
                   >
                     <div className="space-y-4">
                       <Link
                         href={`/collections/${col.slug}`}
                         className="block aspect-[4/3] bg-[#EFE9DF] border border-[#DED8CC] overflow-hidden rounded-[1px] relative cursor-pointer"
+                        style={{
+                          contain: 'paint',
+                          transform: 'translateZ(0)',
+                          backfaceVisibility: 'hidden',
+                        }}
                         aria-label={`View ${col.title}`}
                       >
                         <CollectionCoverMedia
@@ -237,7 +249,7 @@ export const HomePage: React.FC = () => {
                           imagePath={col.imagePath}
                           title={col.title}
                           products={allProducts.filter((p) => col.productIds?.includes(p.id))}
-                          className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
+                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                         />
                       </Link>
 
@@ -372,7 +384,7 @@ export const HomePage: React.FC = () => {
                   You do not need to hunt down a photo printer and then search for a framer. Upload your photograph directly in our Studio, adjust the crop, and preview it live inside an A4 frame.
                 </p>
                 <p>
-                  We print your photo on glossy photo paper and carefully mount it behind shatterproof acrylic front protection. It arrives fully assembled with a wall-hanging hook and ready to hang.
+                  We print your photo on glossy photo paper and carefully mount it behind shatterproof acrylic front protection. Handcrafted and assembled with care in Dhaka, each frame arrives fully assembled with a wall-hanging hook and ready to hang.
                 </p>
               </div>
 
@@ -417,7 +429,7 @@ export const HomePage: React.FC = () => {
 
                 <div className="space-y-3 text-sm sm:text-base text-[#1F211D]/80 leading-relaxed max-w-2xl">
                   <p>
-                    We’re starting with handmade A4 picture frames in black and white, with portrait and landscape options and shatterproof acrylic glazing. Customers can upload their own photos to preview them in a frame.
+                    We’re starting with handcrafted A4 picture frames in black and white, with portrait and landscape options and shatterproof acrylic glazing. Handcrafted and assembled with care in Dhaka. Customers can upload their own photos to preview them in a frame.
                   </p>
                   <p>
                     We hope to grow Sawah into a bigger brand with more collections over time. This is the beginning.

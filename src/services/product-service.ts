@@ -140,7 +140,7 @@ export function mapDbProduct(raw: any): Product {
       },
     ],
     specs: {
-      timberOrigin: attrs.timberOrigin || 'Contemporary architectural profile handcrafted with care in Dhaka',
+      timberOrigin: attrs.timberOrigin || 'Contemporary architectural profile. Handcrafted and assembled with care in Dhaka.',
       glazing: raw.glazing || 'Shatterproof acrylic front protection (lightweight, durable, crystal clarity)',
       hangingSystem: attrs.hangingSystem || 'Pre-installed wall-hanging hook for immediate wall mounting',
       matting: attrs.matting || 'Precision mounting board with protective dust barrier',

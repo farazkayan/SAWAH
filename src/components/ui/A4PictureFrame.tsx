@@ -45,7 +45,7 @@ function A4ArtworkArt({
         <line x1="72" y1="28" x2="72" y2="176" stroke="#DED8CC" strokeWidth="0.8" />
         {/* Terracotta signature disc */}
         <circle cx="212" cy="76" r="32" fill="#F15B3B" opacity="0.95" />
-        {/* Contemporary archival silhouette */}
+        {/* Contemporary silhouette */}
         <path d="M 48 168 Q 96 76 160 114 T 252 168 Z" fill={isWhite ? '#1F211D' : '#2D2E2B'} />
         {/* Neutral tone balance */}
         <ellipse cx="116" cy="132" rx="34" ry="18" fill="#E2DDD4" />
@@ -121,11 +121,11 @@ function A4ArtworkArt({
  * Programmatically Constructed Realistic A4 Picture Frame.
  *
  * Implements real physical framing architecture:
- * A. Outer Moulding: Solid timber profile with mitered depth, highlights, and shadow.
+ * A. Outer Moulding: Contemporary profile with mitered depth, highlights, and shadow.
  * B. Inner Bevel / Rebate: Recessed shadow line separating moulding from mat.
- * C. Archival Mat Board: Clean archival mount board providing balanced margin.
+ * C. Mat Board: Clean mount board providing balanced margin.
  * D. Artwork Aperture: Pure ISO 216 A4 ratio (210 : 297 mm or 297 : 210 mm).
- * E. Optical Glazing: Subtle shatterproof acrylic reflection sheen.
+ * E. Glazing: Subtle shatterproof acrylic reflection sheen.
  */
 export const A4PictureFrame = React.memo(function A4PictureFrame({
   src,

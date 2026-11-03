@@ -129,8 +129,8 @@ format: sawah-products/v1
 
 products:
   - name: "Matte Charcoal Frame · Landscape"
-    tagline: "Deep architectural profile · 297 × 210 mm"
-    description: "Contemporary landscape frame with anti-reflective optical acrylic and archival backing board."
+    tagline: "Contemporary architectural profile · 297 × 210 mm"
+    description: "Handcrafted contemporary landscape frame with shatterproof acrylic front protection and protective backing board. Handcrafted and assembled with care in Dhaka."
     price: 499
     currency: "BDT"
     colour: "Black"

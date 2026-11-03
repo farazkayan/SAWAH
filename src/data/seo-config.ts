@@ -51,7 +51,7 @@ export function getOrganizationSchema() {
     logo: `${SITE_URL}/images/products/a4-black-portrait.webp`,
     image: `${SITE_URL}/images/products/a4-black-portrait.webp`,
     description:
-      'Contemporary picture framing brand handcrafted with care in Dhaka, Bangladesh. Offering A4 frames in matte black and studio white with shatterproof acrylic front protection and glossy photo printing.',
+      'Contemporary picture framing brand handcrafted with care in Dhaka, Bangladesh. Offering A4 frames in matte black and studio white with shatterproof acrylic front protection and glossy photo printing. Handcrafted and assembled with care in Dhaka.',
     email: 'inquiries@sawahframes.com',
     telephone: '+8801643945890',
     areaServed: {

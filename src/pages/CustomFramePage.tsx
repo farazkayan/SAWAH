@@ -634,7 +634,7 @@ export const CustomFramePage: React.FC = () => {
 
               <div className="pt-1 flex items-center gap-2 text-xs text-[#77766C]">
                 <ShieldCheck className="w-4 h-4 text-[#F15B3B] shrink-0" />
-                <span>Handcrafted with care by Sawah · Shatterproof acrylic front protection</span>
+                <span>Handcrafted with care by Sawah · Shatterproof acrylic front protection · Handcrafted and assembled with care in Dhaka</span>
               </div>
             </div>
           </div>

@@ -13,7 +13,7 @@ Sawah is an independent business run by two founders in Dhaka, Bangladesh. We st
 ### Approved Brand Story (Canonical)
 > "Sawah began with two founders, a simple idea, and bigger ambitions: to help people give their favourite photos a place in everyday life.
 >
-> We're starting with handmade A4 picture frames in black and white, with portrait and landscape options and shatterproof acrylic glazing. Customers can upload their own photos to preview them in a frame.
+> We're starting with handcrafted A4 picture frames in black and white, with portrait and landscape options and shatterproof acrylic glazing. Handcrafted and assembled with care in Dhaka. Customers can upload their own photos to preview them in a frame.
 >
 > We hope to grow Sawah into a bigger brand with more collections over time. This is the beginning."
 
@@ -30,7 +30,7 @@ Sawah is an independent business run by two founders in Dhaka, Bangladesh. We st
 - **Size**: Standard ISO A4 only (210 × 297 mm).
 - **Finishes**: Matte Charcoal Black and Studio Satin White only.
 - **Orientations**: Vertical Portrait (210 × 297 mm) and Horizontal Landscape (297 × 210 mm).
-- **Glazing**: Lightweight, crystal-clear, shatterproof optical acrylic (2mm).
+- **Glazing**: Lightweight, crystal-clear, shatterproof acrylic front protection (2mm).
 - **Custom Photo Studio**: Customers can upload their own digital photo, preview it in the frame in real time, and receive it printed and mounted at no extra fee.
 
 ### Authoritative Pricing Model

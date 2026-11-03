@@ -574,7 +574,7 @@ function FrameArt({
   );
 }
 
-// 6. Back of Physical Frame (Archival Kraft paper, D-rings, Wire, Gallery Label)
+// 6. Back of Physical Frame (Protective backing board, Wall hook, Gallery Label)
 function FrameBack({ item, shape, unit }: { item: PictureRailItem; shape: ItemShape; unit: number }) {
   const frameW = shape.w * unit;
   const frameH = shape.h * unit;
@@ -682,7 +682,7 @@ function FrameBack({ item, shape, unit }: { item: PictureRailItem; shape: ItemSh
           ))}
         </svg>
 
-        {/* SAWAH Gallery Archival Specification Label */}
+        {/* SAWAH Gallery Specification Label */}
         <div
           data-back-label
           className="absolute left-1/2 -translate-x-1/2 rounded-[2px] text-left border border-[#DED8CC]"
@@ -699,7 +699,7 @@ function FrameBack({ item, shape, unit }: { item: PictureRailItem; shape: ItemSh
         >
           <div className="flex items-center justify-between pb-1 mb-1 border-b border-[#DED8CC]">
             <p className="uppercase text-[0.68em] tracking-[0.2em] text-[#77766C] font-mono">
-              SAWAH · ARCHIVAL SPEC
+              SAWAH · FRAME SPEC
             </p>
             {item.tag && <span className="text-[0.72em] font-mono text-[#F15B3B] font-semibold">{item.tag}</span>}
           </div>

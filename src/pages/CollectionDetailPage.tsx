@@ -150,7 +150,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
         description={
           collection.leadStory ||
           collection.description ||
-          `Curated pair of A4 frames in contemporary finish. Coordinated gallery wall diptych with bundle pricing in Dhaka.`
+          `Curated pair of handcrafted A4 frames in contemporary finish. Coordinated gallery wall diptych handcrafted and assembled with care in Dhaka.`
         }
         canonicalPath={`/collections/${collection.slug}`}
         ogType="website"
