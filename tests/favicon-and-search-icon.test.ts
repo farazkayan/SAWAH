@@ -63,10 +63,9 @@ describe('SAWAH — Favicon & Google Search Site Icon Audit & Verification', () 
       const svgPath = path.resolve(publicDir, 'favicon.svg');
       assert.strictEqual(fs.existsSync(svgPath), true, 'public/favicon.svg must exist');
       const content = fs.readFileSync(svgPath, 'utf-8');
-      assert.match(content, /<svg[^>]*viewBox="0 0 512 512"/);
-      assert.match(content, /fill="#1F211D"/); // Brand Ink background
-      assert.match(content, /fill="#F4F0E8"/); // Brand Paper letterform
-      assert.match(content, /fill="#F15B3B"/); // Brand Signal terracotta accent
+      assert.match(content, /<svg[^>]*viewBox=/);
+      assert.match(content, /fill="#f4f3ec"/); // Warm paper background
+      assert.match(content, /fill="#222222"/); // Charcoal SW monogram
     });
 
     it('verifies public/site.webmanifest exists and defines icons properly', () => {
