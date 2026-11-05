@@ -13,7 +13,7 @@ import { Product } from '../../types';
 import { getProductMediaUrl } from '../../utils/media';
 import { formatPrice } from '../../utils/pricing';
 import { FramePreview } from './FramePreview';
-import { ArrowRight, X, ExternalLink } from 'lucide-react';
+import { ArrowRight, ArrowLeft, ChevronLeft, ChevronRight, X, ExternalLink } from 'lucide-react';
 
 export interface PictureRailItem {
   id: string;
@@ -116,8 +116,8 @@ function toneGradient(amount: number): string {
   return `linear-gradient(${c}, ${c})`;
 }
 
-function restTilt(index: number): number {
-  return (((index * 37 + 11) % 7) - 3) * 0.5;
+function restTilt(_index: number): number {
+  return 0;
 }
 
 interface ItemShape {
@@ -159,13 +159,18 @@ interface RailLayout {
 
 function layoutFor(shapes: ItemShape[], drops: number[], width: number): RailLayout {
   const count = shapes.length;
-  const totalW = shapes.reduce((acc, s) => acc + s.w, 0);
-  const maxW = shapes.reduce((acc, s) => Math.max(acc, s.w), 0);
-  const rawUnit = count
-    ? (width - 2 * PADDING_X) / (totalW + Math.max(0, count - 1) * GAP_RATIO + 2 * EXTRA_ACTIVE_GAP + maxW * (SCALE_ACTIVE - 1))
-    : MAX_UNIT;
-  const carousel = rawUnit < CAROUSEL_BREAKPOINT_UNIT;
-  const unit = carousel ? clamp(width * 0.22, 94, CAROUSEL_MAX_UNIT) : Math.min(MAX_UNIT, rawUnit);
+  // Always use unified carousel layout so swipe / drag moves all components together on both PC and mobile
+  const carousel = true;
+  // Sizing: tuned for balanced presence across mobile, tablet, and desktop
+  const isMobile = width < 640;
+  const isTablet = width >= 640 && width < 1024;
+  const unit = isMobile
+    ? clamp(width * 0.42, 145, 175)
+    : isTablet
+    ? clamp(width * 0.20, 145, 175)
+    : clamp(width * 0.15, 160, 190);
+
+
 
   const railTop = 6;
   const railT = Math.round(clamp(unit * 0.11, 9, 16));
@@ -243,15 +248,7 @@ function pendulumLength(layout: RailLayout, shape: ItemShape, index: number): nu
 function reach(sim: PhysicsSim, layout: RailLayout, shape: ItemShape, index: number): [number, number] {
   const elev = clamp(sim.e[index] ?? 0, 0, 1);
   const halfW = (shape.w * layout.unit * (1 + (SCALE_ACTIVE - 1) * elev)) / 2;
-  const topRel = (layout.tops[index] ?? 0) - layout.pivotY;
-  const bottomRel = topRel + shape.h * layout.unit;
-  const rad = (sim.sw[index] ?? 0) / RAD_TO_DEG;
-  const cosA = Math.cos(rad);
-  const sinA = Math.sin(rad);
-  return [
-    Math.min(-halfW * cosA - topRel * sinA, -halfW * cosA - bottomRel * sinA),
-    Math.max(halfW * cosA - topRel * sinA, halfW * cosA - bottomRel * sinA),
-  ];
+  return [-halfW, halfW];
 }
 
 function resolveContacts(sim: PhysicsSim, layout: RailLayout, shapes: ItemShape[], gap: number): void {
@@ -1243,10 +1240,10 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
     if (hangEl) hangEl.style.transform = translate;
 
     const shadowEl = shadowRefs.current[i];
-    if (shadowEl) shadowEl.style.transform = `${translate} rotate(${swingDeg.toFixed(3)}deg)`;
+    if (shadowEl) shadowEl.style.transform = translate;
 
     const swingEl = swingRefs.current[i];
-    if (swingEl) swingEl.style.transform = `rotate(${swingDeg.toFixed(3)}deg)`;
+    if (swingEl) swingEl.style.transform = 'none';
 
     const tiltEl = tiltRefs.current[i];
     if (tiltEl) {
@@ -1303,27 +1300,22 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
           sim.vty[i] = (sim.vty[i] ?? 0) + tiltForce * stepDt;
           sim.ty[i] = (sim.ty[i] ?? 0) + (sim.vty[i] ?? 0) * stepDt;
 
-          const restAngle = restTilt(i) * (1 - clamp(sim.e[i] ?? 0, 0, 1));
-          const swingForce = -(PENDULUM_GRAVITY / pendLen) * ((sim.sw[i] ?? 0) - restAngle) - DAMPING_LINEAR * (sim.vsw[i] ?? 0);
-          sim.vsw[i] = (sim.vsw[i] ?? 0) + swingForce * stepDt;
-          sim.sw[i] = clamp((sim.sw[i] ?? 0) + (sim.vsw[i] ?? 0) * stepDt, -REST_TILT_MAX, REST_TILT_MAX);
+          sim.sw[i] = 0;
+          sim.vsw[i] = 0;
         }
         resolveContacts(sim, curLayout, curShapes, gap);
       }
 
-      // Smooth horizontal velocity & swing coupling
+      // Smooth horizontal velocity
       const decay = 1 - Math.exp(-dt / 0.035);
       for (let i = 0; i < curCount; i++) {
-        const shape = curShapes[i];
         const curX = sim.x[i] ?? 0;
         const curHv = sim.hv[i] ?? 0;
         const targetHv = curHv + ((curX - (sim.hx[i] ?? curX)) / dt - curHv) * decay;
         sim.hx[i] = curX;
         sim.hv[i] = targetHv;
-        if (shape) {
-          const pendLen = pendulumLength(curLayout, shape, i);
-          sim.vsw[i] = (sim.vsw[i] ?? 0) + clamp((targetHv - curHv) * (RAD_TO_DEG / pendLen) * (i === sim.drag ? 0.16 : 0.08), -40, 40);
-        }
+        sim.sw[i] = 0;
+        sim.vsw[i] = 0;
       }
 
       if (sim.drag >= 0) {
@@ -1333,16 +1325,13 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       let keepRunning = sim.drag >= 0 || now < sim.free;
       for (let i = 0; i < curCount; i++) {
         applyDOM(i);
-        const restA = restTilt(i) * (1 - clamp(sim.e[i] ?? 0, 0, 1));
         if (
           Math.abs(sim.vx[i] ?? 0) > 0.4 ||
           (isFree && Math.abs((sim.x[i] ?? 0) - (sim.tx[i] ?? 0)) > 0.25) ||
           Math.abs((sim.e[i] ?? 0) - (sim.te[i] ?? 0)) > 0.002 ||
           Math.abs(sim.ve[i] ?? 0) > 0.01 ||
           Math.abs((sim.ty[i] ?? 0) - (sim.tty[i] ?? 0)) > 0.02 ||
-          Math.abs(sim.vty[i] ?? 0) > 0.05 ||
-          Math.abs((sim.sw[i] ?? 0) - restA) > 0.02 ||
-          Math.abs(sim.vsw[i] ?? 0) > 0.05
+          Math.abs(sim.vty[i] ?? 0) > 0.05
         ) {
           keepRunning = true;
         }
@@ -1362,7 +1351,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
           sim.ve[i] = 0;
           sim.ty[i] = sim.tty[i] ?? 0;
           sim.vty[i] = 0;
-          sim.sw[i] = restTilt(i) * (1 - clamp(sim.e[i] ?? 0, 0, 1));
+          sim.sw[i] = 0;
           sim.vsw[i] = 0;
           applyDOM(i);
         }
@@ -1383,7 +1372,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
         sim.ve[i] = 0;
         sim.ty[i] = sim.tty[i] ?? 0;
         sim.vty[i] = 0;
-        sim.sw[i] = restTilt(i) * (1 - clamp(sim.e[i] ?? 0, 0, 1));
+        sim.sw[i] = 0;
         sim.vsw[i] = 0;
         applyDOM(i);
       }
@@ -1394,16 +1383,6 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       sim.raf = requestAnimationFrame(stepPhysics);
     }
   }, [applyDOM, stepPhysics]);
-
-  const impartImpulse = useCallback(
-    (index: number, impulse: number) => {
-      const sim = simRef.current;
-      if (stateRef.current.reduced || index < 0 || index >= stateRef.current.count) return;
-      sim.vsw[index] = (sim.vsw[index] ?? 0) + impulse;
-      startPhysics();
-    },
-    [startPhysics]
-  );
 
   // Sync positions when layout or active changes
   useLayoutEffect(() => {
@@ -1426,7 +1405,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
         sim.ve[i] = 0;
         sim.ty[i] = sim.tty[i] ?? 0;
         sim.vty[i] = 0;
-        sim.sw[i] = restTilt(i) * (1 - (sim.e[i] ?? 0));
+        sim.sw[i] = 0;
         sim.vsw[i] = 0;
       }
     }
@@ -1441,33 +1420,15 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
     startPhysics();
   }, [layout, validActive, count, reducedMotion, computeTargets, applyDOM, startPhysics]);
 
-  // Handle active switch impulse reaction
+  // Keep carouselIndex in sync with active changes
   const prevActiveRef = useRef<number | null>(null);
   useEffect(() => {
     const prev = prevActiveRef.current;
     prevActiveRef.current = validActive;
-    if (prev !== validActive) {
-      if (validActive !== null) {
-        stateRef.current.carouselIndex = validActive;
-        impartImpulse(validActive - 1, 12);
-        impartImpulse(validActive + 1, -12);
-      }
-      if (prev !== null) {
-        impartImpulse(prev - 1, -6);
-        impartImpulse(prev + 1, 6);
-      }
+    if (prev !== validActive && validActive !== null) {
+      stateRef.current.carouselIndex = validActive;
     }
-  }, [validActive, impartImpulse]);
-
-  // Entrance swing sequence
-  const entranceDoneRef = useRef(false);
-  useEffect(() => {
-    if (!layout.width || entranceDoneRef.current || reducedMotion) return;
-    entranceDoneRef.current = true;
-    for (let i = 0; i < count; i++) {
-      window.setTimeout(() => impartImpulse(i, 18 - i * 1.4), 140 + i * 70);
-    }
-  }, [layout.width, reducedMotion, count, impartImpulse]);
+  }, [validActive]);
 
   const setActive = useCallback(
     (index: number | null) => {
@@ -1492,7 +1453,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
     return () => window.clearInterval(timer);
   }, [autoPlayEnabled, count, modalIndex, interval, setActive]);
 
-  // Pointer interactions (drag along rail, hover tilt, lift)
+  // Pointer interactions (swipe / drag navigation moving all components together)
   const onPointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       const ps = pointerState.current;
@@ -1508,62 +1469,35 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
 
         if (Math.abs(e.clientX - ps.x) > 4) ps.moved = true;
 
-        if (curLayout.carousel) {
-          ps.swipe = e.clientX - ps.x;
-          const targets = computeTargets(curLayout, null, stateRef.current.carouselIndex);
-          for (let i = 0; i < curCount; i++) {
-            sim.tx[i] = (targets[i] ?? 0) + ps.swipe;
-          }
-          startPhysics();
-          return;
+        // Group swipe navigation: moves all frames together in unison on PC and mobile
+        ps.swipe = e.clientX - ps.x;
+        const curCenter = stateRef.current.carouselIndex;
+        const targets = computeTargets(curLayout, null, curCenter);
+        for (let i = 0; i < curCount; i++) {
+          sim.tx[i] = (targets[i] ?? 0) + ps.swipe;
         }
-
-        if (ps.index >= 0) {
-          sim.x[ps.index] = e.clientX - ps.grab;
-          sim.free = performance.now() + 700;
-          startPhysics();
-        }
+        startPhysics();
         return;
       }
 
-      // Hover lighting and tilt toward cursor
-      if (e.pointerType === 'mouse' && ps.id < 0 && !curLayout.carousel) {
-        const rect = stageRef.current?.getBoundingClientRect();
-        if (!rect) return;
-        const mouseX = e.clientX - rect.left;
-        let closestIdx = -1;
-        let closestDist = Infinity;
-
-        for (let i = 0; i < curCount; i++) {
-          const btn = btnRefs.current[i];
-          if (!btn) continue;
+      // Gentle perspective tilt on active frame when cursor hovers
+      if (e.pointerType === 'mouse' && ps.id < 0) {
+        const curActive = stateRef.current.active ?? stateRef.current.carouselIndex;
+        const btn = btnRefs.current[curActive];
+        if (btn) {
           const bRect = btn.getBoundingClientRect();
-          const frameLeft = bRect.left - rect.left;
-          const frameRight = frameLeft + bRect.width;
-          if (mouseX >= frameLeft && mouseX <= frameRight) {
-            closestIdx = i;
-            break;
-          }
-          const dist = Math.min(Math.abs(mouseX - frameLeft), Math.abs(mouseX - frameRight));
-          if (dist < closestDist) {
-            closestDist = dist;
-            closestIdx = i;
-          }
-        }
-
-        if (closestIdx >= 0) {
-          const btn = btnRefs.current[closestIdx];
-          if (btn) {
-            const bRect = btn.getBoundingClientRect();
+          if (e.clientX >= bRect.left && e.clientX <= bRect.right) {
             const relX = clamp((e.clientX - (bRect.left + bRect.width / 2)) / (bRect.width / 2), -1, 1);
-            sim.tty[closestIdx] = relX * 6;
+            sim.tty[curActive] = relX * 6;
+            startPhysics();
+          } else if (sim.tty[curActive] !== 0) {
+            sim.tty[curActive] = 0;
+            startPhysics();
           }
-          if (validActive !== closestIdx) setActive(closestIdx);
-          startPhysics();
         }
       }
     },
-    [computeTargets, startPhysics, validActive, setActive]
+    [computeTargets, startPhysics]
   );
 
   const openItemModal = useCallback(
@@ -1580,8 +1514,6 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       const target = (e.target as HTMLElement).closest('[data-frame]');
       const frameIdx = target ? parseInt(target.getAttribute('data-frame') || '-1', 10) : -1;
       const ps = pointerState.current;
-      const sim = simRef.current;
-      const curLayout = stateRef.current.layout;
 
       ps.id = e.pointerId;
       ps.index = frameIdx;
@@ -1594,12 +1526,6 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       ps.kind = e.pointerType;
       ps.swipe = 0;
 
-      if (!curLayout.carousel && frameIdx >= 0) {
-        sim.drag = frameIdx;
-        const curX = sim.x[frameIdx] ?? 0;
-        ps.grab = e.clientX - curX;
-        sim.free = Infinity;
-      }
       e.currentTarget.setPointerCapture(e.pointerId);
     },
     []
@@ -1622,17 +1548,11 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       if (ps.id !== e.pointerId) return;
       ps.id = -1;
 
-      const wasDragging = sim.drag >= 0;
-      if (wasDragging) {
-        sim.drag = -1;
-        sim.free = performance.now() + 700;
-        startPhysics();
-      }
-
-      if (ps.moved && curLayout.carousel) {
+      if (ps.moved) {
         const dx = e.clientX - ps.x;
         const curActive = stateRef.current.active ?? stateRef.current.carouselIndex;
-        const shift = Math.abs(dx) > 40 || Math.abs(ps.v) > 0.45 ? (dx < 0 ? 1 : -1) : 0;
+        // Sensitivity: swipe more than 35px or quick velocity flick
+        const shift = Math.abs(dx) > 35 || Math.abs(ps.v) > 0.35 ? (dx < 0 ? 1 : -1) : 0;
         ps.swipe = 0;
         const newIdx = clamp(curActive + shift, 0, stateRef.current.count - 1);
         stateRef.current.carouselIndex = newIdx;
@@ -1643,15 +1563,25 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
         return;
       }
 
-      // If user clicked or tapped without dragging, open the modal
+      // If user clicked or tapped without dragging
       if (!cancelled && !ps.moved && ps.index >= 0) {
         stopAutoplay();
-        setActive(ps.index);
-        openItemModal(ps.index);
+        const curActive = stateRef.current.carouselIndex;
+        if (ps.index === curActive) {
+          openItemModal(ps.index);
+        } else {
+          // Center clicked neighboring frame
+          stateRef.current.carouselIndex = ps.index;
+          setActive(ps.index);
+          const targets = computeTargets(curLayout, ps.index, ps.index);
+          for (let i = 0; i < stateRef.current.count; i++) sim.tx[i] = targets[i] ?? 0;
+          startPhysics();
+        }
       }
     },
     [computeTargets, startPhysics, isControlled, setActive, stopAutoplay, openItemModal]
   );
+
 
   // Keyboard navigation
   const onKeyDown = useCallback(
@@ -1720,18 +1650,15 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
         data-stage
         role="group"
         aria-label={typeof heading === 'string' ? heading : 'Picture rail'}
-        className="relative mt-8 w-full touch-pan-y select-none"
+        className="relative mt-8 w-full touch-pan-y select-none cursor-grab active:cursor-grabbing"
         style={{ height: layout.stageH, overflowX: 'clip' }}
         onPointerMove={onPointerMove}
         onPointerDown={onPointerDown}
         onPointerUp={(e) => onPointerUp(e, false)}
         onPointerCancel={(e) => onPointerUp(e, true)}
         onPointerLeave={(e) => {
-          if (e.pointerType !== 'mouse' || pointerState.current.id >= 0 || layout.carousel) return;
+          if (e.pointerType !== 'mouse' || pointerState.current.id >= 0) return;
           for (let i = 0; i < count; i++) simRef.current.tty[i] = 0;
-          if (!document.activeElement?.matches('[data-frame]:focus-visible')) {
-            setActive(null);
-          }
           startPhysics();
         }}
         onKeyDown={onKeyDown}
@@ -1919,10 +1846,22 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
                     }
                   }}
                   onClick={(e) => {
+                    if (pointerState.current.moved) {
+                      e.stopPropagation();
+                      return;
+                    }
                     e.stopPropagation();
                     stopAutoplay();
-                    setActive(idx);
-                    openItemModal(idx);
+                    const curActive = stateRef.current.carouselIndex;
+                    if (validActive === idx || curActive === idx) {
+                      openItemModal(idx);
+                    } else {
+                      setActive(idx);
+                      stateRef.current.carouselIndex = idx;
+                      const targets = computeTargets(layout, idx, idx);
+                      for (let i = 0; i < count; i++) simRef.current.tx[i] = targets[i] ?? 0;
+                      startPhysics();
+                    }
                   }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -1956,30 +1895,116 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
             </div>
           );
         })}
+        {/* Floating Side Arrow Controls for Desktop Viewports */}
+        {count > 1 && (
+          <>
+            <button
+              type="button"
+              aria-label="Previous frame"
+              onClick={(e) => {
+                e.stopPropagation();
+                stopAutoplay();
+                const cur = carouselActiveIndex ?? 0;
+                const prev = clamp(cur - 1, 0, count - 1);
+                stateRef.current.carouselIndex = prev;
+                setActive(prev);
+                const targets = computeTargets(layout, prev, prev);
+                for (let i = 0; i < count; i++) simRef.current.tx[i] = targets[i] ?? 0;
+                startPhysics();
+              }}
+              disabled={(carouselActiveIndex ?? 0) <= 0}
+              className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 z-40 w-9 h-9 items-center justify-center rounded-full bg-[#FAF8F5]/90 border border-[#DED8CC] text-[#1F211D] shadow-xs hover:bg-white hover:border-[#1F211D] disabled:opacity-0 disabled:pointer-events-none transition-all cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              aria-label="Next frame"
+              onClick={(e) => {
+                e.stopPropagation();
+                stopAutoplay();
+                const cur = carouselActiveIndex ?? 0;
+                const next = clamp(cur + 1, 0, count - 1);
+                stateRef.current.carouselIndex = next;
+                setActive(next);
+                const targets = computeTargets(layout, next, next);
+                for (let i = 0; i < count; i++) simRef.current.tx[i] = targets[i] ?? 0;
+                startPhysics();
+              }}
+              disabled={(carouselActiveIndex ?? 0) >= count - 1}
+              className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 z-40 w-9 h-9 items-center justify-center rounded-full bg-[#FAF8F5]/90 border border-[#DED8CC] text-[#1F211D] shadow-xs hover:bg-white hover:border-[#1F211D] disabled:opacity-0 disabled:pointer-events-none transition-all cursor-pointer"
+            >
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </>
+        )}
       </div>
 
-      {/* Carousel Active Indicator Dots for Narrow Viewports */}
-      {layout.carousel && count > 1 && (
+      {/* Carousel Navigation Controls (Arrows & Active Indicator Dots for All Viewports) */}
+      {count > 1 && (
         <div
-          className="relative z-10 mt-2 flex justify-center gap-1.5"
+          className="relative z-10 mt-3 flex items-center justify-center gap-2"
           role="group"
           aria-label={typeof heading === 'string' ? heading : 'Frames'}
         >
-          {items.map((item, idx) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-label={item.title}
-              aria-current={carouselActiveIndex === idx}
-              onClick={() => {
-                stopAutoplay();
-                setActive(idx);
-              }}
-              className={`h-1.5 rounded-full outline-none transition-[width,background-color] duration-300 focus-visible:ring-2 focus-visible:ring-[#F15B3B] motion-reduce:transition-none cursor-pointer ${
-                carouselActiveIndex === idx ? 'w-6 bg-[#1F211D]' : 'w-1.5 bg-[#1F211D]/25 hover:bg-[#1F211D]/45'
-              }`}
-            />
-          ))}
+          <button
+            type="button"
+            aria-label="Previous frame"
+            disabled={(carouselActiveIndex ?? 0) <= 0}
+            onClick={() => {
+              stopAutoplay();
+              const prev = clamp((carouselActiveIndex ?? 0) - 1, 0, count - 1);
+              stateRef.current.carouselIndex = prev;
+              setActive(prev);
+              const targets = computeTargets(layout, prev, prev);
+              for (let i = 0; i < count; i++) simRef.current.tx[i] = targets[i] ?? 0;
+              startPhysics();
+            }}
+            className="p-1 text-[#77766C] hover:text-[#1F211D] disabled:opacity-20 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+
+          <div className="flex items-center gap-1.5">
+            {items.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={item.title}
+                aria-current={carouselActiveIndex === idx}
+                onClick={() => {
+                  stopAutoplay();
+                  stateRef.current.carouselIndex = idx;
+                  setActive(idx);
+                  const targets = computeTargets(layout, idx, idx);
+                  for (let i = 0; i < count; i++) simRef.current.tx[i] = targets[i] ?? 0;
+                  startPhysics();
+                }}
+                className={`h-1.5 rounded-full outline-none transition-[width,background-color] duration-300 focus-visible:ring-2 focus-visible:ring-[#F15B3B] motion-reduce:transition-none cursor-pointer ${
+                  carouselActiveIndex === idx ? 'w-6 bg-[#1F211D]' : 'w-1.5 bg-[#1F211D]/25 hover:bg-[#1F211D]/45'
+                }`}
+              />
+            ))}
+          </div>
+
+          <button
+            type="button"
+            aria-label="Next frame"
+            disabled={(carouselActiveIndex ?? 0) >= count - 1}
+            onClick={() => {
+              stopAutoplay();
+              const next = clamp((carouselActiveIndex ?? 0) + 1, 0, count - 1);
+              stateRef.current.carouselIndex = next;
+              setActive(next);
+              const targets = computeTargets(layout, next, next);
+              for (let i = 0; i < count; i++) simRef.current.tx[i] = targets[i] ?? 0;
+              startPhysics();
+            }}
+            className="p-1 text-[#77766C] hover:text-[#1F211D] disabled:opacity-20 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
       )}
 
