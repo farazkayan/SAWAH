@@ -7,10 +7,11 @@ interface CollectionFrameCarouselProps {
   collectionTitle: string;
   className?: string;
   priority?: boolean;
+  autoPlayInterval?: number;
 }
 
 /**
- * Fallback abstract geometric artwork for a frame item while its photograph is loading.
+ * Fallback abstract geometric artwork for a frame item ONLY if photograph fails to load.
  */
 function FrameArtworkFallback({ orientation }: { orientation: 'portrait' | 'landscape' }) {
   const isLandscape = orientation === 'landscape';
@@ -37,9 +38,9 @@ function FrameArtworkFallback({ orientation }: { orientation: 'portrait' | 'land
 }
 
 /**
- * Individual Frame Card inside the collection preview carousel.
- * Renders the authentic handcrafted Sawah A4 frame profile (Matte Black or Studio White)
- * around the product's primary cover photograph with true-to-life proportions.
+ * Individual Handcrafted Frame Card inside the collection preview slideshow.
+ * Displays a single framed artwork in full view (A4 proportion, authentic moulding, deep shadow).
+ * Renders photograph directly without artificial opacity hiding or false placeholder triggers.
  */
 function CarouselFrameItem({
   product,
@@ -50,9 +51,17 @@ function CarouselFrameItem({
 }) {
   const resolvedUrl = getProductMediaUrl(product.imagePath);
   const localFallback = product.imagePath?.startsWith('/') ? product.imagePath : `/${product.imagePath}`;
-  const [displaySrc, setDisplaySrc] = useState(resolvedUrl || localFallback);
-  const [loaded, setLoaded] = useState(false);
+  const initialSrc = resolvedUrl || localFallback;
+
+  const [displaySrc, setDisplaySrc] = useState(initialSrc);
   const [failed, setFailed] = useState(false);
+
+  // Synchronize displaySrc whenever product changes
+  useEffect(() => {
+    const src = resolvedUrl || localFallback;
+    setDisplaySrc(src);
+    setFailed(false);
+  }, [product.id, product.imagePath, resolvedUrl, localFallback]);
 
   const isLandscape = product.orientation === 'landscape';
   const isBlack = product.finish !== 'white';
@@ -67,20 +76,20 @@ function CarouselFrameItem({
 
   return (
     <div
-      className="shrink-0 h-full flex items-center justify-center select-none py-1.5"
+      className="w-full h-full flex items-center justify-center select-none p-4 sm:p-5"
       data-testid={`carousel-frame-${product.id}`}
     >
-      {/* Physical Frame Object with Authentic Handcrafted Proportion */}
+      {/* Physical Frame Object with Authentic Handcrafted Proportion & Realistic Shadow */}
       <div
         className={`relative ${
           isLandscape
-            ? 'h-[74%] sm:h-[78%] max-h-[220px] aspect-[297/210]'
-            : 'h-[82%] sm:h-[86%] max-h-[250px] aspect-[210/297]'
-        } rounded-[1px] transition-transform duration-200 hover:scale-[1.02]`}
+            ? 'w-[88%] sm:w-[90%] aspect-[297/210] max-h-[240px]'
+            : 'h-[84%] sm:h-[88%] aspect-[210/297] max-h-[290px]'
+        } rounded-[1px] transition-transform duration-300 hover:scale-[1.015]`}
         style={{
           boxShadow: isBlack
-            ? '0 4px 12px -2px rgba(20,20,18,0.28), 0 2px 4px -1px rgba(20,20,18,0.14)'
-            : '0 4px 12px -2px rgba(100,95,85,0.2), 0 2px 4px -1px rgba(100,95,85,0.1)',
+            ? '0 16px 32px -6px rgba(20,20,18,0.28), 0 6px 14px -2px rgba(20,20,18,0.16)'
+            : '0 16px 32px -6px rgba(100,95,85,0.22), 0 6px 14px -2px rgba(100,95,85,0.12)',
           transform: 'translateZ(0)',
           backfaceVisibility: 'hidden',
           contain: 'paint',
@@ -104,8 +113,8 @@ function CarouselFrameItem({
                 : 'inset 0 1px 1.5px rgba(0,0,0,0.05), inset 0 0 0 1px #E8E3DA',
             }}
           >
-            {/* Real Product Photograph */}
-            {displaySrc && !failed && (
+            {/* Real Product Photograph - Rendered directly, never falsely replaced by placeholder */}
+            {displaySrc && !failed ? (
               <img
                 src={displaySrc}
                 srcSet={`${displaySrc} 1x, ${displaySrc} 2x`}
@@ -113,19 +122,14 @@ function CarouselFrameItem({
                 referrerPolicy="no-referrer"
                 loading={priority ? 'eager' : 'lazy'}
                 decoding="async"
-                onLoad={() => setLoaded(true)}
                 onError={handleImageError}
-                className={`absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-300 z-10 ${
-                  loaded ? 'opacity-100' : 'opacity-0'
-                }`}
+                className="absolute inset-0 w-full h-full object-cover pointer-events-none z-10"
                 style={{
                   imageRendering: 'auto',
                 }}
               />
-            )}
-
-            {/* Fallback Artwork if loading or failed */}
-            {(!displaySrc || failed || !loaded) && (
+            ) : (
+              /* Fallback Artwork only if no src or image loading permanently failed */
               <FrameArtworkFallback orientation={product.orientation} />
             )}
 
@@ -134,7 +138,7 @@ function CarouselFrameItem({
               className="absolute inset-0 pointer-events-none z-20"
               style={{
                 background:
-                  'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.01) 25%, transparent 50%)',
+                  'linear-gradient(135deg, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0.01) 25%, transparent 50%)',
               }}
               aria-hidden="true"
             />
@@ -146,32 +150,60 @@ function CarouselFrameItem({
 }
 
 /**
- * Continuously moving, touch-draggable horizontal carousel for collection previews.
+ * Discrete auto-slideshow displaying EXACTLY ONE framed artwork at a time in full view,
+ * holding for a few seconds and then changing to the next artwork with a slide animation.
+ * Keeps DOM nodes stable across transitions to prevent image flashing or placeholder pop-ins.
+ * Supports interactive touch swipe / mouse drag gestures on mobile and desktop.
  */
 export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = ({
   products,
   collectionTitle,
   className = '',
   priority = false,
+  autoPlayInterval = 3500,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const singleSetRef = useRef<HTMLDivElement>(null);
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [transitioning, setTransitioning] = useState<{
+    fromIndex: number;
+    toIndex: number;
+    direction: 1 | -1;
+    phase: 'prepare' | 'animating';
+  } | null>(null);
 
   const [isHovered, setIsHovered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [dragOffset, setDragOffset] = useState(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
-  const [isWindowScrolling, setIsWindowScrolling] = useState(false);
-  const scrollTimeoutRef = useRef<number | null>(null);
 
-  // Position state (tracked via ref for 60fps rAF animation without React rerenders)
-  const offsetRef = useRef(0);
-  const singleSetWidthRef = useRef(0);
-  const lastTimeRef = useRef<number | null>(null);
+  // Filter to active published products with an image
+  const eligibleProducts = useMemo(() => {
+    return products.filter((p) => Boolean(p.imagePath));
+  }, [products]);
+
+  const count = eligibleProducts.length;
+
+  // Preload collection images so transitions render immediately without delay
+  useEffect(() => {
+    if (typeof window === 'undefined' || eligibleProducts.length <= 1) return;
+    eligibleProducts.forEach((p) => {
+      const url = getProductMediaUrl(p.imagePath);
+      if (url) {
+        const img = new Image();
+        img.src = url;
+      }
+    });
+  }, [eligibleProducts]);
+
+  // Gestures and timers refs
   const dragStartXRef = useRef(0);
-  const dragStartOffsetRef = useRef(0);
-  const resumeTimeoutRef = useRef<number | null>(null);
+  const dragDeltaXRef = useRef(0);
+  const hasDraggedRef = useRef(false);
+  const autoPlayTimerRef = useRef<number | null>(null);
+  const animFrameIdRef = useRef<number | null>(null);
+  const transitionTimerRef = useRef<number | null>(null);
 
   // Reduced motion media query listener
   useEffect(() => {
@@ -184,7 +216,7 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
     return () => mediaQuery.removeEventListener('change', handler);
   }, []);
 
-  // IntersectionObserver: Only run rAF animation loop when card is actually visible
+  // IntersectionObserver: Only run auto-play when card is in viewport
   useEffect(() => {
     const el = containerRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
@@ -196,164 +228,196 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
       ([entry]) => {
         setIsVisible(entry.isIntersecting);
       },
-      { threshold: 0.05, rootMargin: '60px' }
+      { threshold: 0.1, rootMargin: '40px' }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  // Window scroll listener: Pause auto-scroll during touch/scroll gestures to guarantee smooth 60fps page scrolling
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const handleScroll = () => {
-      setIsWindowScrolling(true);
-      if (scrollTimeoutRef.current !== null) {
-        window.clearTimeout(scrollTimeoutRef.current);
-      }
-      scrollTimeoutRef.current = window.setTimeout(() => {
-        setIsWindowScrolling(false);
-        scrollTimeoutRef.current = null;
-      }, 150);
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      if (scrollTimeoutRef.current !== null) {
-        window.clearTimeout(scrollTimeoutRef.current);
-      }
-    };
+  // Complete slide transition and lock in target index as active slide
+  const completeTransition = useCallback((targetIndex: number) => {
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current);
+      transitionTimerRef.current = null;
+    }
+    setCurrentIndex(targetIndex);
+    setTransitioning(null);
+    setDragOffset(0);
   }, []);
 
-  // Filter to active published products with an image
-  const eligibleProducts = useMemo(() => {
-    return products.filter((p) => Boolean(p.imagePath));
-  }, [products]);
+  // Initiate slide transition to target index
+  const goToSlide = useCallback(
+    (targetIndex: number, dir: 1 | -1) => {
+      if (count <= 1 || transitioning !== null) return;
 
-  // Multiple items create seamless looping sets
-  const duplicateCount = eligibleProducts.length >= 2 ? 3 : 1;
-  const duplicatedList = useMemo(() => {
-    if (eligibleProducts.length === 0) return [];
-    if (eligibleProducts.length === 1) return eligibleProducts;
-    const list: { product: Product; key: string }[] = [];
-    for (let set = 0; set < duplicateCount; set++) {
-      eligibleProducts.forEach((p, idx) => {
-        list.push({ product: p, key: `${p.id}-set${set}-${idx}` });
+      const boundedTarget = (targetIndex + count) % count;
+      if (boundedTarget === currentIndex) return;
+
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+        transitionTimerRef.current = null;
+      }
+
+      // Step 1: Prepare target slide offscreen
+      setTransitioning({
+        fromIndex: currentIndex,
+        toIndex: boundedTarget,
+        direction: dir,
+        phase: 'prepare',
       });
-    }
-    return list;
-  }, [eligibleProducts, duplicateCount]);
 
-  // Measure single set width
-  const updateMetrics = useCallback(() => {
-    if (singleSetRef.current) {
-      const width = singleSetRef.current.offsetWidth;
-      if (width > 0) {
-        singleSetWidthRef.current = width;
+      // Step 2: On next frame, animate both slides
+      if (animFrameIdRef.current !== null) {
+        cancelAnimationFrame(animFrameIdRef.current);
       }
+      animFrameIdRef.current = requestAnimationFrame(() => {
+        animFrameIdRef.current = requestAnimationFrame(() => {
+          setTransitioning({
+            fromIndex: currentIndex,
+            toIndex: boundedTarget,
+            direction: dir,
+            phase: 'animating',
+          });
+        });
+      });
+
+      // Step 3: Complete transition after animation duration
+      transitionTimerRef.current = window.setTimeout(() => {
+        completeTransition(boundedTarget);
+      }, 510);
+    },
+    [count, transitioning, currentIndex, completeTransition]
+  );
+
+  // Auto-advance slideshow timer
+  useEffect(() => {
+    if (autoPlayTimerRef.current !== null) {
+      window.clearInterval(autoPlayTimerRef.current);
+      autoPlayTimerRef.current = null;
     }
-  }, []);
 
-  useEffect(() => {
-    updateMetrics();
-    window.addEventListener('resize', updateMetrics);
-    return () => window.removeEventListener('resize', updateMetrics);
-  }, [updateMetrics, duplicatedList]);
-
-  // Continuous moderate auto-scroll loop (~34px / second)
-  useEffect(() => {
-    if (eligibleProducts.length < 2 || prefersReducedMotion || !isVisible) {
+    if (
+      count <= 1 ||
+      isHovered ||
+      isDragging ||
+      !isVisible ||
+      prefersReducedMotion ||
+      transitioning !== null
+    ) {
       return;
     }
 
-    let animationFrameId: number;
-    const speed = 34; // pixels per second (moderate, noticeable, elegant)
+    autoPlayTimerRef.current = window.setInterval(() => {
+      goToSlide((currentIndex + 1) % count, 1);
+    }, autoPlayInterval);
 
-    const tick = (time: number) => {
-      if (lastTimeRef.current !== null) {
-        const delta = (time - lastTimeRef.current) / 1000;
-
-        if (!isHovered && !isDragging && !isWindowScrolling && singleSetWidthRef.current > 0) {
-          offsetRef.current += speed * delta;
-          if (offsetRef.current >= singleSetWidthRef.current) {
-            offsetRef.current = offsetRef.current % singleSetWidthRef.current;
-          }
-
-          if (trackRef.current) {
-            trackRef.current.style.transform = `translate3d(-${offsetRef.current}px, 0, 0)`;
-          }
-        }
-      }
-
-      lastTimeRef.current = time;
-      animationFrameId = requestAnimationFrame(tick);
-    };
-
-    animationFrameId = requestAnimationFrame(tick);
     return () => {
-      cancelAnimationFrame(animationFrameId);
-      lastTimeRef.current = null;
+      if (autoPlayTimerRef.current !== null) {
+        window.clearInterval(autoPlayTimerRef.current);
+        autoPlayTimerRef.current = null;
+      }
     };
-  }, [eligibleProducts.length, isHovered, isDragging, prefersReducedMotion, isVisible, isWindowScrolling]);
+  }, [count, isHovered, isDragging, isVisible, prefersReducedMotion, transitioning, currentIndex, autoPlayInterval, goToSlide]);
 
-  // Pointer drag gestures (supports touchscreen swipe and mouse drag)
+  // Clean up animation frame and timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (animFrameIdRef.current !== null) {
+        cancelAnimationFrame(animFrameIdRef.current);
+      }
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+      if (autoPlayTimerRef.current !== null) {
+        window.clearInterval(autoPlayTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Pointer drag gestures
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (eligibleProducts.length < 2) return;
+    if (count <= 1 || transitioning !== null) return;
 
-    if (resumeTimeoutRef.current) {
-      window.clearTimeout(resumeTimeoutRef.current);
-      resumeTimeoutRef.current = null;
+    if (autoPlayTimerRef.current !== null) {
+      window.clearInterval(autoPlayTimerRef.current);
+      autoPlayTimerRef.current = null;
     }
 
     setIsDragging(true);
     dragStartXRef.current = e.clientX;
-    dragStartOffsetRef.current = offsetRef.current;
+    dragDeltaXRef.current = 0;
+    hasDraggedRef.current = false;
+    setDragOffset(0);
 
     if (containerRef.current) {
       try {
         containerRef.current.setPointerCapture(e.pointerId);
       } catch {
-        // Pointer capture fallback
+        // Fallback
       }
     }
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDragging || eligibleProducts.length < 2) return;
+    if (!isDragging || count <= 1 || transitioning !== null) return;
 
     const dx = e.clientX - dragStartXRef.current;
-    let newOffset = dragStartOffsetRef.current - dx;
+    dragDeltaXRef.current = dx;
 
-    const setWidth = singleSetWidthRef.current;
-    if (setWidth > 0) {
-      while (newOffset < 0) newOffset += setWidth;
-      newOffset = newOffset % setWidth;
+    if (Math.abs(dx) > 5) {
+      hasDraggedRef.current = true;
     }
 
-    offsetRef.current = newOffset;
-    if (trackRef.current) {
-      trackRef.current.style.transform = `translate3d(-${newOffset}px, 0, 0)`;
+    if (animFrameIdRef.current !== null) {
+      cancelAnimationFrame(animFrameIdRef.current);
     }
+    animFrameIdRef.current = requestAnimationFrame(() => {
+      setDragOffset(dx);
+    });
   };
 
   const handlePointerUpOrCancel = (e: React.PointerEvent) => {
     if (!isDragging) return;
     setIsDragging(false);
 
+    if (animFrameIdRef.current !== null) {
+      cancelAnimationFrame(animFrameIdRef.current);
+      animFrameIdRef.current = null;
+    }
+
     if (containerRef.current) {
       try {
         containerRef.current.releasePointerCapture(e.pointerId);
       } catch {
-        // Pointer capture fallback
+        // Fallback
       }
     }
 
-    // Give a brief 1.2s pause after user drag before resuming auto-scroll
-    resumeTimeoutRef.current = window.setTimeout(() => {
-      resumeTimeoutRef.current = null;
-    }, 1200);
+    const dx = dragDeltaXRef.current;
+    const threshold = 36; // px threshold for triggering slide
+
+    if (dx < -threshold) {
+      // Swiped left -> advance forward
+      setDragOffset(0);
+      goToSlide((currentIndex + 1) % count, 1);
+    } else if (dx > threshold) {
+      // Swiped right -> go backward
+      setDragOffset(0);
+      goToSlide((currentIndex - 1 + count) % count, -1);
+    } else {
+      // Snap back
+      setDragOffset(0);
+    }
+  };
+
+  // Prevent link click if the pointer gesture was a drag/swipe
+  const handleClickCapture = (e: React.MouseEvent) => {
+    if (hasDraggedRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      hasDraggedRef.current = false;
+    }
   };
 
   // If only 1 product, render a single centered, beautifully proportioned frame
@@ -364,17 +428,24 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
         data-testid="collection-single-frame-preview"
       >
         <div className="absolute inset-1.5 border border-[#DED8CC]/50 pointer-events-none" />
-        <CarouselFrameItem product={eligibleProducts[0]} priority={priority} />
+        <CarouselFrameItem
+          key={`single-${eligibleProducts[0].id}`}
+          product={eligibleProducts[0]}
+          priority={priority}
+        />
       </div>
     );
   }
 
+  // Active indicator dot calculation
+  const activeDotIndex = transitioning !== null ? transitioning.toIndex : currentIndex;
+
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full bg-[#EFE9DF] overflow-hidden select-none flex items-center ${className}`}
+      className={`relative w-full h-full bg-[#EFE9DF] overflow-hidden select-none flex items-center justify-center ${className}`}
       style={{
-        // Critical: touch-action pan-y ensures horizontal gestures belong to carousel,
+        // Critical: touch-action pan-y ensures horizontal swipe belongs to slideshow,
         // while vertical page scrolling remains completely unaffected and butter-smooth on mobile!
         touchAction: 'pan-y',
         cursor: isDragging ? 'grabbing' : 'grab',
@@ -386,52 +457,110 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUpOrCancel}
       onPointerCancel={handlePointerUpOrCancel}
+      onClickCapture={handleClickCapture}
       onPointerEnter={() => setIsHovered(true)}
       onPointerLeave={() => setIsHovered(false)}
       role="region"
-      aria-label={`${collectionTitle} frame preview carousel. Swipe or drag to browse frames.`}
+      aria-label={`${collectionTitle} frame preview slideshow. Swipe or drag to browse frames.`}
       data-testid="collection-preview-carousel"
     >
       {/* Architectural subtle perimeter line */}
       <div className="absolute inset-1.5 border border-[#DED8CC]/50 pointer-events-none z-10" />
 
-      {/* Gentle left/right edge fade for curated gallery vignette */}
-      <div className="absolute left-0 inset-y-0 w-6 sm:w-10 bg-gradient-to-r from-[#EFE9DF] to-transparent pointer-events-none z-20" />
-      <div className="absolute right-0 inset-y-0 w-6 sm:w-10 bg-gradient-to-l from-[#EFE9DF] to-transparent pointer-events-none z-20" />
+      {/* ALL FRAMES PERSIST IN DOM STABLY - NO UNMOUNTING OR FLASHES */}
+      {eligibleProducts.map((p, idx) => {
+        const isCurrent = idx === currentIndex;
+        const isFrom = transitioning !== null && idx === transitioning.fromIndex;
+        const isTo = transitioning !== null && idx === transitioning.toIndex;
+        const isNext = idx === (currentIndex + 1) % count;
+        const isPrev = idx === (currentIndex - 1 + count) % count;
 
-      {/* Continuous Translation Track */}
-      <div
-        ref={trackRef}
-        className="flex items-center h-full gap-3.5 sm:gap-4.5 px-3"
-        style={{
-          transform: 'translate3d(0, 0, 0)',
-          willChange: 'transform',
-          backfaceVisibility: 'hidden',
-        }}
-      >
-        {/* Set 1 (measured to calculate seamless modulo wrap-around) */}
-        <div ref={singleSetRef} className="flex items-center h-full gap-3.5 sm:gap-4.5 shrink-0">
-          {eligibleProducts.map((p, idx) => (
-            <CarouselFrameItem key={`set0-${p.id}`} product={p} priority={priority && idx === 0} />
+        let transform = 'translate3d(100%, 0, 0)';
+        let transition = 'none';
+        let visibility: 'visible' | 'hidden' = 'hidden';
+        let zIndex = 0;
+
+        if (transitioning !== null) {
+          const isAnimating = transitioning.phase === 'animating';
+          const dir = transitioning.direction;
+
+          if (isFrom) {
+            transform = isAnimating
+              ? `translate3d(${dir === 1 ? '-100%' : '100%'}, 0, 0)`
+              : 'translate3d(0%, 0, 0)';
+            transition = isAnimating ? 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+            visibility = 'visible';
+            zIndex = 10;
+          } else if (isTo) {
+            transform = isAnimating
+              ? 'translate3d(0%, 0, 0)'
+              : `translate3d(${dir === 1 ? '100%' : '-100%'}, 0, 0)`;
+            transition = isAnimating ? 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+            visibility = 'visible';
+            zIndex = 20;
+          }
+        } else if (isDragging && dragOffset !== 0) {
+          if (isCurrent) {
+            transform = `translate3d(${dragOffset}px, 0, 0)`;
+            visibility = 'visible';
+            zIndex = 10;
+          } else if (dragOffset < 0 && isNext) {
+            transform = `translate3d(calc(100% + ${dragOffset}px), 0, 0)`;
+            visibility = 'visible';
+            zIndex = 20;
+          } else if (dragOffset > 0 && isPrev) {
+            transform = `translate3d(calc(-100% + ${dragOffset}px), 0, 0)`;
+            visibility = 'visible';
+            zIndex = 20;
+          }
+        } else {
+          // Resting state
+          if (isCurrent) {
+            transform = 'translate3d(0%, 0, 0)';
+            visibility = 'visible';
+            zIndex = 10;
+          }
+        }
+
+        return (
+          <div
+            key={p.id}
+            className="absolute inset-0 w-full h-full flex items-center justify-center"
+            style={{
+              transform,
+              transition,
+              visibility,
+              zIndex,
+              willChange: visibility === 'visible' ? 'transform' : 'auto',
+              backfaceVisibility: 'hidden',
+            }}
+          >
+            <CarouselFrameItem
+              product={p}
+              priority={priority && idx === 0}
+            />
+          </div>
+        );
+      })}
+
+      {/* Architectural Minimalist Pagination Dashes */}
+      {count > 1 && (
+        <div
+          className="absolute bottom-2.5 inset-x-0 flex items-center justify-center gap-1.5 z-20 pointer-events-none"
+          aria-hidden="true"
+        >
+          {eligibleProducts.map((_, dotIdx) => (
+            <span
+              key={dotIdx}
+              className={`h-1 rounded-full transition-all duration-300 ${
+                dotIdx === activeDotIndex
+                  ? 'w-4 bg-[#1F211D]/80'
+                  : 'w-1 bg-[#1F211D]/25'
+              }`}
+            />
           ))}
         </div>
-
-        {/* Set 2 & Set 3 for seamless loop */}
-        {duplicateCount > 1 && (
-          <>
-            <div className="flex items-center h-full gap-3.5 sm:gap-4.5 shrink-0" aria-hidden="true">
-              {eligibleProducts.map((p) => (
-                <CarouselFrameItem key={`set1-${p.id}`} product={p} />
-              ))}
-            </div>
-            <div className="flex items-center h-full gap-3.5 sm:gap-4.5 shrink-0" aria-hidden="true">
-              {eligibleProducts.map((p) => (
-                <CarouselFrameItem key={`set2-${p.id}`} product={p} />
-              ))}
-            </div>
-          </>
-        )}
-      </div>
+      )}
     </div>
   );
 };

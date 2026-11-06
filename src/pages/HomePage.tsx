@@ -176,22 +176,24 @@ export const HomePage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {collections.map((col) => {
                 const pricing = getCollectionPricing(col);
+                const perFrameInSet = Math.round(pricing.basePrice / (pricing.frameCount || 1));
                 return (
                   <article
                     key={col.id}
-                    className="group border border-[#DED8CC] bg-[#FAF8F5] rounded-[2px] p-4 flex flex-col justify-between hover:border-[#1F211D] transition-[border-color,box-shadow] duration-200 hover:shadow-xs"
+                    className="group border border-[#DED8CC] bg-[#FAF8F5] rounded-[2px] overflow-hidden flex flex-col justify-between hover:border-[#1F211D] transition-[border-color,box-shadow] duration-200 hover:shadow-xs"
                     style={{
                       contain: 'paint layout',
                       contentVisibility: 'auto',
-                      containIntrinsicSize: '300px 380px',
+                      containIntrinsicSize: '300px 460px',
                       transform: 'translateZ(0)',
                       backfaceVisibility: 'hidden',
                     }}
                   >
-                    <div className="space-y-4">
+                    <div>
+                      {/* 1. Full-view Single Frame Media Viewport (Tall Portrait Aspect Ratio as in Reference) */}
                       <Link
                         href={`/collections/${col.slug}`}
-                        className="block aspect-[4/3] bg-[#EFE9DF] border border-[#DED8CC] overflow-hidden rounded-[1px] relative cursor-pointer"
+                        className="block aspect-[3/4] sm:aspect-[4/5] bg-[#EFE9DF] border-b border-[#DED8CC] overflow-hidden relative cursor-pointer"
                         style={{
                           contain: 'paint',
                           transform: 'translateZ(0)',
@@ -203,49 +205,47 @@ export const HomePage: React.FC = () => {
                           collectionId={col.id}
                           imagePath={col.imagePath}
                           title={col.title}
-                          products={allProducts.filter((p) => col.productIds?.includes(p.id))}
-                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                          products={allProducts.filter((p) => col.productIds?.includes(p.id) || col.productIds?.includes(p.slug) || p.collectionId === col.id)}
+                          className="w-full h-full object-cover group-hover:scale-[1.01] transition-transform duration-300"
                         />
                       </Link>
 
-                      <div>
-                        {pricing.savings > 0 && (
-                          <div className="flex items-center justify-end gap-2">
-                            <span className="text-[10px] font-mono text-[#77766C]">
-                              Save {formatPrice(pricing.savings)}
-                            </span>
-                          </div>
-                        )}
-
-                        <h3 className="font-serif text-xl sm:text-2xl font-normal text-[#1F211D] mt-2 group-hover:text-[#F15B3B] transition-colors leading-snug">
+                      {/* 2. Collection Information Block */}
+                      <div className="p-4 sm:p-5 pb-0">
+                        <h3 className="font-serif text-xl sm:text-2xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors leading-snug">
                           <Link href={`/collections/${col.slug}`}>
                             {col.title}
                           </Link>
                         </h3>
 
-                        <p className="text-xs text-[#77766C] mt-1 line-clamp-2 leading-relaxed">
-                          {col.description}
+                        <p className="text-[11px] font-mono tracking-[0.16em] uppercase text-[#77766C] mt-1.5">
+                          A4 · {col.tagline ? col.tagline.toUpperCase() : (pricing.frameCount > 1 ? `SET OF ${pricing.frameCount} FRAMES` : 'PORTRAIT')}
                         </p>
                       </div>
                     </div>
 
-                    <div className="pt-4 mt-4 border-t border-[#DED8CC] flex items-baseline justify-between">
-                      <div>
-                        <span className="text-lg font-serif font-normal text-[#1F211D] tabular-nums">
-                          {formatPrice(pricing.basePrice)}
-                        </span>
-                        <span className="text-[10px] font-mono text-[#77766C] line-through ml-1.5">
-                          {formatPrice(pricing.frameCount * 499)}
-                        </span>
-                      </div>
+                    {/* 3. Divider & Footer Action Row (Exact Reference Composition) */}
+                    <div className="p-4 sm:p-5 pt-3">
+                      <div className="border-t border-[#DED8CC] mb-3.5" />
 
-                      <Link
-                        href={`/collections/${col.slug}`}
-                        className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] group-hover:text-[#F15B3B] inline-flex items-center gap-1 transition-colors"
-                      >
-                        <span>Explore</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <div className="flex items-baseline gap-1.5 flex-wrap">
+                          <span className="text-xl font-serif font-normal text-[#1F211D] tabular-nums">
+                            {formatPrice(pricing.basePrice)}
+                          </span>
+                          <span className="text-[11px] font-mono text-[#77766C]">
+                            ({formatPrice(perFrameInSet)} in sets)
+                          </span>
+                        </div>
+
+                        <Link
+                          href={`/collections/${col.slug}`}
+                          className="text-xs font-semibold tracking-[0.14em] uppercase text-[#1F211D] group-hover:text-[#F15B3B] inline-flex items-center gap-1.5 transition-colors shrink-0"
+                        >
+                          <span>DETAILS</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
                     </div>
                   </article>
                 );

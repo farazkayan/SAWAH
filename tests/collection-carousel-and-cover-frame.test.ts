@@ -56,18 +56,22 @@ describe('SAWAH — Dynamic Collection Carousels & Cover-Only Frame Rendering Te
       );
     });
 
-    it('verifies CollectionFrameCarousel implements continuous 60fps smooth loop via requestAnimationFrame', () => {
+    it('verifies CollectionFrameCarousel implements auto-slideshow with slide-in animation and hardware-accelerated 3D transform', () => {
+      assert.ok(
+        carouselContent.includes('translate3d'),
+        'Must use hardware-accelerated 3D transform'
+      );
+      assert.ok(
+        carouselContent.includes('autoPlayInterval') || carouselContent.includes('setInterval'),
+        'Must implement interval-based auto slideshow'
+      );
       assert.ok(
         carouselContent.includes('requestAnimationFrame'),
-        'Must use requestAnimationFrame for 60fps jitter-free continuous movement'
+        'Must use requestAnimationFrame for fluid gesture tracking'
       );
       assert.ok(
         carouselContent.includes('cancelAnimationFrame'),
         'Must clean up animation frame on unmount'
-      );
-      assert.ok(
-        carouselContent.includes('translate3d'),
-        'Must use hardware-accelerated 3D transform'
       );
     });
 
