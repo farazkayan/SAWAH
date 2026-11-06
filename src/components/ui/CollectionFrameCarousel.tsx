@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Product } from '../../types';
 import { getProductMediaUrl } from '../../utils/media';
 
@@ -152,8 +153,10 @@ function CarouselFrameItem({
 /**
  * Discrete auto-slideshow displaying EXACTLY ONE framed artwork at a time in full view,
  * holding for a few seconds and then changing to the next artwork with a slide animation.
- * Keeps DOM nodes stable across transitions to prevent image flashing or placeholder pop-ins.
- * Supports interactive touch swipe / mouse drag gestures on mobile and desktop.
+ * Features:
+ * - Desktop (PC): Left and right arrow buttons to browse through images.
+ * - Mobile: Fluid touch swipe gesture (swipe left for next, swipe right for previous).
+ * - Stably mounted DOM nodes to prevent image flashing or placeholder fallbacks.
  */
 export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = ({
   products,
@@ -204,6 +207,12 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
   const autoPlayTimerRef = useRef<number | null>(null);
   const animFrameIdRef = useRef<number | null>(null);
   const transitionTimerRef = useRef<number | null>(null);
+
+  // Touch gesture tracking for mobile swipe
+  const touchStartXRef = useRef(0);
+  const touchStartYRef = useRef(0);
+  const touchDeltaXRef = useRef(0);
+  const isTouchSwipingRef = useRef(false);
 
   // Reduced motion media query listener
   useEffect(() => {
@@ -335,7 +344,7 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
     };
   }, []);
 
-  // Pointer drag gestures
+  // Pointer drag gestures (mouse + fallback touch)
   const handlePointerDown = (e: React.PointerEvent) => {
     if (count <= 1 || transitioning !== null) return;
 
@@ -395,14 +404,14 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
     }
 
     const dx = dragDeltaXRef.current;
-    const threshold = 36; // px threshold for triggering slide
+    const threshold = 28; // Responsive threshold for triggering slide
 
     if (dx < -threshold) {
-      // Swiped left -> advance forward
+      // Swiped left -> advance forward to next
       setDragOffset(0);
       goToSlide((currentIndex + 1) % count, 1);
     } else if (dx > threshold) {
-      // Swiped right -> go backward
+      // Swiped right -> go backward to prev
       setDragOffset(0);
       goToSlide((currentIndex - 1 + count) % count, -1);
     } else {
@@ -411,13 +420,89 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
     }
   };
 
-  // Prevent link click if the pointer gesture was a drag/swipe
+  // Dedicated Mobile Touch Gestures for silky smooth left/right swipe
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (count <= 1 || transitioning !== null) return;
+    const touch = e.touches[0];
+    touchStartXRef.current = touch.clientX;
+    touchStartYRef.current = touch.clientY;
+    touchDeltaXRef.current = 0;
+    isTouchSwipingRef.current = false;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (count <= 1 || transitioning !== null) return;
+    const touch = e.touches[0];
+    const dx = touch.clientX - touchStartXRef.current;
+    const dy = touch.clientY - touchStartYRef.current;
+    touchDeltaXRef.current = dx;
+
+    // Detect intentional horizontal swipe vs vertical page scroll
+    if (!isTouchSwipingRef.current && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+      isTouchSwipingRef.current = true;
+      hasDraggedRef.current = true;
+      setIsDragging(true);
+    }
+
+    if (isTouchSwipingRef.current) {
+      if (animFrameIdRef.current !== null) {
+        cancelAnimationFrame(animFrameIdRef.current);
+      }
+      animFrameIdRef.current = requestAnimationFrame(() => {
+        setDragOffset(dx);
+      });
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (!isTouchSwipingRef.current) return;
+    isTouchSwipingRef.current = false;
+    setIsDragging(false);
+
+    if (animFrameIdRef.current !== null) {
+      cancelAnimationFrame(animFrameIdRef.current);
+      animFrameIdRef.current = null;
+    }
+
+    const dx = touchDeltaXRef.current;
+    const threshold = 28;
+
+    if (dx < -threshold) {
+      // Swiped left on mobile -> view next image
+      setDragOffset(0);
+      goToSlide((currentIndex + 1) % count, 1);
+    } else if (dx > threshold) {
+      // Swiped right on mobile -> view previous image
+      setDragOffset(0);
+      goToSlide((currentIndex - 1 + count) % count, -1);
+    } else {
+      // Snap back
+      setDragOffset(0);
+    }
+  };
+
+  // Prevent parent link navigation if the pointer or touch gesture was a swipe
   const handleClickCapture = (e: React.MouseEvent) => {
     if (hasDraggedRef.current) {
       e.preventDefault();
       e.stopPropagation();
       hasDraggedRef.current = false;
     }
+  };
+
+  // Desktop manual navigation handlers
+  const handlePrevClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.blur();
+    goToSlide((currentIndex - 1 + count) % count, -1);
+  };
+
+  const handleNextClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.blur();
+    goToSlide((currentIndex + 1) % count, 1);
   };
 
   // If only 1 product, render a single centered, beautifully proportioned frame
@@ -443,7 +528,7 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full bg-[#EFE9DF] overflow-hidden select-none flex items-center justify-center ${className}`}
+      className={`relative w-full h-full bg-[#EFE9DF] overflow-hidden select-none flex items-center justify-center group ${className}`}
       style={{
         // Critical: touch-action pan-y ensures horizontal swipe belongs to slideshow,
         // while vertical page scrolling remains completely unaffected and butter-smooth on mobile!
@@ -457,11 +542,15 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUpOrCancel}
       onPointerCancel={handlePointerUpOrCancel}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
       onClickCapture={handleClickCapture}
       onPointerEnter={() => setIsHovered(true)}
       onPointerLeave={() => setIsHovered(false)}
       role="region"
-      aria-label={`${collectionTitle} frame preview slideshow. Swipe or drag to browse frames.`}
+      aria-label={`${collectionTitle} frame preview slideshow. Swipe on mobile or use arrow buttons to browse.`}
       data-testid="collection-preview-carousel"
     >
       {/* Architectural subtle perimeter line */}
@@ -542,6 +631,33 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
           </div>
         );
       })}
+
+      {/* Desktop (PC): Left & Right Arrow Buttons */}
+      {count > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={handlePrevClick}
+            onPointerDown={(e) => e.stopPropagation()}
+            className="hidden md:flex absolute left-2.5 top-1/2 -translate-y-1/2 z-30 w-8 h-8 rounded-full bg-[#FAF8F5]/90 hover:bg-white border border-[#DED8CC] hover:border-[#1F211D] text-[#1F211D] hover:text-[#F15B3B] shadow-xs items-center justify-center transition-all duration-200 cursor-pointer opacity-0 group-hover:opacity-100 focus:outline-none focus-visible:opacity-100 active:scale-95"
+            aria-label={`Previous ${collectionTitle} artwork`}
+            data-testid="carousel-prev-button"
+          >
+            <ChevronLeft className="w-4 h-4 -translate-x-[0.5px]" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleNextClick}
+            onPointerDown={(e) => e.stopPropagation()}
+            className="hidden md:flex absolute right-2.5 top-1/2 -translate-y-1/2 z-30 w-8 h-8 rounded-full bg-[#FAF8F5]/90 hover:bg-white border border-[#DED8CC] hover:border-[#1F211D] text-[#1F211D] hover:text-[#F15B3B] shadow-xs items-center justify-center transition-all duration-200 cursor-pointer opacity-0 group-hover:opacity-100 focus:outline-none focus-visible:opacity-100 active:scale-95"
+            aria-label={`Next ${collectionTitle} artwork`}
+            data-testid="carousel-next-button"
+          >
+            <ChevronRight className="w-4 h-4 translate-x-[0.5px]" />
+          </button>
+        </>
+      )}
 
       {/* Architectural Minimalist Pagination Dashes */}
       {count > 1 && (

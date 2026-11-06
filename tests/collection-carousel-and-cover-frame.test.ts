@@ -92,6 +92,14 @@ describe('SAWAH — Dynamic Collection Carousels & Cover-Only Frame Rendering Te
         carouselContent.includes('onPointerUp'),
         'Must handle pointer up'
       );
+      assert.ok(
+        carouselContent.includes('onTouchStart') && carouselContent.includes('onTouchMove') && carouselContent.includes('onTouchEnd'),
+        'Must handle mobile touch gestures for swipe navigation'
+      );
+      assert.ok(
+        carouselContent.includes('carousel-prev-button') && carouselContent.includes('carousel-next-button'),
+        'Must render desktop navigation arrow buttons'
+      );
     });
 
     it('verifies CollectionFrameCarousel pauses on user hover and supports prefers-reduced-motion', () => {

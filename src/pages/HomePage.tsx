@@ -176,7 +176,10 @@ export const HomePage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {collections.map((col) => {
                 const pricing = getCollectionPricing(col);
-                const perFrameInSet = Math.round(pricing.basePrice / (pricing.frameCount || 1));
+                const colProducts = allProducts.filter(
+                  (p) => col.productIds?.includes(p.id) || col.productIds?.includes(p.slug) || p.collectionId === col.id
+                );
+                const frameCount = colProducts.length > 0 ? colProducts.length : (col.productIds?.length || pricing.frameCount || 1);
                 return (
                   <article
                     key={col.id}
@@ -205,7 +208,7 @@ export const HomePage: React.FC = () => {
                           collectionId={col.id}
                           imagePath={col.imagePath}
                           title={col.title}
-                          products={allProducts.filter((p) => col.productIds?.includes(p.id) || col.productIds?.includes(p.slug) || p.collectionId === col.id)}
+                          products={colProducts}
                           className="w-full h-full object-cover group-hover:scale-[1.01] transition-transform duration-300"
                         />
                       </Link>
@@ -234,7 +237,7 @@ export const HomePage: React.FC = () => {
                             {formatPrice(pricing.basePrice)}
                           </span>
                           <span className="text-[11px] font-mono text-[#77766C]">
-                            ({formatPrice(perFrameInSet)} in sets)
+                            (set - {frameCount} pcs)
                           </span>
                         </div>
 
