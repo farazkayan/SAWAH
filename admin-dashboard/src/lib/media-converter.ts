@@ -333,6 +333,9 @@ export async function convertImageToWebp(
       ctx.fillRect(0, 0, width, height);
     }
 
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
     ctx.drawImage(img, 0, 0, width, height);
 
     const blob = await new Promise<Blob>((resolve, reject) => {

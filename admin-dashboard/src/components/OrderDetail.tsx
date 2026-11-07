@@ -563,6 +563,7 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
                           src={item.custom_thumbnail_url} 
                           alt="Custom Artwork" 
                           className="w-12 h-16 object-cover rounded border border-sawah-border shrink-0 bg-sawah-sidebar"
+                          style={{ imageRendering: 'auto' }}
                         />
                       ) : (
                         <div className="w-12 h-16 bg-sawah-card rounded border border-sawah-border flex items-center justify-center text-sawah-muted shrink-0">

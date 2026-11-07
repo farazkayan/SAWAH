@@ -43,6 +43,12 @@ html.dark body {
   color: #F5F0DC !important;
 }
 
+@layer base {
+  img, canvas, picture {
+    image-rendering: auto;
+  }
+}
+
 .font-serif {
   font-family: var(--font-serif);
 }

@@ -272,8 +272,11 @@ export async function getSignedArtworkDownloadUrl(
   }
 }
 
+import { createSteppedDownsampledCanvas } from '../utils/display-pipeline';
+
 /**
- * Generate a compact framed thumbnail Data URL (~15KB) for cart & checkout display.
+ * Generate a crisp, high-fidelity framed thumbnail Data URL for cart & checkout display.
+ * Uses 2x supersampling, stepped downsampling, and imageSmoothingQuality="high" for sharp rendering on retina screens.
  */
 export async function generateFramedThumbnail(
   imgElement: HTMLImageElement,
@@ -282,16 +285,24 @@ export async function generateFramedThumbnail(
   crop: { x: number; y: number; zoom: number; fitMode: 'fill' | 'fit' }
 ): Promise<string> {
   const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { colorSpace: 'srgb' }) || canvas.getContext('2d');
   if (!ctx) return '';
 
+  // Enforce high-quality browser resampling on canvas
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
   const isPortrait = orientation === 'portrait';
-  // A4 proportions: 210 x 297
-  const width = isPortrait ? 180 : 254;
-  const height = isPortrait ? 254 : 180;
+  // A4 proportions: 210 x 297 with 2x supersampling for high-DPI displays
+  const width = isPortrait ? 360 : 508;
+  const height = isPortrait ? 508 : 360;
 
   canvas.width = width;
   canvas.height = height;
+
+  // Re-verify smoothing quality after canvas dimension resize
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
   const frameThickness = Math.round(width * 0.08); // 8% frame border
   const innerWidth = width - frameThickness * 2;
@@ -303,8 +314,8 @@ export async function generateFramedThumbnail(
 
   // Frame bevel border
   ctx.strokeStyle = frameFinish === 'black' ? '#2A2725' : '#E8E4DD';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, width - 2, height - 2);
 
   // 2. Inner aperture
   ctx.save();
@@ -355,7 +366,19 @@ export async function generateFramedThumbnail(
   const drawY = frameThickness + (innerHeight - drawH) / 2 + offsetY;
 
   try {
-    ctx.drawImage(imgElement, drawX, drawY, drawW, drawH);
+    if (naturalW > drawW * 1.8 && naturalH > drawH * 1.8 && typeof document !== 'undefined') {
+      const steppedCanvas = createSteppedDownsampledCanvas(
+        imgElement,
+        naturalW,
+        naturalH,
+        Math.round(drawW),
+        Math.round(drawH),
+        'srgb'
+      );
+      ctx.drawImage(steppedCanvas, drawX, drawY, drawW, drawH);
+    } else {
+      ctx.drawImage(imgElement, drawX, drawY, drawW, drawH);
+    }
   } catch {
     // If cross-origin or decoding fails
   }
@@ -363,8 +386,8 @@ export async function generateFramedThumbnail(
   // Subtle inner shadow overlay
   ctx.restore();
   ctx.strokeStyle = frameFinish === 'black' ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.1)';
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 3;
   ctx.strokeRect(frameThickness, frameThickness, innerWidth, innerHeight);
 
-  return canvas.toDataURL('image/jpeg', 0.82);
+  return canvas.toDataURL('image/jpeg', 0.88);
 }

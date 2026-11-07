@@ -3,6 +3,7 @@ import { useRouter, Link } from '../context/RouterContext';
 import { useCart } from '../context/CartContext';
 import { CUSTOM_FRAME_CONFIG } from '../data/custom-frame-config';
 import { storeArtworkBlob, uploadArtworkBlobToB2, generateFramedThumbnail } from '../services/artwork-storage';
+import { createDisplayIntermediate } from '../utils/display-pipeline';
 import { FramingStudioCanvas } from '../components/custom-frame/FramingStudioCanvas';
 import { formatPrice, calculateFramePricing, ADVERTISED_BUNDLE_TIERS } from '../utils/pricing';
 import {
@@ -32,6 +33,7 @@ export const CustomFramePage: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const imgElementRef = useRef<HTMLImageElement | null>(null);
+  const activeCleanupRef = useRef<(() => void) | null>(null);
 
   // Studio states
   const [imageSrc, setImageSrc] = useState<string | null>(null);
@@ -58,6 +60,16 @@ export const CustomFramePage: React.FC = () => {
   const [isAdding, setIsAdding] = useState(false);
   const [inspectModalOpen, setInspectModalOpen] = useState(false);
 
+  // Cleanup object URLs when component unmounts
+  React.useEffect(() => {
+    return () => {
+      if (activeCleanupRef.current) {
+        activeCleanupRef.current();
+        activeCleanupRef.current = null;
+      }
+    };
+  }, []);
+
   const pricing = calculateFramePricing(quantity);
   const currentTotal = pricing.subtotal;
   const currentSavings = pricing.savings;
@@ -77,14 +89,25 @@ export const CustomFramePage: React.FC = () => {
       return;
     }
 
-    const tempUrl = URL.createObjectURL(file);
     const id = `art_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
-    const img = new Image();
-    img.onload = async () => {
-      const width = img.naturalWidth;
-      const height = img.naturalHeight;
+    try {
+      // 1. Generate display intermediate with stepped octave downsampling
+      // Tune target to 2048px (optimal for Retina screens up to 2.5x zoom)
+      const intermediate = await createDisplayIntermediate(file, {
+        maxTargetDimension: 2048,
+        colorSpace: 'srgb',
+        quality: 0.94,
+      });
 
+      // 2. Safely revoke previous preview Object URL to prevent memory accumulation
+      if (activeCleanupRef.current) {
+        activeCleanupRef.current();
+      }
+      activeCleanupRef.current = intermediate.cleanup;
+
+      const width = intermediate.naturalWidth;
+      const height = intermediate.naturalHeight;
       const suggestedOrientation = width > height ? 'landscape' : 'portrait';
 
       setImageMeta({
@@ -94,7 +117,7 @@ export const CustomFramePage: React.FC = () => {
         sizeBytes: file.size,
       });
       setArtworkId(id);
-      setImageSrc(tempUrl);
+      setImageSrc(intermediate.displayUrl);
       setOrientation(suggestedOrientation);
       setCrop({
         x: 0,
@@ -103,9 +126,9 @@ export const CustomFramePage: React.FC = () => {
         fitMode: 'fill',
       });
 
+      // 3. Store AUTHORITATIVE, UNTOUCHED original raw file in IndexedDB & Backblaze B2
       await storeArtworkBlob(id, file);
 
-      // Securely upload to private Backblaze B2 (sawah-customer-artworks)
       uploadArtworkBlobToB2(file, file.name)
         .then((res) => {
           if (res?.assetId) {
@@ -115,14 +138,10 @@ export const CustomFramePage: React.FC = () => {
         .catch((err) => {
           console.warn('Background B2 artwork upload error:', err);
         });
-    };
-
-    img.onerror = () => {
+    } catch (err) {
+      console.error('Image processing failed:', err);
       setUploadError('The selected image could not be loaded. Please try another file.');
-      URL.revokeObjectURL(tempUrl);
-    };
-
-    img.src = tempUrl;
+    }
   };
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -214,8 +214,16 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
         <div className="mt-4 pt-4 border-t border-[#DED8CC] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           {items.length > 0 && activeItem ? (
             <>
-              {/* Indicator Dots */}
+              {/* Active Item Details & Indicator Dots */}
               <div className="flex items-center gap-4">
+                <div className="flex flex-col">
+                  <span className="text-xs font-serif font-normal text-[#1F211D]">
+                    {activeItem.name}
+                  </span>
+                  <span className="text-[10px] font-mono text-[#77766C]">
+                    {activeItem.finishLabel}
+                  </span>
+                </div>
                 {items.length > 1 && (
                   <div className="flex items-center gap-1.5 flex-wrap max-w-[260px] sm:max-w-xs" role="tablist" aria-label="Showcase slides">
                     {items.map((item, idx) => (

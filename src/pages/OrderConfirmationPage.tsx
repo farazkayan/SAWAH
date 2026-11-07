@@ -135,6 +135,7 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
                         src={item.customThumbnailUrl}
                         alt={item.name}
                         className="w-full h-full object-cover"
+                        style={{ imageRendering: 'auto' }}
                       />
                     ) : (
                       <ProductMedia

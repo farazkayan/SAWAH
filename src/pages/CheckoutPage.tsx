@@ -564,6 +564,7 @@ export const CheckoutPage: React.FC = () => {
                         src={item.customThumbnailUrl}
                         alt={item.name}
                         className="w-full h-full object-cover"
+                        style={{ imageRendering: 'auto' }}
                       />
                     ) : (
                       <ProductMedia

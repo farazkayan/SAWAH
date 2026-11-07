@@ -280,6 +280,11 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       alt={`${product.name} lifestyle mockup view`}
                       className="max-h-full max-w-full object-contain rounded-[1px] shadow-sm select-none"
                       loading="eager"
+                      decoding="async"
+                      style={{
+                        imageRendering: 'auto',
+                        backfaceVisibility: 'hidden',
+                      }}
                     />
                   </div>
                 );
@@ -323,6 +328,9 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                           src={resolvedUrl}
                           alt={`${product.name} — Corner Profile & Architectural Detail`}
                           className="w-full h-full object-cover rounded-[1px] pointer-events-none"
+                          style={{
+                            imageRendering: 'auto',
+                          }}
                         />
                       )}
                     </button>
@@ -763,6 +771,10 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                     src={getProductMediaUrl(currentImg)}
                     alt={`${product.name} extended high-resolution view`}
                     className="max-h-[72vh] max-w-full object-contain rounded-[2px] shadow-2xl select-none"
+                    style={{
+                      imageRendering: 'auto',
+                      backfaceVisibility: 'hidden',
+                    }}
                   />
                 );
               })()}
@@ -813,6 +825,9 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       src={resolvedUrl}
                       alt=""
                       className="w-full h-full object-cover"
+                      style={{
+                        imageRendering: 'auto',
+                      }}
                     />
                     {isCover && (
                       <span className="absolute bottom-0 inset-x-0 bg-[#1F211D]/80 text-[7px] font-mono text-center text-[#FAF8F5] py-0.2 uppercase">

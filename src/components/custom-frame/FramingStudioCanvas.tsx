@@ -18,6 +18,7 @@ interface FramingStudioCanvasProps {
   onSelectImageClick: () => void;
   onOpenInspectModal?: () => void;
   imgRef?: React.RefObject<HTMLImageElement | null>;
+  renderingMode?: 'optimized-intermediate' | 'canvas-backing' | 'raw-html';
 }
 
 export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
@@ -29,8 +30,10 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
   onSelectImageClick,
   onOpenInspectModal,
   imgRef: externalImgRef,
+  renderingMode = 'optimized-intermediate',
 }) => {
   const localImgRef = useRef<HTMLImageElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const apertureRef = useRef<HTMLDivElement | null>(null);
 
@@ -107,6 +110,64 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
       (externalImgRef as React.MutableRefObject<HTMLImageElement | null>).current = el;
     }
   };
+
+  // Canvas-backing preview renderer (used when renderingMode === 'canvas-backing')
+  useEffect(() => {
+    if (renderingMode !== 'canvas-backing' || !canvasRef.current || !imageSrc || !apertureRef.current) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d', { colorSpace: 'srgb' }) || canvas.getContext('2d');
+    if (!ctx) return;
+
+    const img = new Image();
+    img.onload = () => {
+      const rect = apertureRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const imgAspect = img.naturalWidth / img.naturalHeight;
+      const targetAspect = w / h;
+
+      let drawW = w;
+      let drawH = h;
+      if (crop.fitMode === 'fit') {
+        if (imgAspect > targetAspect) {
+          drawW = w;
+          drawH = w / imgAspect;
+        } else {
+          drawH = h;
+          drawW = h * imgAspect;
+        }
+      } else {
+        if (imgAspect > targetAspect) {
+          drawH = h * crop.zoom;
+          drawW = drawH * imgAspect;
+        } else {
+          drawW = w * crop.zoom;
+          drawH = drawW / imgAspect;
+        }
+      }
+
+      const maxPanX = Math.max(0, (drawW - w) / 2);
+      const maxPanY = Math.max(0, (drawH - h) / 2);
+      const offsetX = (crop.x / 50) * maxPanX;
+      const offsetY = (crop.y / 50) * maxPanY;
+
+      const drawX = (w - drawW) / 2 + offsetX;
+      const drawY = (h - drawH) / 2 + offsetY;
+
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+    };
+    img.src = imageSrc;
+  }, [renderingMode, imageSrc, crop, orientation]);
 
   return (
     <div
@@ -188,24 +249,38 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
             {/* 1. STATE: Artwork Loaded */}
             {imageSrc ? (
               <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-                <img
-                  ref={setImgRef}
-                  src={imageSrc}
-                  alt="Customer custom framed artwork"
-                  className={`pointer-events-none transition-transform duration-75 select-none ${
-                    crop.fitMode === 'fill'
-                      ? 'w-full h-full object-cover'
-                      : 'max-w-full max-h-full object-contain p-4'
-                  }`}
-                  style={{
-                    transform:
+                {renderingMode === 'canvas-backing' ? (
+                  <canvas
+                    ref={canvasRef}
+                    className="w-full h-full object-contain pointer-events-none select-none"
+                    style={{ imageRendering: 'auto' }}
+                  />
+                ) : (
+                  <img
+                    ref={setImgRef}
+                    src={imageSrc}
+                    alt="Customer custom framed artwork"
+                    decoding="async"
+                    className={`pointer-events-none select-none ${
+                      isDragging ? 'transition-none' : 'transition-transform duration-150 ease-out'
+                    } ${
                       crop.fitMode === 'fill'
-                        ? `scale(${crop.zoom}) translate(${crop.x / crop.zoom}%, ${crop.y / crop.zoom}%)`
-                        : undefined,
-                    transformOrigin: 'center center',
-                  }}
-                  draggable={false}
-                />
+                        ? 'w-full h-full object-cover'
+                        : 'max-w-full max-h-full object-contain p-4'
+                    }`}
+                    style={{
+                      transform:
+                        crop.fitMode === 'fill'
+                          ? `scale3d(${crop.zoom}, ${crop.zoom}, 1) translate3d(${crop.x / crop.zoom}%, ${crop.y / crop.zoom}%, 0)`
+                          : undefined,
+                      transformOrigin: 'center center',
+                      willChange: isDragging ? 'transform' : 'auto',
+                      imageRendering: 'auto',
+                      backfaceVisibility: 'hidden',
+                    }}
+                    draggable={false}
+                  />
+                )}
 
                 {/* Subtle Glazing / Acrylic Reflection Sheen */}
                 <div

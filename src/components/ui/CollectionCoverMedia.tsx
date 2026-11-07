@@ -277,6 +277,10 @@ export const CollectionCoverMedia: React.FC<CollectionCoverMediaProps> = ({
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 z-10 ${
             imageLoaded ? 'opacity-100' : 'opacity-0'
           }`}
+          style={{
+            imageRendering: 'auto',
+            backfaceVisibility: 'hidden',
+          }}
         />
       )}
 

@@ -743,7 +743,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                       <div key={idx} className="py-3.5 flex items-center gap-4">
                         <div className="w-14 h-16 bg-[#FAF8F5] border border-[#DED8CC] rounded-[1px] overflow-hidden shrink-0 flex items-center justify-center">
                           {item.imagePath ? (
-                            <img src={item.imagePath} alt={item.name} className="w-full h-full object-cover" />
+                            <img src={item.imagePath} alt={item.name} className="w-full h-full object-cover" style={{ imageRendering: 'auto' }} />
                           ) : (
                             <Package className="w-6 h-6 text-[#77766C]" />
                           )}
