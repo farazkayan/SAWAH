@@ -548,7 +548,13 @@ function FrameArt({
   const finish = item.frame === 'white' ? 'white' : 'black';
 
   return (
-    <div className="relative w-full h-full select-none">
+    <div
+      className={`relative w-full h-full select-none ${
+        finish === 'white'
+          ? 'filter drop-shadow-[0_4px_14px_rgba(31,33,29,0.20)] drop-shadow-[0_1px_3px_rgba(31,33,29,0.16)]'
+          : ''
+      }`}
+    >
       {/* Real Physical Code-Generated Frame via SAWAH FramePreview */}
       <FramePreview
         src={item.image}
@@ -1616,14 +1622,15 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       data-mode={layout.carousel ? 'carousel' : 'rail'}
       data-active={validActive ?? ''}
       aria-roledescription="picture rail gallery"
-      className={`relative isolate w-full overflow-hidden bg-[#F4F0E8] text-[#1F211D] ${className}`}
+      className={`relative isolate w-full overflow-hidden bg-[#EFE9DF] text-[#1F211D] ${className}`}
     >
-      {/* Background ambient lighting on wall */}
+      {/* Background ambient exhibition lighting on gallery wall */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10"
         style={{
-          background: 'radial-gradient(72% 58% at 50% 44%, rgba(31,33,29,0.035), transparent 78%)',
+          background:
+            'radial-gradient(75% 65% at 50% 45%, rgba(255,255,255,0.5) 0%, rgba(31,33,29,0.02) 65%, rgba(31,33,29,0.06) 100%)',
         }}
       />
 
@@ -1722,7 +1729,9 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
                     ref={(el) => {
                       blurRefs.current[idx] = el;
                     }}
-                    className="absolute inset-0 rounded-[2px] bg-[#141412]/20"
+                    className={`absolute inset-0 rounded-[2px] ${
+                      item.frame === 'white' ? 'bg-[#141412]/35 scale-[1.03]' : 'bg-[#141412]/20'
+                    }`}
                   />
                 </span>
               </div>

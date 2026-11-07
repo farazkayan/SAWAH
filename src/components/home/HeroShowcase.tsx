@@ -217,7 +217,7 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
               {/* Indicator Dots */}
               <div className="flex items-center gap-4">
                 {items.length > 1 && (
-                  <div className="flex items-center gap-1.5" role="tablist" aria-label="Showcase slides">
+                  <div className="flex items-center gap-1.5 flex-wrap max-w-[260px] sm:max-w-xs" role="tablist" aria-label="Showcase slides">
                     {items.map((item, idx) => (
                       <button
                         key={item.id}

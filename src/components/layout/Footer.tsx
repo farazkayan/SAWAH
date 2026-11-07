@@ -1,8 +1,11 @@
 import React from 'react';
 import { Link } from '../../context/RouterContext';
 import { SITE_CONFIG } from '../../data/site-config';
+import { useTheme } from '../../context/ThemeContext';
+import { Sun, Moon } from 'lucide-react';
 
 export const Footer: React.FC = () => {
+  const { isDark, toggleTheme } = useTheme();
   return (
     <footer className="bg-[#1F211D] text-[#F4F0E8] pt-16 pb-12 border-t border-[#2E312B]">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
@@ -131,13 +134,31 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        {/* Bottom Bar: Clean, honest attribution */}
+        {/* Bottom Bar: Clean, honest attribution & theme toggle */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#77766C]">
           <span>&copy; {new Date().getFullYear()} Sawah. Handcrafted in Dhaka, Bangladesh.</span>
           <div className="flex items-center gap-4 text-[11px] font-mono">
             <span>BDT (৳)</span>
             <span>·</span>
             <span>SHATTERPROOF ACRYLIC</span>
+            <span>·</span>
+            <button
+              onClick={toggleTheme}
+              className="inline-flex items-center gap-1.5 text-[#DED8CC] hover:text-white transition-colors cursor-pointer"
+              title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+            >
+              {isDark ? (
+                <>
+                  <Sun className="w-3.5 h-3.5 text-amber-300" />
+                  <span>LIGHT THEME</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-3.5 h-3.5" />
+                  <span>DARK THEME</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
       </div>

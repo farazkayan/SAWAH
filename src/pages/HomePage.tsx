@@ -22,7 +22,7 @@ export const HomePage: React.FC = () => {
       const [prods, cols] = await Promise.all([getProducts(), getCollections()]);
       const featured = prods.filter((p) => p.featured);
       const prodsToShow = featured.length > 0 ? featured : prods;
-      setFeaturedProducts(prodsToShow.slice(0, 4));
+      setFeaturedProducts(prodsToShow.slice(0, 15));
       setAllProducts(prods);
       setCollections(cols);
     } finally {

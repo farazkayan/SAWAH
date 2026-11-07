@@ -162,7 +162,7 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
         style={{
           boxShadow: isBlack
             ? '0 2px 5px rgba(20,20,18,0.14), 0 8px 24px -4px rgba(20,20,18,0.28), 0 16px 42px -8px rgba(20,20,18,0.18)'
-            : '0 2px 5px rgba(100,95,85,0.1), 0 8px 20px -4px rgba(100,95,85,0.2), 0 16px 36px -8px rgba(100,95,85,0.12)',
+            : '0 1px 3px rgba(31,33,29,0.16), 0 6px 20px -2px rgba(31,33,29,0.22), 0 16px 36px -6px rgba(31,33,29,0.16), 0 0 0 1px rgba(31,33,29,0.12)',
         }}
       >
         {/* Solid Moulding Structure with authentic contemporary physical profile */}
@@ -176,10 +176,10 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
             // Clean edge definition without dirty borders or artificial halos
             outline: isBlack
               ? '1px solid rgba(0, 0, 0, 0.85)'
-              : '1px solid #E2DCD2',
+              : '1px solid rgba(31, 33, 29, 0.22)',
             boxShadow: isBlack
               ? 'inset 0 1px 0 rgba(255,255,255,0.09), inset 0 -1px 0 rgba(0,0,0,0.35), inset 1px 0 0 rgba(255,255,255,0.02), inset -1px 0 0 rgba(0,0,0,0.25)'
-              : 'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(0,0,0,0.04), inset 1px 0 0 rgba(255,255,255,0.5), inset -1px 0 0 rgba(0,0,0,0.03)',
+              : 'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(31,33,29,0.08), inset 1px 0 0 rgba(255,255,255,0.6), inset -1px 0 0 rgba(31,33,29,0.06)',
           }}
         >
           {/* Inner Rabbet Opening: Narrow, Controlled Physical Bevel (No thick black hole or dirty line) */}
