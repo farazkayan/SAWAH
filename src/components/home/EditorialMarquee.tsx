@@ -46,25 +46,13 @@ export const EditorialMarquee: React.FC<EditorialMarqueeProps> = ({
       onMouseLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
       onBlur={() => setIsPaused(false)}
-      className={`group/marquee relative w-full overflow-hidden bg-[#FAF7F2] border-y border-[#DED8CC] py-3.5 sm:py-4 select-none focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-[#F15B3B] ${className}`}
+      className={`group/marquee relative w-full overflow-hidden bg-[#FAF7F2] dark:bg-[#171916] border-y border-[#DED8CC] dark:border-[#2D302A] py-3.5 sm:py-4 select-none focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-[#F15B3B] ${className}`}
       data-testid="editorial-marquee"
     >
       {/* Screen-reader accessible announcement (announced once, clean and non-repeating) */}
       <span className="sr-only">
         {phrases.join('. ')}
       </span>
-
-      {/* Subtle left ambient edge fade */}
-      <div
-        className="pointer-events-none absolute left-0 top-0 bottom-0 w-12 sm:w-24 bg-gradient-to-r from-[#FAF7F2] to-transparent z-10"
-        aria-hidden="true"
-      />
-
-      {/* Subtle right ambient edge fade */}
-      <div
-        className="pointer-events-none absolute right-0 top-0 bottom-0 w-12 sm:w-24 bg-gradient-to-l from-[#FAF7F2] to-transparent z-10"
-        aria-hidden="true"
-      />
 
       {/* Continuously moving track: 2 identical halves for genuinely seamless infinite loop */}
       <div
@@ -79,7 +67,7 @@ export const EditorialMarquee: React.FC<EditorialMarqueeProps> = ({
         <div className="flex shrink-0 items-center">
           {repeatedPhrases.map((phrase, idx) => (
             <React.Fragment key={`a-${idx}`}>
-              <span className="px-5 sm:px-8 text-[11px] sm:text-xs font-mono font-medium tracking-[0.22em] text-[#1F211D] uppercase whitespace-nowrap">
+              <span className="px-5 sm:px-8 text-[11px] sm:text-xs font-mono font-medium tracking-[0.22em] text-[#1F211D] dark:text-[#F5F0DC] uppercase whitespace-nowrap">
                 {phrase}
               </span>
               <span
@@ -94,7 +82,7 @@ export const EditorialMarquee: React.FC<EditorialMarqueeProps> = ({
         <div className="flex shrink-0 items-center">
           {repeatedPhrases.map((phrase, idx) => (
             <React.Fragment key={`b-${idx}`}>
-              <span className="px-5 sm:px-8 text-[11px] sm:text-xs font-mono font-medium tracking-[0.22em] text-[#1F211D] uppercase whitespace-nowrap">
+              <span className="px-5 sm:px-8 text-[11px] sm:text-xs font-mono font-medium tracking-[0.22em] text-[#1F211D] dark:text-[#F5F0DC] uppercase whitespace-nowrap">
                 {phrase}
               </span>
               <span

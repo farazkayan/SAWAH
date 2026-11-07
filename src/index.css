@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -33,8 +35,8 @@ body {
 }
 
 html.dark body {
-  background-color: #141612 !important;
-  color: #EDE8DB !important;
+  background-color: #121312 !important;
+  color: #F5F0DC !important;
 }
 
 .font-serif {
@@ -68,8 +70,8 @@ html.dark body {
 }
 
 html.dark .frame-double-border {
-  border-color: #2D3328 !important;
-  outline-color: #2D3328 !important;
+  border-color: #2D302A !important;
+  outline-color: #2D302A !important;
 }
 
 /* Restrained smooth transitions */
@@ -88,135 +90,137 @@ button, a {
 }
 
 /* ==========================================================================
-   SAWAH Comprehensive Dark Theme Specification
-   Ensures every page, card, modal, drawer, input, and component adjusts
-   flawlessly with crisp contrast while preserving fine-art picture frame presentation.
+   SAWAH Editorial Dark Theme Specification
+   Deep warm charcoal foundation with crisp surface elevation.
+   Rule: "Green is an accent, not the entire interface."
    ========================================================================== */
 
-/* 1. Surfaces & Backgrounds */
+/* 1. Foundation Surfaces & Canvas */
 html.dark .bg-\[\#F4F0E8\],
 html.dark .bg-\[\#F4F0E8\]\/90,
 html.dark .bg-\[\#F4F0E8\]\/95,
 html.dark .bg-\[\#F4F0E8\]\/98 {
-  background-color: #141612 !important;
+  background-color: #121312 !important;
 }
 
 html.dark header.bg-\[\#F4F0E8\]\/90,
 html.dark header.bg-\[\#F4F0E8\]\/85 {
-  background-color: rgba(20, 22, 18, 0.92) !important;
+  background-color: rgba(18, 19, 18, 0.92) !important;
 }
 
+/* 2. Elevated Cards & Content Surfaces */
 html.dark .bg-\[\#FAF8F5\],
 html.dark .bg-\[\#FAF8F5\]\/90,
 html.dark .bg-\[\#FAF8F5\]\/80 {
-  background-color: #1A1D17 !important;
+  background-color: #1C1E1B !important;
+}
+
+html.dark .bg-white:not([class*="bg-white/"]),
+html.dark .bg-white\/70,
+html.dark .bg-white\/80,
+html.dark .bg-white\/90 {
+  background-color: #1C1E1B !important;
 }
 
 html.dark .bg-\[\#EBE6DC\],
 html.dark .bg-\[\#EBE6DC\]\/80 {
-  background-color: #242920 !important;
+  background-color: #242622 !important;
 }
 
-/* Gallery & Frame Preview Stages (Curated Carousel, Product Cards, Canvas) */
+/* 3. Exhibition & Picture Rail Gallery Stages */
 html.dark .bg-\[\#EFE9DF\] {
-  background-color: #171A14 !important;
+  background-color: #171916 !important;
 }
 
 html.dark .bg-\[\#F2EDE4\],
 html.dark .bg-\[\#F2EDE4\]\/70 {
-  background-color: #181B15 !important;
+  background-color: #171916 !important;
 }
 
 html.dark .bg-\[\#FAF7F2\] {
-  background-color: #171A14 !important;
+  background-color: #171916 !important;
 }
 
 html.dark .bg-\[\#F7F5EE\] {
-  background-color: #171A14 !important;
+  background-color: #171916 !important;
 }
 
 html.dark .bg-\[\#F8F5F0\] {
-  background-color: #1A1D17 !important;
+  background-color: #1C1E1B !important;
 }
 
 html.dark .bg-\[\#F5F0E8\] {
-  background-color: #1E221B !important;
+  background-color: #1F221E !important;
 }
 
-html.dark .hover\:bg-\[\#FAF8F5\]:hover {
-  background-color: #23281E !important;
-}
-
-html.dark .hover\:bg-\[\#F4F0E8\]:hover {
-  background-color: #1A1D16 !important;
-}
-
-html.dark .hover\:bg-\[\#F5F0E8\]:hover {
-  background-color: #23281E !important;
-}
-
+/* 4. Interactive Hovers */
+html.dark .hover\:bg-\[\#FAF8F5\]:hover,
+html.dark .hover\:bg-\[\#F4F0E8\]:hover,
+html.dark .hover\:bg-\[\#F5F0E8\]:hover,
+html.dark .hover\:bg-white:hover,
 html.dark .hover\:bg-neutral-50:hover {
-  background-color: #23281E !important;
+  background-color: #272A25 !important;
 }
 
-/* 2. Text & Typography - High Contrast & Sharp Legibility */
+/* 5. Typography Hierarchy & Contrast */
 html.dark .text-\[\#1F211D\] {
-  color: #EDE8DB !important;
+  color: #F5F0DC !important;
 }
 
 html.dark .text-\[\#1F211D\]\/90,
 html.dark .text-\[\#1F211D\]\/85,
-html.dark .text-\[\#1F211D\]\/80 {
-  color: #E2DDD1 !important;
+html.dark .text-\[\#1F211D\]\/80,
+html.dark .text-\[\#1F211D\]\/75 {
+  color: #EDE8DB !important;
 }
 
 html.dark .text-\[\#1F211D\]\/70 {
-  color: #D4CFC3 !important;
+  color: #DDD8CB !important;
 }
 
 html.dark .text-\[\#1F211D\]\/60 {
-  color: #C6C1B4 !important;
+  color: #C8C4B7 !important;
 }
 
 html.dark .text-\[\#1F211D\]\/50 {
-  color: #B8B3A6 !important;
+  color: #B4B0A3 !important;
 }
 
 html.dark .text-\[\#1F211D\]\/40 {
-  color: #AAA598 !important;
+  color: #9C988C !important;
 }
 
 html.dark .text-\[\#77766C\] {
-  color: #C2BFB2 !important;
+  color: #B4B0A3 !important;
 }
 
 html.dark .text-\[\#DED8CC\],
 html.dark .text-\[\#DED8CC\]\/80 {
-  color: #BDBAB0 !important;
+  color: #C4BFB2 !important;
 }
 
 html.dark .index-label {
-  color: #DCD8CB !important;
+  color: #D4CFBF !important;
 }
 
 html.dark .placeholder\:text-\[\#77766C\]::placeholder,
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #8C8A7E !important;
+  color: #807D73 !important;
 }
 
-/* 3. Borders, Dividers & Outlines */
+/* 6. Subtle, Clean Borders & Dividers */
 html.dark .border-\[\#DED8CC\],
 html.dark .border-\[\#DED8CC\]\/70,
 html.dark .border-\[\#DED8CC\]\/60,
 html.dark .border-\[\#DED8CC\]\/50,
 html.dark .border-\[\#DED8CC\]\/40 {
-  border-color: #2E3328 !important;
+  border-color: #2D302A !important;
 }
 
 html.dark .border-\[\#EBE6DC\],
 html.dark .border-\[\#E2DCD2\] {
-  border-color: #262B21 !important;
+  border-color: #282B25 !important;
 }
 
 html.dark .border-\[\#1F211D\]\/\[0\.06\],
@@ -225,19 +229,23 @@ html.dark .border-\[\#1F211D\]\/10,
 html.dark .border-\[\#1F211D\]\/15,
 html.dark .border-\[\#1F211D\]\/20,
 html.dark .border-\[\#1F211D\]\/30 {
-  border-color: rgba(237, 232, 219, 0.14) !important;
+  border-color: rgba(245, 240, 220, 0.12) !important;
 }
 
 html.dark .border-\[\#1F211D\] {
-  border-color: #383E31 !important;
+  border-color: #383D34 !important;
+}
+
+html.dark .border-\[\#2E312B\] {
+  border-color: #2D302A !important;
 }
 
 html.dark .divide-\[\#DED8CC\] > :not([hidden]) ~ :not([hidden]),
 html.dark .divide-\[\#DED8CC\]\/60 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #2E3328 !important;
+  border-color: #2D302A !important;
 }
 
-/* 4. Interactive Hovers & Highlights */
+/* 7. Interactive Hovers & Inversion */
 html.dark .hover\:text-\[\#1F211D\]:hover {
   color: #FFFFFF !important;
 }
@@ -250,33 +258,34 @@ html.dark .hover\:bg-\[\#1F211D\]\/\[0\.04\]:hover,
 html.dark .hover\:bg-\[\#1F211D\]\/\[0\.05\]:hover,
 html.dark .hover\:bg-\[\#1F211D\]\/5:hover,
 html.dark .hover\:bg-\[\#1F211D\]\/10:hover {
-  background-color: rgba(237, 232, 219, 0.10) !important;
+  background-color: rgba(245, 240, 220, 0.08) !important;
 }
 
 /* Secondary outline button hover inversion */
 html.dark .hover\:bg-\[\#1F211D\]:hover {
-  background-color: #EDE8DB !important;
-  color: #141612 !important;
-  border-color: #EDE8DB !important;
+  background-color: #F5F0DC !important;
+  color: #121312 !important;
+  border-color: #F5F0DC !important;
 }
 
 html.dark .hover\:bg-\[\#1F211D\]\/90:hover {
   background-color: #FFFFFF !important;
-  color: #141612 !important;
+  color: #121312 !important;
 }
 
-/* 5. Primary Action Buttons & Pills Inversion */
+/* 8. Action Buttons Inversion */
 html.dark button.bg-\[\#1F211D\],
 html.dark a.bg-\[\#1F211D\],
 html.dark .btn-dark-invert {
-  background-color: #EDE8DB !important;
-  color: #141612 !important;
-  border-color: #EDE8DB !important;
+  background-color: #F5F0DC !important;
+  color: #121312 !important;
+  border-color: #F5F0DC !important;
 }
 
 html.dark button.bg-\[\#1F211D\]:hover,
 html.dark a.bg-\[\#1F211D\]:hover {
   background-color: #FFFFFF !important;
+  color: #121312 !important;
 }
 
 html.dark button.bg-\[\#1F211D\] .text-\[\#F4F0E8\],
@@ -285,7 +294,7 @@ html.dark button.bg-\[\#1F211D\] .text-white,
 html.dark a.bg-\[\#1F211D\] .text-white,
 html.dark button.bg-\[\#1F211D\] svg,
 html.dark a.bg-\[\#1F211D\] svg {
-  color: #141612 !important;
+  color: #121312 !important;
 }
 
 /* Outline / Secondary action buttons */
@@ -293,49 +302,102 @@ html.dark button.bg-\[\#FAF8F5\].border,
 html.dark a.bg-\[\#FAF8F5\].border,
 html.dark button.bg-white.border,
 html.dark a.bg-white.border {
-  background-color: #1A1D17 !important;
-  border-color: #383E31 !important;
-  color: #EDE8DB !important;
+  background-color: #1C1E1B !important;
+  border-color: #383D34 !important;
+  color: #F5F0DC !important;
 }
 
-/* 6. Form Controls, Textareas, Selects & Interactive Inputs */
+html.dark button.bg-\[\#FAF8F5\].border:hover,
+html.dark a.bg-\[\#FAF8F5\].border:hover,
+html.dark button.bg-white.border:hover,
+html.dark a.bg-white.border:hover {
+  background-color: #272A25 !important;
+  border-color: #F5F0DC !important;
+}
+
+/* 9. Form Controls & Inputs */
 html.dark input:not([type="checkbox"]):not([type="radio"]),
 html.dark textarea,
 html.dark select {
-  background-color: #171A14 !important;
-  color: #EDE8DB !important;
-  border-color: #32382C !important;
+  background-color: #171916 !important;
+  color: #F5F0DC !important;
+  border-color: #363C33 !important;
 }
 
 html.dark input:focus,
 html.dark textarea:focus,
 html.dark select:focus {
-  border-color: #EDE8DB !important;
-  outline-color: #F15B3B !important;
+  border-color: #F5F0DC !important;
+  outline-color: #FF6644 !important;
 }
 
-/* Modals, Floating Steppers & Utility Panels */
-html.dark .bg-white.border.border-\[\#DED8CC\] {
-  background-color: #1A1D17 !important;
-  border-color: #2E3328 !important;
-  color: #EDE8DB !important;
-}
-
-/* 7. Footer in Dark Mode */
-html.dark footer {
-  background-color: #0E100D !important;
-  border-top-color: #242920 !important;
-}
-
-/* 8. Modals, Drawers & Dialogs */
+/* 10. Modals, Drawers & Elevated Dialogs */
 html.dark [role="dialog"],
 html.dark .modal-content {
-  background-color: #141612 !important;
-  border-color: #2E3328 !important;
+  background-color: #1C1E1B !important;
+  border-color: #363C33 !important;
   color-scheme: dark;
 }
 
+html.dark [role="dialog"] .bg-\[\#F4F0E8\],
+html.dark [role="dialog"] .bg-\[\#FAF8F5\] {
+  background-color: #222521 !important;
+}
+
 html.dark .shadow-2xl {
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75) !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* 11. Dark-mode Semantic Banners */
+html.dark .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.12) !important;
+  border-color: rgba(239, 68, 68, 0.3) !important;
+  color: #FCA5A5 !important;
+}
+html.dark .bg-red-50 .text-red-700,
+html.dark .bg-red-50 .text-red-800,
+html.dark .bg-red-50 .text-red-900 {
+  color: #FECACA !important;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/70 {
+  background-color: rgba(245, 158, 11, 0.12) !important;
+  border-color: rgba(245, 158, 11, 0.3) !important;
+  color: #FDE68A !important;
+}
+html.dark .bg-amber-50 .text-amber-800,
+html.dark .bg-amber-50 .text-amber-900,
+html.dark .bg-amber-50 .text-amber-950,
+html.dark .bg-amber-50\/70 .text-amber-800,
+html.dark .bg-amber-50\/70 .text-amber-900,
+html.dark .bg-amber-50\/70 .text-amber-950 {
+  color: #FEF3C7 !important;
+}
+
+html.dark .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+  color: #6EE7B7 !important;
+}
+
+html.dark .bg-rose-100 {
+  background-color: rgba(244, 63, 94, 0.15) !important;
+  color: #FDA4AF !important;
+}
+
+html.dark .bg-blue-100 {
+  background-color: rgba(59, 130, 246, 0.15) !important;
+  color: #93C5FD !important;
+}
+
+html.dark .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+  color: #FCD34D !important;
+}
+
+/* 12. Footer in Dark Mode */
+html.dark footer {
+  background-color: #0E0F0D !important;
+  border-top-color: #232621 !important;
 }
 

@@ -32,7 +32,7 @@ export const Header: React.FC = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[#F4F0E8]/90 dark:bg-[#141612]/95 backdrop-blur-md border-b border-[#1F211D]/[0.06] dark:border-[#EDE8DB]/10 transition-colors">
+      <header className="sticky top-0 z-40 bg-[#F4F0E8]/90 dark:bg-[#121312]/95 backdrop-blur-md border-b border-[#1F211D]/[0.06] dark:border-[#2D302A] transition-colors">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
           <div className="flex items-center justify-between h-16 sm:h-17">
             {/* Zone 1: Wordmark */}
@@ -121,7 +121,7 @@ export const Header: React.FC = () => {
               <button
                 onClick={() => setIsSearchOpen(true)}
                 aria-label="Search catalogue"
-                className="w-9 h-9 rounded-full flex items-center justify-center text-[#1F211D]/75 dark:text-[#EDE8DB]/85 hover:text-[#1F211D] hover:dark:text-[#EDE8DB] hover:bg-[#1F211D]/[0.05] hover:dark:bg-[#EDE8DB]/10 transition-colors cursor-pointer"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-[#1F211D]/80 dark:text-[#EDE8DB] hover:text-[#1F211D] hover:dark:text-white hover:bg-[#1F211D]/[0.05] dark:hover:bg-[#EDE8DB]/10 transition-colors cursor-pointer"
               >
                 <Search className="w-4 h-4 stroke-[1.5]" />
               </button>
@@ -129,7 +129,7 @@ export const Header: React.FC = () => {
               {user ? (
                 <Link
                   href="/account"
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#1F211D]/75 dark:text-[#EDE8DB]/85 hover:text-[#1F211D] hover:dark:text-[#EDE8DB] hover:bg-[#1F211D]/[0.05] hover:dark:bg-[#EDE8DB]/10 transition-colors relative cursor-pointer"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#1F211D]/80 dark:text-[#EDE8DB] hover:text-[#1F211D] hover:dark:text-white hover:bg-[#1F211D]/[0.05] dark:hover:bg-[#EDE8DB]/10 transition-colors relative cursor-pointer"
                   title="Account"
                 >
                   <UserIcon className="w-4 h-4 stroke-[1.5]" />
@@ -140,7 +140,7 @@ export const Header: React.FC = () => {
               ) : (
                 <button
                   onClick={() => openAuthModal('sign-in', '/account')}
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#1F211D]/75 dark:text-[#EDE8DB]/85 hover:text-[#1F211D] hover:dark:text-[#EDE8DB] hover:bg-[#1F211D]/[0.05] hover:dark:bg-[#EDE8DB]/10 transition-colors cursor-pointer"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#1F211D]/80 dark:text-[#EDE8DB] hover:text-[#1F211D] hover:dark:text-white hover:bg-[#1F211D]/[0.05] dark:hover:bg-[#EDE8DB]/10 transition-colors cursor-pointer"
                   title="Sign In"
                 >
                   <UserIcon className="w-4 h-4 stroke-[1.5]" />
@@ -152,7 +152,7 @@ export const Header: React.FC = () => {
                 onClick={toggleTheme}
                 aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
                 title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-[#1F211D]/75 dark:text-[#EDE8DB]/85 hover:text-[#1F211D] hover:dark:text-[#EDE8DB] hover:bg-[#1F211D]/[0.05] hover:dark:bg-[#EDE8DB]/10 transition-colors cursor-pointer"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-[#1F211D]/80 dark:text-[#EDE8DB] hover:text-[#1F211D] hover:dark:text-white hover:bg-[#1F211D]/[0.05] dark:hover:bg-[#EDE8DB]/10 transition-colors cursor-pointer"
               >
                 {isDark ? (
                   <Sun className="w-4 h-4 stroke-[1.5] text-amber-300 animate-in spin-in-90 duration-200" />
@@ -164,11 +164,11 @@ export const Header: React.FC = () => {
               <button
                 onClick={openCart}
                 aria-label={`Shopping bag containing ${itemCount} items`}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-[#1F211D]/80 dark:text-[#EDE8DB]/85 hover:text-[#1F211D] hover:dark:text-[#EDE8DB] hover:bg-[#1F211D]/[0.05] hover:dark:bg-[#EDE8DB]/10 transition-colors relative cursor-pointer"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-[#1F211D]/80 dark:text-[#F5F0DC]/85 hover:text-[#1F211D] hover:dark:text-[#F5F0DC] hover:bg-[#1F211D]/[0.05] hover:dark:bg-[#F5F0DC]/10 transition-colors relative cursor-pointer"
               >
                 <ShoppingBag className="w-4 h-4 stroke-[1.5]" />
                 {itemCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-[#1F211D] dark:bg-[#EDE8DB] text-[#F4F0E8] dark:text-[#141612] text-[9px] font-mono font-medium rounded-full flex items-center justify-center tabular-nums">
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-[#1F211D] dark:bg-[#F5F0DC] text-[#F4F0E8] dark:text-[#121312] text-[9px] font-mono font-medium rounded-full flex items-center justify-center tabular-nums">
                     {itemCount}
                   </span>
                 )}
@@ -179,7 +179,7 @@ export const Header: React.FC = () => {
 
         {/* Mobile Navigation Drawer */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-[#1F211D]/[0.06] dark:border-[#EDE8DB]/10 bg-[#F4F0E8] dark:bg-[#141612] px-6 py-6 shadow-xl animate-in fade-in duration-150">
+          <div className="md:hidden border-t border-[#1F211D]/[0.06] dark:border-[#2D302A] bg-[#F4F0E8] dark:bg-[#1C1E1B] px-6 py-6 shadow-xl animate-in fade-in duration-150">
             <nav className="flex flex-col space-y-3.5">
               <Link
                 href="/collections"

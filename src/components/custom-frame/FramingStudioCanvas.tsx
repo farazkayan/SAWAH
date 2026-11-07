@@ -240,17 +240,17 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
                 aria-label="Upload picture to place inside frame"
               >
                 {/* Abstract subtle artwork field guide */}
-                <div className="w-24 h-32 sm:w-28 sm:h-36 border border-dashed border-stone-300 flex flex-col items-center justify-center p-3 relative group-hover:border-stone-400 transition-colors">
-                  <Upload className="w-5 h-5 text-stone-400 group-hover:text-stone-700 transition-colors stroke-[1.5] mb-2" />
-                  <span className="text-[11px] font-medium text-stone-700 leading-tight">
+                <div className="w-24 h-32 sm:w-28 sm:h-36 border border-dashed border-[#DED8CC] flex flex-col items-center justify-center p-3 relative group-hover:border-[#1F211D] transition-colors">
+                  <Upload className="w-5 h-5 text-[#77766C] group-hover:text-[#1F211D] transition-colors stroke-[1.5] mb-2" />
+                  <span className="text-[11px] font-medium text-[#1F211D] leading-tight">
                     Choose Picture
                   </span>
-                  <span className="text-[9px] text-stone-400 font-mono mt-1">
+                  <span className="text-[9px] text-[#77766C] font-mono mt-1">
                     A4 · 21×29.7 cm
                   </span>
                 </div>
 
-                <p className="text-xs text-stone-500 mt-4 max-w-[200px] leading-relaxed">
+                <p className="text-xs text-[#77766C] mt-4 max-w-[200px] leading-relaxed">
                   Drop an image here or click to browse from your device
                 </p>
               </div>

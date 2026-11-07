@@ -1624,15 +1624,6 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       aria-roledescription="picture rail gallery"
       className={`relative isolate w-full overflow-hidden bg-[#EFE9DF] text-[#1F211D] ${className}`}
     >
-      {/* Background ambient exhibition lighting on gallery wall */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{
-          background:
-            'radial-gradient(75% 65% at 50% 45%, rgba(255,255,255,0.5) 0%, rgba(31,33,29,0.02) 65%, rgba(31,33,29,0.06) 100%)',
-        }}
-      />
 
       {/* Editorial Header */}
       {(eyebrow || heading) && (
