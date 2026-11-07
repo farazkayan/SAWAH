@@ -389,10 +389,11 @@ export const CustomFramePage: React.FC = () => {
                       }`}
                     >
                       <span
+                        data-swatch={f.id}
                         className={`w-5 h-5 rounded-[1px] shrink-0 border shadow-xs flex items-center justify-center ${
                           f.id === 'black'
                             ? 'bg-[#181615] border-black'
-                            : 'bg-white border-[#DED8CC]'
+                            : 'bg-white border-[#DED8CC] swatch-white'
                         }`}
                       >
                         {isSelected && (

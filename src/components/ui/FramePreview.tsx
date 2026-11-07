@@ -181,6 +181,7 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
     >
       {/* Physical Frame Object */}
       <div
+        data-frame-container={isBlack ? 'black' : 'white'}
         className={`relative transition-transform duration-300 ${frameAspectClass} ${frameSizeClasses}`}
         style={{
           boxShadow: isBlack
@@ -190,16 +191,18 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
       >
         {/* Solid Moulding Structure with authentic contemporary physical profile */}
         <div
+          data-frame-moulding={isBlack ? 'black' : 'white'}
+          data-frame-finish={isBlack ? 'black' : 'white'}
           className={`absolute inset-0 rounded-[1px] transition-colors duration-200 ${
             isBlack
               ? `bg-[#191A18] ${borderSizeClasses} border-[#191A18]`
-              : `bg-[#FAF8F5] ${borderSizeClasses} border-[#FAF8F5]`
+              : `bg-[#FAF8F5] ${borderSizeClasses} border-[#FAF8F5] frame-moulding-white`
           }`}
           style={{
             // Clean edge definition without dirty borders or artificial halos
             outline: isBlack
               ? '1px solid var(--frame-black-outline, rgba(0, 0, 0, 0.85))'
-              : '1px solid rgba(31, 33, 29, 0.22)',
+              : '1px solid var(--frame-white-outline, rgba(31, 33, 29, 0.22))',
             boxShadow: isBlack
               ? 'inset 0 1px 0 rgba(255,255,255,0.09), inset 0 -1px 0 rgba(0,0,0,0.35), inset 1px 0 0 rgba(255,255,255,0.02), inset -1px 0 0 rgba(0,0,0,0.25), var(--frame-black-glow, 0 0 0 transparent)'
               : 'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(31,33,29,0.08), inset 1px 0 0 rgba(255,255,255,0.6), inset -1px 0 0 rgba(31,33,29,0.06)',

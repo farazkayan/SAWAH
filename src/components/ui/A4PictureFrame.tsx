@@ -217,16 +217,18 @@ export const A4PictureFrame = React.memo(function A4PictureFrame({
     >
       {/* LAYER A: Outer Moulding (Physical Frame Perimeter) */}
       <div
+        data-frame-moulding={isBlack ? 'black' : 'white'}
+        data-frame-finish={isBlack ? 'black' : 'white'}
         className={cn(
           'w-full h-full rounded-[1px] relative flex flex-col justify-between overflow-hidden',
           mouldingPadding,
-          isBlack ? 'bg-[#191A18]' : 'bg-[#FAF8F5]'
+          isBlack ? 'bg-[#191A18]' : 'bg-[#FAF8F5] frame-moulding-white'
         )}
         style={{
           // Crisp outer frame edge definition
           outline: isBlack
-            ? '1px solid rgba(15,16,14,0.85)'
-            : '1px solid #D8D2C4',
+            ? '1px solid var(--frame-black-outline, rgba(15,16,14,0.85))'
+            : '1px solid var(--frame-white-outline, #D8D2C4)',
           // Realistic bevel moulding lighting (top-left highlight, bottom-right shadow)
           boxShadow: isBlack
             ? 'inset 0 1px 0 rgba(255,255,255,0.14), inset 1px 0 0 rgba(255,255,255,0.06), inset 0 -1px 0 rgba(0,0,0,0.5), inset -1px 0 0 rgba(0,0,0,0.35)'

@@ -46,4 +46,19 @@ describe('SAWAH — Dark Theme & Color Scheme Invariants', () => {
     assert.match(content, /html\.dark button.*1F211D/, 'Must invert primary action buttons');
     assert.match(content, /html\.dark input/, 'Must style form inputs in dark mode');
   });
+
+  it('verifies white frame moulding and container preserve studio white lacquer in dark theme', () => {
+    const cssPath = path.resolve(rootDir, 'src/index.css');
+    const content = fs.readFileSync(cssPath, 'utf8');
+    assert.match(content, /frame-moulding-white/, 'Must define frame-moulding-white rule');
+    assert.match(content, /html\.dark \.frame-moulding-white/, 'Must protect white moulding in dark mode');
+    assert.match(content, /html\.dark \[data-frame-container="white"\]/, 'Must provide white frame shadow on dark canvas');
+
+    const canvasPath = path.resolve(rootDir, 'src/components/custom-frame/FramingStudioCanvas.tsx');
+    const canvasContent = fs.readFileSync(canvasPath, 'utf8');
+    assert.match(canvasContent, /frame-moulding-white/, 'FramingStudioCanvas must use frame-moulding-white class');
+    assert.match(canvasContent, /data-frame-container=\{frameFinish\}/, 'FramingStudioCanvas must attach data-frame-container');
+    assert.match(canvasContent, /data-frame-moulding=\{frameFinish\}/, 'FramingStudioCanvas must attach data-frame-moulding');
+  });
 });
+

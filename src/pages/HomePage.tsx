@@ -141,25 +141,48 @@ export const HomePage: React.FC = () => {
       {/* ============================================================ */}
       <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
         <div className="border-t border-[#DED8CC] pt-14 sm:pt-18 space-y-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 border-b border-[#DED8CC] pb-6">
-            <div className="max-w-2xl space-y-2">
-              <div className="flex items-center gap-2 text-xs font-mono tracking-[0.16em] uppercase text-[#77766C]">
-                <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
-                <span>CURATED SETS</span>
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 border-b border-[#DED8CC] pb-8 relative">
+            <div className="max-w-2xl space-y-3">
+              {/* Index Classification Bar */}
+              <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono tracking-[0.16em] uppercase text-[#77766C]">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] text-[#1F211D]">
+                  <span className="w-1.5 h-1.5 bg-[#F15B3B] rounded-full" />
+                  <span>SERIES 02</span>
+                </span>
+                <span className="text-[#DED8CC]">/</span>
+                <span>CURATED SUITES</span>
+                <span className="text-[#DED8CC]">/</span>
+                <span className="hidden sm:inline">210 × 297 MM</span>
               </div>
-              <h2 className="font-serif text-3xl sm:text-5xl font-normal text-[#1F211D] tracking-tight">
+
+              {/* Editorial Title */}
+              <h2 className="font-serif text-3xl sm:text-5xl lg:text-[52px] font-normal text-[#1F211D] tracking-[-0.01em] leading-[1.05]">
                 Curated Collections.
               </h2>
+
+              {/* Supporting Editorial Caption */}
+              <p className="text-sm sm:text-base text-[#1F211D]/75 font-normal leading-relaxed max-w-xl">
+                Coordinated two-frame diptychs created to hang in effortless visual dialogue. Balanced spacing, harmonized finishes, and bundled savings.
+              </p>
             </div>
 
             {collections.length > 0 && (
-              <div className="flex items-center gap-3 shrink-0">
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-3.5 shrink-0 lg:pb-1">
+                <div className="hidden sm:flex flex-col items-end text-right pr-2">
+                  <span className="text-[10px] font-mono tracking-[0.14em] uppercase text-[#77766C]">
+                    ARCHIVAL CATALOGUE
+                  </span>
+                  <span className="text-xs font-serif italic text-[#1F211D]">
+                    {collections.length} Curated Suites
+                  </span>
+                </div>
+
                 <Link
                   href="/collections"
-                  className="px-5 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors inline-flex items-center gap-2"
+                  className="group/btn px-6 py-3.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#F15B3B] active:translate-y-[1px] transition-all inline-flex items-center gap-2.5 shadow-xs cursor-pointer"
                 >
                   <span>View All Collections</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-1" />
                 </Link>
               </div>
             )}

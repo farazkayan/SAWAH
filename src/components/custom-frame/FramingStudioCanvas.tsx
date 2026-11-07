@@ -176,6 +176,7 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
     >
       {/* Physical A4 Frame Housing with true 210:297 proportion */}
       <div
+        data-frame-container={frameFinish}
         className={`relative w-full transition-all duration-300 ease-out ${
           isPortrait
             ? 'max-w-[340px] sm:max-w-[400px] lg:max-w-[440px] aspect-[210/297]'
@@ -185,18 +186,26 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
           boxShadow:
             frameFinish === 'black'
               ? '0 32px 64px -16px rgba(23, 22, 21, 0.28), 0 12px 24px -8px rgba(23, 22, 21, 0.16)'
-              : '0 30px 60px -16px rgba(28, 25, 23, 0.14), 0 10px 20px -8px rgba(28, 25, 23, 0.08)',
+              : '0 30px 60px -16px rgba(28, 25, 23, 0.18), 0 10px 20px -8px rgba(28, 25, 23, 0.1), 0 0 0 1px rgba(31, 33, 29, 0.08)',
         }}
       >
         {/* Physical Frame Moulding (Outer Profile) */}
         <div
-          className={`absolute inset-0 rounded-[1px] p-[16px] sm:p-[22px] transition-colors duration-300 ${activeFinish.mouldingClass}`}
+          data-frame-moulding={frameFinish}
+          data-frame-finish={frameFinish}
+          className={`absolute inset-0 rounded-[1px] p-[16px] sm:p-[22px] transition-colors duration-300 ${
+            frameFinish === 'white' ? 'frame-moulding-white border-[#E2DCD2]' : activeFinish.mouldingClass
+          }`}
           style={{
-            backgroundColor: activeFinish.frameColor,
+            backgroundColor: frameFinish === 'white' ? '#FAF8F5' : activeFinish.frameColor,
+            outline:
+              frameFinish === 'white'
+                ? '1px solid var(--frame-white-outline, rgba(226, 220, 210, 0.9))'
+                : '1px solid var(--frame-black-outline, rgba(0, 0, 0, 0.85))',
             boxShadow:
               frameFinish === 'black'
                 ? 'inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -1px 0 rgba(0,0,0,0.6)'
-                : 'inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,0,0,0.06)',
+                : 'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(0,0,0,0.06), inset 1px 0 0 rgba(255,255,255,0.6), inset -1px 0 0 rgba(0,0,0,0.04)',
           }}
         >
           {/* Corner Bevel & Highlight Accents */}

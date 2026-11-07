@@ -22,12 +22,16 @@
   color-scheme: light;
   --frame-black-outline: rgba(0, 0, 0, 0.85);
   --frame-black-glow: 0 0 0 transparent;
+  --frame-white-outline: rgba(226, 220, 210, 0.9);
+  --frame-white-glow: 0 30px 60px -16px rgba(28, 25, 23, 0.18), 0 10px 20px -8px rgba(28, 25, 23, 0.1);
 }
 
 html.dark {
   color-scheme: dark;
   --frame-black-outline: rgba(245, 240, 220, 0.24);
   --frame-black-glow: 0 0 0 1px rgba(245, 240, 220, 0.16), 0 8px 24px rgba(0, 0, 0, 0.7);
+  --frame-white-outline: rgba(255, 255, 255, 0.45);
+  --frame-white-glow: 0 0 0 1px rgba(255, 255, 255, 0.2), 0 28px 56px -8px rgba(0, 0, 0, 0.85);
 }
 
 body {
@@ -409,5 +413,51 @@ html.dark .bg-amber-100 {
 html.dark footer {
   background-color: #0E0F0D !important;
   border-top-color: #232621 !important;
+}
+
+/* ==========================================================================
+   13. Physical Frame Presentation Invariance (Light & Dark Theme)
+   Physical frame finishes (Velvet Matte Black & Gallery Studio White) represent
+   the real physical product. Studio white moulding must remain authentic satin
+   white lacquer regardless of document theme, and must not be inverted to dark
+   charcoal by general card rules.
+   ========================================================================== */
+.frame-moulding-white,
+[data-frame-finish="white"],
+[data-frame-moulding="white"] {
+  background-color: #FAF8F5 !important;
+  color: #1F211D !important;
+}
+
+html.dark .frame-moulding-white,
+html.dark [data-frame-finish="white"],
+html.dark [data-frame-moulding="white"] {
+  background-color: #FAF8F5 !important;
+  color: #1F211D !important;
+  outline: 1px solid var(--frame-white-outline, rgba(255, 255, 255, 0.45)) !important;
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 1px 0 0 rgba(255, 255, 255, 0.6),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.15),
+    inset -1px 0 0 rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Studio White frame shadow on dark canvas */
+html.dark [data-frame-container="white"] {
+  box-shadow: var(--frame-white-glow, 0 0 0 1px rgba(255, 255, 255, 0.2), 0 28px 56px -8px rgba(0, 0, 0, 0.85)) !important;
+}
+
+/* Black frame shadow on dark canvas */
+html.dark [data-frame-container="black"] {
+  box-shadow: var(--frame-black-glow, 0 0 0 1px rgba(245, 240, 220, 0.16), 0 8px 24px rgba(0, 0, 0, 0.7)) !important;
+}
+
+/* White Finish Swatches in dark mode */
+.swatch-white,
+[data-swatch="white"],
+html.dark .swatch-white,
+html.dark [data-swatch="white"] {
+  background-color: #FFFFFF !important;
+  border-color: #DED8CC !important;
 }
 
