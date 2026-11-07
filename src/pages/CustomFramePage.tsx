@@ -131,8 +131,10 @@ export const CustomFramePage: React.FC = () => {
 
       uploadArtworkBlobToB2(file, file.name)
         .then((res) => {
-          if (res?.assetId) {
-            setArtworkId(res.assetId);
+          const isUuid = typeof res?.assetId === 'string' &&
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(res.assetId.trim());
+          if (res?.assetId && !res.isFallback && isUuid) {
+            setArtworkId(res.assetId.trim());
           }
         })
         .catch((err) => {
@@ -239,7 +241,9 @@ export const CustomFramePage: React.FC = () => {
         isCustomFrame: true,
         frameFinish,
         orientation,
-        customArtworkId: artworkId || undefined,
+        customArtworkId: (artworkId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(artworkId.trim()))
+          ? artworkId.trim()
+          : undefined,
         customThumbnailUrl: thumbnailDataUrl || imageSrc,
         customCrop: crop,
         originalImageDimensions: imageMeta

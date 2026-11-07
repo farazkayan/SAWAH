@@ -454,7 +454,9 @@ Deno.serve(async (req) => {
               orientation: item.orientation === "landscape" ? "landscape" : "portrait",
               design_selected: item.isCustomFrame ? "Custom Customer Artwork" : (item.name || "A4 Contemporary Frame"),
               is_custom_frame: !!item.isCustomFrame,
-              custom_artwork_id: item.customArtworkId || null,
+              custom_artwork_id: (item.customArtworkId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(item.customArtworkId).trim()))
+                ? String(item.customArtworkId).trim()
+                : null,
               custom_thumbnail_url: item.customThumbnailUrl || null,
               custom_crop: item.customCrop || null,
             });

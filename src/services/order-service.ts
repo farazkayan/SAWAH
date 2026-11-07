@@ -68,6 +68,22 @@ export async function submitOrder(
     headers['x-guest-session-id'] = guestSessionId;
   }
 
+  // Sanitize cart items before sending to backend order-operations.
+  // Ensure customArtworkId is strictly a valid UUID format or omitted.
+  // Local/fallback artwork IDs (e.g. "local-...", "art_...") are ephemeral client references
+  // and must never be passed as UUIDs to PostgreSQL atomic transactions.
+  const isUuid = (val: unknown): val is string =>
+    typeof val === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val.trim());
+
+  const sanitizedItems = payload.items.map((item) => {
+    const hasValidArtworkId = isUuid(item.customArtworkId);
+    return {
+      ...item,
+      customArtworkId: hasValidArtworkId ? item.customArtworkId!.trim() : undefined,
+    };
+  });
+
   let res: Response;
   try {
     res = await fetch(fnUrl, {
@@ -75,7 +91,7 @@ export async function submitOrder(
       headers,
       body: JSON.stringify({
         action: 'create-order',
-        items: payload.items,
+        items: sanitizedItems,
         shippingAddress: payload.shippingAddress,
         deliverySpeed: payload.deliverySpeed,
         paymentMethod: payload.paymentMethod,

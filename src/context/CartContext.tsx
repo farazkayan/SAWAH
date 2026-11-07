@@ -27,6 +27,10 @@ interface CartContextType {
 
 const CART_STORAGE_KEY = 'sawah_cart_items';
 
+const isUuid = (val: unknown): val is string =>
+  typeof val === 'string' &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val.trim());
+
 function normalizeStoredCart(items: any[]): CartItem[] {
   if (!Array.isArray(items)) return [];
   const mergedMap = new Map<string, CartItem>();
@@ -41,6 +45,11 @@ function normalizeStoredCart(items: any[]): CartItem[] {
 
     const { selectedMat, ...cleanItem } = raw;
     cleanItem.id = cleanId;
+
+    // Sanitize non-UUID customArtworkId so stale local identifiers don't persist
+    if (cleanItem.customArtworkId && !isUuid(cleanItem.customArtworkId)) {
+      cleanItem.customArtworkId = undefined;
+    }
 
     if (mergedMap.has(cleanId)) {
       const existing = mergedMap.get(cleanId)!;
@@ -79,11 +88,16 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [items]);
 
   const addItem = (newItem: Omit<CartItem, 'id'> & { id?: string }) => {
+    const sanitizedItem = {
+      ...newItem,
+      customArtworkId: isUuid(newItem.customArtworkId) ? newItem.customArtworkId.trim() : undefined,
+    };
+
     setItems((prev) => {
       const id =
         newItem.id ||
         (newItem.isCustomFrame
-          ? `custom-${newItem.variantId}-${newItem.customArtworkId || Date.now()}`
+          ? `custom-${newItem.variantId}-${sanitizedItem.customArtworkId || Date.now()}`
           : `${newItem.productId}-${newItem.variantId}`);
       const existingIndex = prev.findIndex((i) => i.id === id);
 
@@ -96,7 +110,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return updated;
       }
 
-      return [...prev, { ...newItem, id }];
+      return [...prev, { ...sanitizedItem, id }];
     });
 
     setIsCartOpen(true);

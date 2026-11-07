@@ -443,7 +443,9 @@ BEGIN
       v_unit_price,
       v_total_price,
       COALESCE((v_item->>'is_custom_frame')::boolean, false),
-      CASE WHEN (v_item->>'custom_artwork_id') IS NOT NULL AND (v_item->>'custom_artwork_id') <> ''
+      CASE WHEN (v_item->>'custom_artwork_id') IS NOT NULL 
+                AND (v_item->>'custom_artwork_id') <> ''
+                AND (v_item->>'custom_artwork_id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
            THEN (v_item->>'custom_artwork_id')::uuid ELSE NULL END,
       v_item->>'custom_thumbnail_url',
       v_item->'custom_crop',

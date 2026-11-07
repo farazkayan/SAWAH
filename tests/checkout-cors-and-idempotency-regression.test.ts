@@ -469,3 +469,43 @@ test('Guest vs Authenticated Checkout Headers Specification', () => {
   assert.equal(authHeaders.Authorization, `Bearer ${userToken}`);
   assert.equal(authHeaders['x-idempotency-key'], idempotencyKey);
 });
+
+test('Custom Frame Artwork ID Sanitization: Strips non-UUID fallback IDs while preserving valid UUIDs', () => {
+  const isUuid = (val: unknown): val is string =>
+    typeof val === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val.trim());
+
+  const items = [
+    {
+      id: 'custom-1',
+      productId: 'custom-frame',
+      variantId: 'custom-a4-black-portrait',
+      name: 'Custom A4 Frame · Matte Black',
+      customArtworkId: 'local-1794066785431-x0su8', // Non-UUID local fallback
+    },
+    {
+      id: 'custom-2',
+      productId: 'custom-frame',
+      variantId: 'custom-a4-white-landscape',
+      name: 'Custom A4 Frame · Studio White',
+      customArtworkId: 'd3b07384-d113-46fb-a0b5-cd1979b9a674', // Genuine UUID
+    },
+    {
+      id: 'custom-3',
+      productId: 'custom-frame',
+      variantId: 'custom-a4-black-landscape',
+      name: 'Custom A4 Frame · Matte Black',
+      customArtworkId: 'art_1794066785431_a1b2c', // Non-UUID legacy local id
+    },
+  ];
+
+  const sanitized = items.map((item) => ({
+    ...item,
+    customArtworkId: isUuid(item.customArtworkId) ? item.customArtworkId.trim() : undefined,
+  }));
+
+  assert.equal(sanitized[0].customArtworkId, undefined, 'local- fallback ID must be sanitized to undefined');
+  assert.equal(sanitized[1].customArtworkId, 'd3b07384-d113-46fb-a0b5-cd1979b9a674', 'Genuine UUID must be preserved');
+  assert.equal(sanitized[2].customArtworkId, undefined, 'art_ prefix ID must be sanitized to undefined');
+});
+
