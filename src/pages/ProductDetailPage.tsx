@@ -249,9 +249,9 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 type="button"
                 onClick={() => setIsExpanded(true)}
                 aria-label="Expand image view"
-                className="absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5 px-3 py-1.5 bg-white/95 hover:bg-white text-[#1F211D] border border-[#DED8CC] hover:border-[#1F211D] rounded-[2px] shadow-xs text-xs font-mono tracking-wider transition-all duration-150 cursor-pointer backdrop-blur-xs opacity-90 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-[#1F211D]/30"
+                className="stage-expand-btn absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5 px-3 py-1.5 bg-white/95 dark:bg-[#252723]/95 hover:bg-white dark:hover:bg-[#343730] text-[#1F211D] dark:text-[#FAF8F5] border border-[#DED8CC] dark:border-[#3E423B] hover:border-[#1F211D] dark:hover:border-[#FAF8F5] rounded-[2px] shadow-xs text-xs font-mono tracking-wider transition-all duration-150 cursor-pointer backdrop-blur-xs opacity-90 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-[#1F211D]/30 dark:focus:ring-white/20"
               >
-                <Maximize2 className="w-3.5 h-3.5 text-[#1F211D]" />
+                <Maximize2 className="w-3.5 h-3.5 text-current" />
                 <span className="hidden sm:inline text-[11px] font-medium uppercase tracking-wider">Expand</span>
               </button>
               {(() => {

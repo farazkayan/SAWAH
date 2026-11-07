@@ -132,7 +132,8 @@ html.dark .bg-\[\#FAF8F5\]\/80 {
 html.dark .bg-white:not([class*="bg-white/"]),
 html.dark .bg-white\/70,
 html.dark .bg-white\/80,
-html.dark .bg-white\/90 {
+html.dark .bg-white\/90,
+html.dark .bg-white\/95 {
   background-color: #1C1E1B !important;
 }
 
@@ -459,5 +460,25 @@ html.dark .swatch-white,
 html.dark [data-swatch="white"] {
   background-color: #FFFFFF !important;
   border-color: #DED8CC !important;
+}
+
+/* 14. Framing Stage Expand Button (Dark Mode) */
+html.dark .stage-expand-btn,
+html.dark button[aria-label="Expand image view"] {
+  background-color: rgba(37, 39, 35, 0.95) !important;
+  color: #FAF8F5 !important;
+  border-color: #3E423B !important;
+}
+
+html.dark .stage-expand-btn:hover,
+html.dark button[aria-label="Expand image view"]:hover {
+  background-color: #343730 !important;
+  border-color: #FAF8F5 !important;
+  color: #FFFFFF !important;
+}
+
+html.dark .stage-expand-btn svg,
+html.dark button[aria-label="Expand image view"] svg {
+  color: inherit !important;
 }
 
