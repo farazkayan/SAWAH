@@ -59,7 +59,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
             title={displayTitle}
             priority={priority}
             products={listing?.includedProducts}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+            className="w-full h-full object-cover transition-opacity duration-300"
           />
         </Link>
 
@@ -123,7 +123,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
         className="block relative overflow-hidden bg-[#F2EDE4]/70 border-b border-[#DED8CC] cursor-pointer"
         aria-label={`View ${displayTitle} (${compactSpecs})`}
       >
-        <div className="transition-transform duration-500 ease-out group-hover:scale-[1.015]">
+        <div>
           <FramePreview
             src={imagePath}
             alt={displayTitle}

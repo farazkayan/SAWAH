@@ -388,7 +388,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                         aspectRatio="1/1"
                         frameTone={product.frameTone}
                         dimensions={product.dimensions}
-                        className="transition-transform duration-300 group-hover:scale-102"
+                        className="transition-opacity duration-300"
                       />
                     </Link>
 
@@ -519,7 +519,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       collectionId={col.id}
                       imagePath={col.imagePath}
                       title={col.title}
-                      className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
+                      className="w-full h-full object-cover transition-opacity duration-300"
                     />
                   </div>
                   <h3 className="font-serif text-xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors mt-0.5">

@@ -552,7 +552,7 @@ function FrameArt({
       className={`relative w-full h-full select-none ${
         finish === 'white'
           ? 'filter drop-shadow-[0_4px_14px_rgba(31,33,29,0.20)] drop-shadow-[0_1px_3px_rgba(31,33,29,0.16)]'
-          : ''
+          : 'filter drop-shadow-[0_4px_16px_rgba(0,0,0,0.35)] dark:drop-shadow-[0_0_1px_rgba(245,240,220,0.35)] dark:drop-shadow-[0_8px_24px_rgba(0,0,0,0.7)]'
       }`}
     >
       {/* Real Physical Code-Generated Frame via SAWAH FramePreview */}
@@ -1648,7 +1648,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
         data-stage
         role="group"
         aria-label={typeof heading === 'string' ? heading : 'Picture rail'}
-        className="relative mt-8 w-full touch-pan-y select-none cursor-grab active:cursor-grabbing"
+        className="relative mt-8 w-full touch-pan-y select-none cursor-grab active:cursor-grabbing bg-gradient-to-b from-transparent via-[#E8E1D5]/35 to-transparent dark:from-transparent dark:via-[#262B21]/90 dark:to-transparent before:pointer-events-none before:absolute before:inset-0 before:bg-[radial-gradient(ellipse_85%_70%_at_50%_40%,rgba(255,255,255,0.4)_0%,rgba(239,233,223,0)_70%)] dark:before:bg-[radial-gradient(ellipse_85%_70%_at_50%_40%,rgba(82,92,72,0.45)_0%,rgba(48,55,42,0.3)_45%,rgba(23,25,22,0)_80%)]"
         style={{ height: layout.stageH, overflowX: 'clip' }}
         onPointerMove={onPointerMove}
         onPointerDown={onPointerDown}
@@ -1784,7 +1784,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
                 {/* Dual Steel Hanging Wires */}
                 <svg
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-0 top-0 overflow-visible text-[#1F211D]"
+                  className="pointer-events-none absolute left-0 top-0 overflow-visible text-[#1F211D] dark:text-[#DED8CC]"
                   width={Math.max(1, frameW)}
                   height={Math.max(1, wireTargetY)}
                 >

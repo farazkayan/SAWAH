@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Product } from '../../types';
 import { getProductMediaUrl } from '../../utils/media';
+import { isStarterProductMockup } from './FramePreview';
 
 interface CollectionFrameCarouselProps {
   products: Product[];
@@ -12,28 +13,53 @@ interface CollectionFrameCarouselProps {
 }
 
 /**
- * Fallback abstract geometric artwork for a frame item ONLY if photograph fails to load.
+ * Signature architectural artwork for collection frame item.
+ * Ultra-crisp vector rendering with genuine SAWAH typography and geometric composition.
  */
 function FrameArtworkFallback({ orientation }: { orientation: 'portrait' | 'landscape' }) {
   const isLandscape = orientation === 'landscape';
 
   if (isLandscape) {
     return (
-      <svg viewBox="0 0 297 210" className="w-full h-full object-cover select-none pointer-events-none" aria-hidden="true">
+      <svg
+        viewBox="0 0 297 210"
+        className="w-full h-full object-cover select-none pointer-events-none"
+        aria-hidden="true"
+      >
         <rect width="297" height="210" fill="#FAF8F5" />
-        <circle cx="210" cy="75" r="32" fill="#F15B3B" opacity="0.9" />
-        <line x1="28" y1="168" x2="270" y2="168" stroke="#DED8CC" strokeWidth="1" />
-        <rect x="48" y="98" width="54" height="42" fill="#1F211D" />
+        <line x1="28" y1="168" x2="270" y2="168" stroke="#DED8CC" strokeWidth="0.8" />
+        <line x1="68" y1="24" x2="68" y2="176" stroke="#DED8CC" strokeWidth="0.8" />
+        <circle cx="206" cy="72" r="34" fill="#F15B3B" opacity="0.95" />
+        <path d="M 46 168 Q 92 68 158 108 T 256 168 Z" fill="#1F211D" />
+        <ellipse cx="110" cy="132" rx="36" ry="20" fill="#DED8CC" />
+        <text x="32" y="194" fontFamily="Georgia, serif" fontSize="8" fill="#1F211D" letterSpacing="0.12em">
+          SAWAH
+        </text>
+        <text x="76" y="194" fontFamily="monospace" fontSize="5.5" fill="#77766C" letterSpacing="0.16em">
+          A4 · 297 × 210 MM
+        </text>
       </svg>
     );
   }
 
   return (
-    <svg viewBox="0 0 210 297" className="w-full h-full object-cover select-none pointer-events-none" aria-hidden="true">
+    <svg
+      viewBox="0 0 210 297"
+      className="w-full h-full object-cover select-none pointer-events-none"
+      aria-hidden="true"
+    >
       <rect width="210" height="297" fill="#FAF8F5" />
-      <circle cx="105" cy="98" r="36" fill="#F15B3B" opacity="0.9" />
-      <path d="M 52 230 L 52 152 A 53 53 0 0 1 158 152 L 158 230 Z" fill="#1F211D" />
-      <line x1="24" y1="230" x2="186" y2="230" stroke="#DED8CC" strokeWidth="1" />
+      <line x1="32" y1="32" x2="32" y2="265" stroke="#DED8CC" strokeWidth="0.75" />
+      <line x1="22" y1="232" x2="188" y2="232" stroke="#DED8CC" strokeWidth="0.75" />
+      <circle cx="105" cy="96" r="38" fill="#F15B3B" opacity="0.95" />
+      <path d="M 56 232 L 56 154 A 49 49 0 0 1 154 154 L 154 232 Z" fill="#1F211D" />
+      <line x1="56" y1="120" x2="154" y2="120" stroke="#1F211D" strokeWidth="1.2" />
+      <text x="38" y="258" fontFamily="Georgia, serif" fontSize="8.5" fill="#1F211D" letterSpacing="0.12em">
+        SAWAH
+      </text>
+      <text x="122" y="258" fontFamily="monospace" fontSize="5.5" fill="#77766C" letterSpacing="0.16em">
+        210 × 297 MM
+      </text>
     </svg>
   );
 }
@@ -41,7 +67,7 @@ function FrameArtworkFallback({ orientation }: { orientation: 'portrait' | 'land
 /**
  * Individual Handcrafted Frame Card inside the collection preview slideshow.
  * Displays a single framed artwork in full view (A4 proportion, authentic moulding, deep shadow).
- * Renders photograph directly without artificial opacity hiding or false placeholder triggers.
+ * Preserves ultra-sharp vector artwork without hover blur, stretching, or subpixel raster distortion.
  */
 function CarouselFrameItem({
   product,
@@ -67,6 +93,9 @@ function CarouselFrameItem({
   const isLandscape = product.orientation === 'landscape';
   const isBlack = product.finish !== 'white';
 
+  const isStarter = isStarterProductMockup(product.imagePath) || isStarterProductMockup(displaySrc);
+  const hasCustomArtwork = Boolean(displaySrc && !isStarter && !failed);
+
   const handleImageError = () => {
     if (localFallback && displaySrc !== localFallback) {
       setDisplaySrc(localFallback);
@@ -80,20 +109,17 @@ function CarouselFrameItem({
       className="w-full h-full flex items-center justify-center select-none p-4 sm:p-5"
       data-testid={`carousel-frame-${product.id}`}
     >
-      {/* Physical Frame Object with Authentic Handcrafted Proportion & Realistic Shadow */}
+      {/* Physical Frame Object with Authentic Handcrafted Proportion & Stable Shadow */}
       <div
         className={`relative ${
           isLandscape
             ? 'w-[88%] sm:w-[90%] aspect-[297/210] max-h-[240px]'
             : 'h-[84%] sm:h-[88%] aspect-[210/297] max-h-[290px]'
-        } rounded-[1px] transition-transform duration-300 hover:scale-[1.015]`}
+        } rounded-[1px] transition-shadow duration-300`}
         style={{
           boxShadow: isBlack
             ? '0 16px 32px -6px rgba(20,20,18,0.28), 0 6px 14px -2px rgba(20,20,18,0.16)'
             : '0 16px 32px -6px rgba(100,95,85,0.22), 0 6px 14px -2px rgba(100,95,85,0.12)',
-          transform: 'translateZ(0)',
-          backfaceVisibility: 'hidden',
-          contain: 'paint',
         }}
       >
         {/* Solid Moulding Structure */}
@@ -114,11 +140,10 @@ function CarouselFrameItem({
                 : 'inset 0 1px 1.5px rgba(0,0,0,0.05), inset 0 0 0 1px #E8E3DA',
             }}
           >
-            {/* Real Product Photograph - Rendered directly, never falsely replaced by placeholder */}
-            {displaySrc && !failed ? (
+            {/* Custom Uploaded Print Artwork (if provided) */}
+            {hasCustomArtwork ? (
               <img
                 src={displaySrc}
-                srcSet={`${displaySrc} 1x, ${displaySrc} 2x`}
                 alt={`${product.name} — Contemporary A4 Picture Frame in Dhaka`}
                 referrerPolicy="no-referrer"
                 loading={priority ? 'eager' : 'lazy'}
@@ -127,10 +152,11 @@ function CarouselFrameItem({
                 className="absolute inset-0 w-full h-full object-cover pointer-events-none z-10"
                 style={{
                   imageRendering: 'auto',
+                  backfaceVisibility: 'hidden',
                 }}
               />
             ) : (
-              /* Fallback Artwork only if no src or image loading permanently failed */
+              /* Signature SAWAH Fine Art Architectural Vector Artwork (Crisp, resolution-independent, zero blur) */
               <FrameArtworkFallback orientation={product.orientation} />
             )}
 
@@ -534,9 +560,6 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
         // while vertical page scrolling remains completely unaffected and butter-smooth on mobile!
         touchAction: 'pan-y',
         cursor: isDragging ? 'grabbing' : 'grab',
-        contain: 'paint layout',
-        transform: 'translateZ(0)',
-        backfaceVisibility: 'hidden',
       }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}

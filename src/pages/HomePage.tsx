@@ -184,24 +184,12 @@ export const HomePage: React.FC = () => {
                   <article
                     key={col.id}
                     className="group border border-[#DED8CC] bg-[#FAF8F5] rounded-[2px] overflow-hidden flex flex-col justify-between hover:border-[#1F211D] transition-[border-color,box-shadow] duration-200 hover:shadow-xs"
-                    style={{
-                      contain: 'paint layout',
-                      contentVisibility: 'auto',
-                      containIntrinsicSize: '300px 460px',
-                      transform: 'translateZ(0)',
-                      backfaceVisibility: 'hidden',
-                    }}
                   >
                     <div>
                       {/* 1. Full-view Single Frame Media Viewport (Tall Portrait Aspect Ratio as in Reference) */}
                       <Link
                         href={`/collections/${col.slug}`}
                         className="block aspect-[3/4] sm:aspect-[4/5] bg-[#EFE9DF] border-b border-[#DED8CC] overflow-hidden relative cursor-pointer"
-                        style={{
-                          contain: 'paint',
-                          transform: 'translateZ(0)',
-                          backfaceVisibility: 'hidden',
-                        }}
                         aria-label={`View ${col.title}`}
                       >
                         <CollectionCoverMedia
@@ -209,7 +197,7 @@ export const HomePage: React.FC = () => {
                           imagePath={col.imagePath}
                           title={col.title}
                           products={colProducts}
-                          className="w-full h-full object-cover group-hover:scale-[1.01] transition-transform duration-300"
+                          className="w-full h-full object-cover transition-opacity duration-300"
                         />
                       </Link>
 

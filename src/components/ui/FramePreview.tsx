@@ -14,6 +14,26 @@ export interface FramePreviewProps {
 }
 
 /**
+ * Detects if the image path is one of the catalogue starter product mockups.
+ * Starter product mockups are full photographs of physical frames on a wall
+ * (420x594 px), meant for catalogue cards and detail pages, NOT to be stretched
+ * inside the aperture of another code-generated frame.
+ * Code-generated frame apertures display the vector SAWAH fine art suite.
+ */
+export function isStarterProductMockup(src?: string | null): boolean {
+  if (!src) return false;
+  const s = src.toLowerCase();
+  return (
+    s.includes('a4-black-portrait') ||
+    s.includes('a4-black-landscape') ||
+    s.includes('a4-white-portrait') ||
+    s.includes('a4-white-landscape') ||
+    s.includes('/images/products/a4-') ||
+    s.includes('images/products/a4-')
+  );
+}
+
+/**
  * Sawah Signature Fine Art Abstract Composition
  * Rendered when no artwork image is provided, or as a graceful fallback while loading/on error.
  */
@@ -96,14 +116,12 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
   const localFallback = src && src.startsWith('/') ? src : src ? `/${src}` : '';
   const [displaySrc, setDisplaySrc] = useState(resolvedSrc || localFallback);
   const [imageFailed, setImageFailed] = useState(false);
-  const [imageLoaded, setImageLoaded] = useState(false);
 
   React.useEffect(() => {
     const nextResolved = getProductMediaUrl(src);
     const nextLocal = src && src.startsWith('/') ? src : src ? `/${src}` : '';
     setDisplaySrc(nextResolved || nextLocal);
     setImageFailed(false);
-    setImageLoaded(false);
   }, [src]);
 
   const handleImageError = () => {
@@ -149,6 +167,11 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
     ? 'border-[6px] sm:border-[8px]'
     : 'border-[8px] sm:border-[10px] md:border-[11px]';
 
+  // Starter catalogue mockups are photos of framed products on walls.
+  // Their inner aperture displays the signature SAWAH vector artwork directly.
+  const isStarter = isStarterProductMockup(displaySrc);
+  const hasCustomUploadedArtwork = Boolean(displaySrc && !isStarter && !imageFailed);
+
   return (
     <div
       className={`relative w-full overflow-hidden select-none flex items-center justify-center transition-colors duration-300 ${
@@ -175,10 +198,10 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
           style={{
             // Clean edge definition without dirty borders or artificial halos
             outline: isBlack
-              ? '1px solid rgba(0, 0, 0, 0.85)'
+              ? '1px solid var(--frame-black-outline, rgba(0, 0, 0, 0.85))'
               : '1px solid rgba(31, 33, 29, 0.22)',
             boxShadow: isBlack
-              ? 'inset 0 1px 0 rgba(255,255,255,0.09), inset 0 -1px 0 rgba(0,0,0,0.35), inset 1px 0 0 rgba(255,255,255,0.02), inset -1px 0 0 rgba(0,0,0,0.25)'
+              ? 'inset 0 1px 0 rgba(255,255,255,0.09), inset 0 -1px 0 rgba(0,0,0,0.35), inset 1px 0 0 rgba(255,255,255,0.02), inset -1px 0 0 rgba(0,0,0,0.25), var(--frame-black-glow, 0 0 0 transparent)'
               : 'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(31,33,29,0.08), inset 1px 0 0 rgba(255,255,255,0.6), inset -1px 0 0 rgba(31,33,29,0.06)',
           }}
         >
@@ -191,28 +214,24 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
                 : 'inset 0 1px 1.5px rgba(0,0,0,0.04), inset 0 0 0 1px #E8E3DA',
             }}
           >
-            {/* 1. Real Uploaded Artwork (when resolved and loaded) */}
-            {displaySrc && !imageFailed && (
+            {/* 1. Real Uploaded Custom Print Artwork (e.g. from Custom Studio or User Upload) */}
+            {hasCustomUploadedArtwork ? (
               <img
                 src={displaySrc}
-                srcSet={`${displaySrc} 1x, ${displaySrc} 2x`}
-                sizes="(max-width: 640px) 280px, (max-width: 1024px) 380px, 480px"
                 alt={alt}
                 referrerPolicy="no-referrer"
                 loading={priority ? 'eager' : 'lazy'}
                 decoding="async"
                 draggable={false}
-                onLoad={() => setImageLoaded(true)}
                 onError={handleImageError}
-                className={`absolute inset-0 w-full h-full object-cover pointer-events-none select-none transition-opacity duration-300 z-10 ${
-                  imageLoaded ? 'opacity-100' : 'opacity-0'
-                }`}
-                style={{ imageRendering: 'auto' }}
+                className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none z-10"
+                style={{
+                  imageRendering: 'auto',
+                  backfaceVisibility: 'hidden',
+                }}
               />
-            )}
-
-            {/* 2. Sawah Fine Art Composition Fallback (when no image, or while loading) */}
-            {(!displaySrc || imageFailed || !imageLoaded) && (
+            ) : (
+              /* 2. Signature SAWAH Fine Art Architectural Vector Artwork (Crisp, resolution-independent, zero blur) */
               <FallbackArtwork orientation={effectiveOrientation} />
             )}
 

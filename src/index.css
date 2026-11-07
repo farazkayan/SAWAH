@@ -20,10 +20,14 @@
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color-scheme: light;
+  --frame-black-outline: rgba(0, 0, 0, 0.85);
+  --frame-black-glow: 0 0 0 transparent;
 }
 
 html.dark {
   color-scheme: dark;
+  --frame-black-outline: rgba(245, 240, 220, 0.24);
+  --frame-black-glow: 0 0 0 1px rgba(245, 240, 220, 0.16), 0 8px 24px rgba(0, 0, 0, 0.7);
 }
 
 body {

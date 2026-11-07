@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { cn } from '../../lib/utils';
 import { getProductMediaUrl } from '../../utils/media';
+import { isStarterProductMockup } from './FramePreview';
 
 export interface A4PictureFrameProps {
   src?: string | null;
@@ -203,7 +204,7 @@ export const A4PictureFrame = React.memo(function A4PictureFrame({
   return (
     <div
       className={cn(
-        'relative select-none flex items-center justify-center transition-transform duration-200 ease-out group-hover:scale-110',
+        'relative select-none flex items-center justify-center transition-shadow duration-200',
         sizeClasses,
         className
       )}
@@ -259,42 +260,37 @@ export const A4PictureFrame = React.memo(function A4PictureFrame({
                 : undefined,
             }}
           >
-            {/* 1. Real Catalogue Artwork Image (when available) */}
-            {displaySrc && !imageError && (
-              <img
-                src={displaySrc}
-                srcSet={`${displaySrc} 1x, ${displaySrc} 2x`}
-                sizes={
-                  size === 'ribbon'
-                    ? '(max-width: 640px) 120px, 160px'
-                    : size === 'compact'
-                    ? '(max-width: 640px) 160px, 200px'
-                    : '(max-width: 640px) 300px, 500px'
-                }
-                alt={effectiveAlt}
-                loading={priority ? 'eager' : 'lazy'}
-                decoding="async"
-                draggable={false}
-                onLoad={() => setImageLoaded(true)}
-                onError={handleImageError}
-                className={cn(
-                  'absolute inset-0 w-full h-full object-cover select-none pointer-events-none transition-opacity duration-200 z-10',
-                  imageLoaded ? 'opacity-100' : 'opacity-0'
-                )}
-                style={{
-                  imageRendering: 'auto',
-                }}
-              />
-            )}
+            {/* 1. Real Uploaded Custom Print Artwork (if provided) */}
+            {(() => {
+              const isStarter = isStarterProductMockup(src) || isStarterProductMockup(displaySrc);
+              const hasCustomArtwork = Boolean(displaySrc && !isStarter && !imageError);
 
-            {/* 2. Fallback Fine Art Vector Print (while loading or on error/missing image) */}
-            {(!displaySrc || imageError || !imageLoaded) && (
-              <A4ArtworkArt
-                orientation={orientation}
-                finish={finish}
-                name={name}
-              />
-            )}
+              if (hasCustomArtwork) {
+                return (
+                  <img
+                    src={displaySrc}
+                    alt={effectiveAlt}
+                    loading={priority ? 'eager' : 'lazy'}
+                    decoding="async"
+                    draggable={false}
+                    onError={handleImageError}
+                    className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none z-10"
+                    style={{
+                      imageRendering: 'auto',
+                      backfaceVisibility: 'hidden',
+                    }}
+                  />
+                );
+              }
+
+              return (
+                <A4ArtworkArt
+                  orientation={orientation}
+                  finish={finish}
+                  name={name}
+                />
+              );
+            })()}
 
             {/* LAYER E: Acrylic Glazing Sheen */}
             {showGlassSheen && (
