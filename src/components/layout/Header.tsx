@@ -22,7 +22,6 @@ export const Header: React.FC = () => {
         setIsMobileMenuOpen(false);
       }
     };
-
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
@@ -31,156 +30,129 @@ export const Header: React.FC = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[#F4F0E8]/95 backdrop-blur-md border-b border-[#DED8CC] transition-colors">
+      <header className="sticky top-0 z-40 bg-[#F4F0E8]/90 backdrop-blur-md border-b border-[#1F211D]/[0.06] transition-all">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-          <div className="flex items-center justify-between gap-8 h-18">
-            {/* Zone 1: Brand Wordmark (Single text element in Instrument Serif) */}
-            <div className="flex items-center gap-4">
+          <div className="flex items-center justify-between h-16 sm:h-17">
+            {/* Zone 1: Wordmark */}
+            <div className="flex items-center gap-3">
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
                 aria-expanded={isMobileMenuOpen}
-                className="md:hidden p-1.5 -ml-1 text-[#1F211D] hover:text-[#F15B3B] cursor-pointer"
+                className="md:hidden p-1.5 -ml-1 text-[#1F211D] hover:opacity-70 transition-opacity cursor-pointer"
               >
-                {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                {isMobileMenuOpen ? (
+                  <X className="w-5 h-5 stroke-[1.5]" />
+                ) : (
+                  <Menu className="w-5 h-5 stroke-[1.5]" />
+                )}
               </button>
-
               <Link
                 href="/"
-                className="font-serif text-2xl sm:text-3xl tracking-[0.16em] uppercase font-normal text-[#1F211D] hover:text-[#F15B3B] transition-colors whitespace-nowrap shrink-0"
+                className="font-serif text-2xl tracking-[0.2em] uppercase font-normal text-[#1F211D] hover:opacity-70 transition-opacity whitespace-nowrap"
               >
                 SAWAH
               </Link>
             </div>
 
-            {/* Zone 2: Navigation Links (Clean single-line text links exposing both shopping destinations) */}
-            <nav className="hidden md:flex items-center gap-7 text-[13px] font-medium tracking-[0.06em] text-[#1F211D]">
-              {/* Destination 1: Collections */}
+            {/* Zone 2: Primary Curated Navigation */}
+            <nav className="hidden md:flex items-center gap-8 lg:gap-10 text-[11px] uppercase tracking-[0.18em] font-medium text-[#1F211D]">
               <Link
                 href="/collections"
-                className={`hover:text-[#F15B3B] transition-colors py-1 relative whitespace-nowrap shrink-0 ${
+                className={`py-1 relative transition-colors duration-200 ${
                   path === '/collections' || path.startsWith('/collections/')
                     ? 'text-[#1F211D] font-semibold'
-                    : 'text-[#1F211D]/80'
+                    : 'text-[#1F211D]/50 hover:text-[#1F211D]'
                 }`}
               >
                 <span>Collections</span>
                 {(path === '/collections' || path.startsWith('/collections/')) && (
-                  <span className="absolute -bottom-1 left-0 right-0 h-[2px] bg-[#1F211D]" />
+                  <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1F211D]" />
                 )}
               </Link>
 
-              {/* Destination 2: All Products */}
               <Link
                 href="/shop"
-                className={`hover:text-[#F15B3B] transition-colors py-1 relative whitespace-nowrap shrink-0 ${
+                className={`py-1 relative transition-colors duration-200 ${
                   path === '/shop' || path.startsWith('/products/')
                     ? 'text-[#1F211D] font-semibold'
-                    : 'text-[#1F211D]/80'
+                    : 'text-[#1F211D]/50 hover:text-[#1F211D]'
                 }`}
               >
-                <span>All Products</span>
+                <span>Shop</span>
                 {(path === '/shop' || path.startsWith('/products/')) && (
-                  <span className="absolute -bottom-1 left-0 right-0 h-[2px] bg-[#1F211D]" />
+                  <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1F211D]" />
                 )}
               </Link>
 
-              {/* Create a Frame */}
               <Link
                 href="/custom-frame"
-                className={`hover:text-[#F15B3B] transition-colors py-1 relative whitespace-nowrap shrink-0 ${
-                  path === '/custom-frame' ? 'text-[#1F211D] font-semibold' : 'text-[#1F211D]/80'
+                className={`py-1 relative transition-colors duration-200 ${
+                  path === '/custom-frame'
+                    ? 'text-[#1F211D] font-semibold'
+                    : 'text-[#1F211D]/50 hover:text-[#1F211D]'
                 }`}
               >
-                Create a Frame
+                <span>Custom Frame</span>
                 {path === '/custom-frame' && (
-                  <span className="absolute -bottom-1 left-0 right-0 h-[2px] bg-[#1F211D]" />
+                  <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1F211D]" />
                 )}
               </Link>
 
-              {/* Our Story */}
               <Link
                 href="/about"
-                className={`hover:text-[#F15B3B] transition-colors py-1 relative whitespace-nowrap shrink-0 ${
-                  path === '/about' ? 'text-[#1F211D] font-semibold' : 'text-[#1F211D]/80'
+                className={`py-1 relative transition-colors duration-200 ${
+                  path === '/about'
+                    ? 'text-[#1F211D] font-semibold'
+                    : 'text-[#1F211D]/50 hover:text-[#1F211D]'
                 }`}
               >
-                Our Story
+                <span>About</span>
                 {path === '/about' && (
-                  <span className="absolute -bottom-1 left-0 right-0 h-[2px] bg-[#1F211D]" />
-                )}
-              </Link>
-
-              {/* Framing Guide */}
-              <Link
-                href="/framing-guide"
-                className={`hover:text-[#F15B3B] transition-colors py-1 relative whitespace-nowrap shrink-0 ${
-                  path === '/framing-guide' ? 'text-[#1F211D] font-semibold' : 'text-[#1F211D]/80'
-                }`}
-              >
-                Framing Guide
-                {path === '/framing-guide' && (
-                  <span className="absolute -bottom-1 left-0 right-0 h-[2px] bg-[#1F211D]" />
-                )}
-              </Link>
-
-              {/* Delivery & FAQ */}
-              <Link
-                href="/delivery"
-                className={`hover:text-[#F15B3B] transition-colors py-1 relative whitespace-nowrap shrink-0 ${
-                  path === '/delivery' ? 'text-[#1F211D] font-semibold' : 'text-[#1F211D]/80'
-                }`}
-              >
-                Delivery &amp; Care
-                {path === '/delivery' && (
-                  <span className="absolute -bottom-1 left-0 right-0 h-[2px] bg-[#1F211D]" />
+                  <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1F211D]" />
                 )}
               </Link>
             </nav>
 
-            {/* Zone 3: Search, Account, and Bag Action */}
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {/* Zone 3: Quiet Minimal Utility Icons */}
+            <div className="flex items-center gap-1 sm:gap-1.5">
               <button
                 onClick={() => setIsSearchOpen(true)}
-                aria-label="Search frames"
-                className="flex items-center gap-1.5 p-2 text-[#77766C] hover:text-[#1F211D] transition-colors cursor-pointer"
+                aria-label="Search catalogue"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-[#1F211D]/70 hover:text-[#1F211D] hover:bg-[#1F211D]/[0.05] transition-colors cursor-pointer"
               >
-                <Search className="w-4 h-4 stroke-[1.75]" />
-                <span className="hidden sm:inline text-xs tracking-[0.08em] uppercase font-medium">Search</span>
+                <Search className="w-4 h-4 stroke-[1.5]" />
               </button>
 
               {user ? (
                 <Link
                   href="/account"
-                  className="flex items-center gap-1.5 p-2 text-[#77766C] hover:text-[#1F211D] transition-colors relative cursor-pointer"
-                  title="My SAWAH Account"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#1F211D]/70 hover:text-[#1F211D] hover:bg-[#1F211D]/[0.05] transition-colors relative cursor-pointer"
+                  title="Account"
                 >
-                  <UserIcon className="w-4 h-4 stroke-[1.75]" />
-                  <span className="hidden sm:inline text-xs tracking-[0.08em] uppercase font-medium">Account</span>
+                  <UserIcon className="w-4 h-4 stroke-[1.5]" />
                   {!isEmailVerified && (
-                    <span className="absolute top-1.5 right-1 w-2 h-2 bg-amber-500 rounded-full" title="Verification required" />
+                    <span className="absolute top-2 right-2 w-1.5 h-1.5 bg-amber-500 rounded-full" />
                   )}
                 </Link>
               ) : (
                 <button
                   onClick={() => openAuthModal('sign-in', '/account')}
-                  className="flex items-center gap-1.5 p-2 text-[#77766C] hover:text-[#1F211D] transition-colors cursor-pointer"
-                  title="Sign In or Register"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#1F211D]/70 hover:text-[#1F211D] hover:bg-[#1F211D]/[0.05] transition-colors cursor-pointer"
+                  title="Sign In"
                 >
-                  <UserIcon className="w-4 h-4 stroke-[1.75]" />
-                  <span className="hidden sm:inline text-xs tracking-[0.08em] uppercase font-medium">Sign In</span>
+                  <UserIcon className="w-4 h-4 stroke-[1.5]" />
                 </button>
               )}
 
               <button
                 onClick={openCart}
                 aria-label={`Shopping bag containing ${itemCount} items`}
-                className="flex items-center gap-2.5 py-2 px-3.5 bg-[#1F211D] text-[#F4F0E8] rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all cursor-pointer shadow-xs"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-[#1F211D]/80 hover:text-[#1F211D] hover:bg-[#1F211D]/[0.05] transition-colors relative cursor-pointer"
               >
-                <ShoppingBag className="w-3.5 h-3.5 stroke-[1.75]" />
-                <span className="text-xs tracking-[0.08em] uppercase font-medium">Bag</span>
+                <ShoppingBag className="w-4 h-4 stroke-[1.5]" />
                 {itemCount > 0 && (
-                  <span className="inline-flex items-center justify-center px-1.5 py-0.2 bg-[#F15B3B] text-white text-[11px] font-semibold font-mono tabular-nums rounded-[1px]">
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-[#1F211D] text-[#F4F0E8] text-[9px] font-mono font-medium rounded-full flex items-center justify-center tabular-nums">
                     {itemCount}
                   </span>
                 )}
@@ -191,52 +163,45 @@ export const Header: React.FC = () => {
 
         {/* Mobile Navigation Drawer */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-[#DED8CC] bg-[#F4F0E8] px-6 py-6 shadow-lg animate-in fade-in duration-150 max-h-[85vh] overflow-y-auto">
-            <nav className="flex flex-col space-y-4">
-              {/* Shopping Destination 1: Curated Collections */}
+          <div className="md:hidden border-t border-[#1F211D]/[0.06] bg-[#F4F0E8] px-6 py-6 shadow-xl animate-in fade-in duration-150">
+            <nav className="flex flex-col space-y-3.5">
               <Link
                 href="/collections"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="text-sm font-semibold tracking-wider uppercase text-[#1F211D] py-1 border-b border-[#DED8CC] pb-2 flex items-center justify-between"
+                className="text-[13px] font-medium tracking-[0.14em] uppercase text-[#1F211D] py-2 border-b border-[#1F211D]/[0.06] flex items-center justify-between"
               >
-                <div className="flex items-center gap-2">
-                  <span>Collections</span>
-                  <span className="text-[10px] font-mono text-[#F15B3B] bg-[#F15B3B]/10 px-1.5 py-0.5 rounded-[1px]">Curated</span>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#77766C]" />
+                <span>Collections</span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#1F211D]/40" />
               </Link>
 
-              {/* Shopping Destination 2: All Products */}
               <Link
                 href="/shop"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="text-sm font-semibold tracking-wider uppercase text-[#1F211D] py-1 border-b border-[#DED8CC] pb-2 flex items-center justify-between"
+                className="text-[13px] font-medium tracking-[0.14em] uppercase text-[#1F211D] py-2 border-b border-[#1F211D]/[0.06] flex items-center justify-between"
               >
-                <div className="flex items-center gap-2">
-                  <span>All Products</span>
-                  <span className="text-[10px] font-mono text-[#77766C]">Catalogue</span>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#77766C]" />
+                <span>Shop All Products</span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#1F211D]/40" />
               </Link>
 
               <Link
                 href="/custom-frame"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="text-sm font-semibold tracking-wider uppercase text-[#1F211D] py-1 flex items-center justify-between"
+                className="text-[13px] font-medium tracking-[0.14em] uppercase text-[#1F211D] py-2 border-b border-[#1F211D]/[0.06] flex items-center justify-between"
               >
-                <span>Create a Frame</span>
-                <span className="text-[10px] text-[#F15B3B] font-mono">Upload Photo</span>
+                <span>Custom Frame Studio</span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#1F211D]/40" />
               </Link>
 
               <Link
                 href="/about"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="text-sm font-semibold tracking-wider uppercase text-[#1F211D] py-1"
+                className="text-[13px] font-medium tracking-[0.14em] uppercase text-[#1F211D] py-2 border-b border-[#1F211D]/[0.06] flex items-center justify-between"
               >
-                Our Story
+                <span>About SAWAH</span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#1F211D]/40" />
               </Link>
 
-              <div className="pt-4 border-t border-[#DED8CC] flex flex-col space-y-2 text-xs text-[#77766C]">
+              <div className="pt-2 flex flex-col space-y-2 text-[11px] uppercase tracking-[0.12em] text-[#1F211D]/60">
                 <Link
                   href="/framing-guide"
                   onClick={() => setIsMobileMenuOpen(false)}
@@ -263,7 +228,7 @@ export const Header: React.FC = () => {
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="hover:text-[#1F211D] py-1"
                 >
-                  Contact
+                  Contact Us
                 </Link>
               </div>
             </nav>
