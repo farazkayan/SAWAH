@@ -198,7 +198,7 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
     fromIndex: number;
     toIndex: number;
     direction: 1 | -1;
-    phase: 'prepare' | 'animating';
+    type: 'slide' | 'prepare-backward' | 'swipe-advance' | 'swipe-snapback';
   } | null>(null);
 
   const [isHovered, setIsHovered] = useState(false);
@@ -238,7 +238,9 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
   const touchStartXRef = useRef(0);
   const touchStartYRef = useRef(0);
   const touchDeltaXRef = useRef(0);
+  const touchStartTimeRef = useRef(0);
   const isTouchSwipingRef = useRef(false);
+  const isScrollingRef = useRef(false);
 
   // Reduced motion media query listener
   useEffect(() => {
@@ -278,10 +280,49 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
     }
     setCurrentIndex(targetIndex);
     setTransitioning(null);
+    setIsDragging(false);
     setDragOffset(0);
   }, []);
 
-  // Initiate slide transition to target index
+  // Complete swipe gesture cleanly from the active dragged position without sudden jump or snap
+  const completeSwipe = useCallback(
+    (targetIndex: number, dir: 1 | -1, isAdvance: boolean) => {
+      if (count <= 1) return;
+
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+        transitionTimerRef.current = null;
+      }
+
+      setIsDragging(false);
+
+      if (isAdvance) {
+        setTransitioning({
+          fromIndex: currentIndex,
+          toIndex: targetIndex,
+          direction: dir,
+          type: 'swipe-advance',
+        });
+        transitionTimerRef.current = window.setTimeout(() => {
+          completeTransition(targetIndex);
+        }, 380);
+      } else {
+        // Snap back to current image smoothly
+        setTransitioning({
+          fromIndex: currentIndex,
+          toIndex: currentIndex,
+          direction: dir,
+          type: 'swipe-snapback',
+        });
+        transitionTimerRef.current = window.setTimeout(() => {
+          completeTransition(currentIndex);
+        }, 260);
+      }
+    },
+    [count, currentIndex, completeTransition]
+  );
+
+  // Programmatic slide transition (desktop arrow buttons or auto-slideshow)
   const goToSlide = useCallback(
     (targetIndex: number, dir: 1 | -1) => {
       if (count <= 1 || transitioning !== null) return;
@@ -294,33 +335,45 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
         transitionTimerRef.current = null;
       }
 
-      // Step 1: Prepare target slide offscreen
-      setTransitioning({
-        fromIndex: currentIndex,
-        toIndex: boundedTarget,
-        direction: dir,
-        phase: 'prepare',
-      });
+      if (dir === -1) {
+        // Prepare backward transition so incoming slide starts from -100%
+        setTransitioning({
+          fromIndex: currentIndex,
+          toIndex: boundedTarget,
+          direction: dir,
+          type: 'prepare-backward',
+        });
 
-      // Step 2: On next frame, animate both slides
-      if (animFrameIdRef.current !== null) {
-        cancelAnimationFrame(animFrameIdRef.current);
-      }
-      animFrameIdRef.current = requestAnimationFrame(() => {
+        if (animFrameIdRef.current !== null) {
+          cancelAnimationFrame(animFrameIdRef.current);
+        }
         animFrameIdRef.current = requestAnimationFrame(() => {
-          setTransitioning({
-            fromIndex: currentIndex,
-            toIndex: boundedTarget,
-            direction: dir,
-            phase: 'animating',
+          animFrameIdRef.current = requestAnimationFrame(() => {
+            setTransitioning({
+              fromIndex: currentIndex,
+              toIndex: boundedTarget,
+              direction: dir,
+              type: 'slide',
+            });
           });
         });
-      });
 
-      // Step 3: Complete transition after animation duration
-      transitionTimerRef.current = window.setTimeout(() => {
-        completeTransition(boundedTarget);
-      }, 510);
+        transitionTimerRef.current = window.setTimeout(() => {
+          completeTransition(boundedTarget);
+        }, 460);
+      } else {
+        // Forward slide (next slide is already parked at +100%)
+        setTransitioning({
+          fromIndex: currentIndex,
+          toIndex: boundedTarget,
+          direction: dir,
+          type: 'slide',
+        });
+
+        transitionTimerRef.current = window.setTimeout(() => {
+          completeTransition(boundedTarget);
+        }, 440);
+      }
     },
     [count, transitioning, currentIndex, completeTransition]
   );
@@ -370,8 +423,9 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
     };
   }, []);
 
-  // Pointer drag gestures (mouse + fallback touch)
+  // Desktop Pointer drag gestures (mouse only - ignore touch to prevent double-firing)
   const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') return;
     if (count <= 1 || transitioning !== null) return;
 
     if (autoPlayTimerRef.current !== null) {
@@ -395,12 +449,13 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') return;
     if (!isDragging || count <= 1 || transitioning !== null) return;
 
     const dx = e.clientX - dragStartXRef.current;
     dragDeltaXRef.current = dx;
 
-    if (Math.abs(dx) > 5) {
+    if (Math.abs(dx) > 6) {
       hasDraggedRef.current = true;
     }
 
@@ -413,8 +468,8 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
   };
 
   const handlePointerUpOrCancel = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') return;
     if (!isDragging) return;
-    setIsDragging(false);
 
     if (animFrameIdRef.current !== null) {
       cancelAnimationFrame(animFrameIdRef.current);
@@ -430,19 +485,14 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
     }
 
     const dx = dragDeltaXRef.current;
-    const threshold = 28; // Responsive threshold for triggering slide
+    const threshold = 32;
 
     if (dx < -threshold) {
-      // Swiped left -> advance forward to next
-      setDragOffset(0);
-      goToSlide((currentIndex + 1) % count, 1);
+      completeSwipe((currentIndex + 1) % count, 1, true);
     } else if (dx > threshold) {
-      // Swiped right -> go backward to prev
-      setDragOffset(0);
-      goToSlide((currentIndex - 1 + count) % count, -1);
+      completeSwipe((currentIndex - 1 + count) % count, -1, true);
     } else {
-      // Snap back
-      setDragOffset(0);
+      completeSwipe(currentIndex, dx < 0 ? 1 : -1, false);
     }
   };
 
@@ -453,7 +503,14 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
     touchStartXRef.current = touch.clientX;
     touchStartYRef.current = touch.clientY;
     touchDeltaXRef.current = 0;
+    touchStartTimeRef.current = Date.now();
     isTouchSwipingRef.current = false;
+    isScrollingRef.current = false;
+
+    if (autoPlayTimerRef.current !== null) {
+      window.clearInterval(autoPlayTimerRef.current);
+      autoPlayTimerRef.current = null;
+    }
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
@@ -461,16 +518,24 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
     const touch = e.touches[0];
     const dx = touch.clientX - touchStartXRef.current;
     const dy = touch.clientY - touchStartYRef.current;
-    touchDeltaXRef.current = dx;
 
     // Detect intentional horizontal swipe vs vertical page scroll
-    if (!isTouchSwipingRef.current && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
-      isTouchSwipingRef.current = true;
-      hasDraggedRef.current = true;
-      setIsDragging(true);
+    if (!isTouchSwipingRef.current && !isScrollingRef.current) {
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 7) {
+        // Vertical scroll gesture detected - leave page scroll 100% natural and unhindered
+        isScrollingRef.current = true;
+        return;
+      }
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 7) {
+        // Horizontal swipe gesture locked
+        isTouchSwipingRef.current = true;
+        hasDraggedRef.current = true;
+        setIsDragging(true);
+      }
     }
 
     if (isTouchSwipingRef.current) {
+      touchDeltaXRef.current = dx;
       if (animFrameIdRef.current !== null) {
         cancelAnimationFrame(animFrameIdRef.current);
       }
@@ -481,38 +546,48 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
   };
 
   const handleTouchEnd = () => {
-    if (!isTouchSwipingRef.current) return;
+    if (!isTouchSwipingRef.current) {
+      isScrollingRef.current = false;
+      return;
+    }
     isTouchSwipingRef.current = false;
-    setIsDragging(false);
+    isScrollingRef.current = false;
 
     if (animFrameIdRef.current !== null) {
       cancelAnimationFrame(animFrameIdRef.current);
       animFrameIdRef.current = null;
     }
 
-    const dx = touchDeltaXRef.current;
-    const threshold = 28;
+    // Keep hasDragged true briefly so synthetic click on anchor link is reliably swallowed
+    hasDraggedRef.current = true;
+    setTimeout(() => {
+      hasDraggedRef.current = false;
+    }, 300);
 
-    if (dx < -threshold) {
+    const dx = touchDeltaXRef.current;
+    const duration = Date.now() - touchStartTimeRef.current;
+    const velocity = Math.abs(dx) / Math.max(duration, 1);
+    const isFlick = velocity > 0.32 && Math.abs(dx) > 18;
+    const isPastThreshold = Math.abs(dx) > 36;
+    const shouldAdvance = isPastThreshold || isFlick;
+
+    if (shouldAdvance && dx < 0) {
       // Swiped left on mobile -> view next image
-      setDragOffset(0);
-      goToSlide((currentIndex + 1) % count, 1);
-    } else if (dx > threshold) {
+      completeSwipe((currentIndex + 1) % count, 1, true);
+    } else if (shouldAdvance && dx > 0) {
       // Swiped right on mobile -> view previous image
-      setDragOffset(0);
-      goToSlide((currentIndex - 1 + count) % count, -1);
+      completeSwipe((currentIndex - 1 + count) % count, -1, true);
     } else {
-      // Snap back
-      setDragOffset(0);
+      // Snap back smoothly from current offset without jumping
+      completeSwipe(currentIndex, dx < 0 ? 1 : -1, false);
     }
   };
 
   // Prevent parent link navigation if the pointer or touch gesture was a swipe
   const handleClickCapture = (e: React.MouseEvent) => {
-    if (hasDraggedRef.current) {
+    if (hasDraggedRef.current || isDragging) {
       e.preventDefault();
       e.stopPropagation();
-      hasDraggedRef.current = false;
     }
   };
 
@@ -549,7 +624,10 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
   }
 
   // Active indicator dot calculation
-  const activeDotIndex = transitioning !== null ? transitioning.toIndex : currentIndex;
+  const activeDotIndex =
+    transitioning !== null && transitioning.type !== 'swipe-snapback'
+      ? transitioning.toIndex
+      : currentIndex;
 
   return (
     <div
@@ -593,23 +671,64 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
         let zIndex = 0;
 
         if (transitioning !== null) {
-          const isAnimating = transitioning.phase === 'animating';
-          const dir = transitioning.direction;
+          const { type, direction: dir } = transitioning;
+          const curve = prefersReducedMotion ? 'none' : 'transform 440ms cubic-bezier(0.22, 1, 0.36, 1)';
+          const swipeCurve = prefersReducedMotion ? 'none' : 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)';
+          const snapCurve = prefersReducedMotion ? 'none' : 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
 
-          if (isFrom) {
-            transform = isAnimating
-              ? `translate3d(${dir === 1 ? '-100%' : '100%'}, 0, 0)`
-              : 'translate3d(0%, 0, 0)';
-            transition = isAnimating ? 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
-            visibility = 'visible';
-            zIndex = 10;
-          } else if (isTo) {
-            transform = isAnimating
-              ? 'translate3d(0%, 0, 0)'
-              : `translate3d(${dir === 1 ? '100%' : '-100%'}, 0, 0)`;
-            transition = isAnimating ? 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
-            visibility = 'visible';
-            zIndex = 20;
+          if (type === 'swipe-advance') {
+            if (isFrom) {
+              transform = `translate3d(${dir === 1 ? '-100%' : '100%'}, 0, 0)`;
+              transition = swipeCurve;
+              visibility = 'visible';
+              zIndex = 10;
+            } else if (isTo) {
+              transform = 'translate3d(0%, 0, 0)';
+              transition = swipeCurve;
+              visibility = 'visible';
+              zIndex = 20;
+            }
+          } else if (type === 'swipe-snapback') {
+            if (isCurrent) {
+              transform = 'translate3d(0%, 0, 0)';
+              transition = snapCurve;
+              visibility = 'visible';
+              zIndex = 10;
+            } else if (dir === 1 && isNext) {
+              transform = 'translate3d(100%, 0, 0)';
+              transition = snapCurve;
+              visibility = 'visible';
+              zIndex = 20;
+            } else if (dir === -1 && isPrev) {
+              transform = 'translate3d(-100%, 0, 0)';
+              transition = snapCurve;
+              visibility = 'visible';
+              zIndex = 20;
+            }
+          } else if (type === 'prepare-backward') {
+            if (isFrom) {
+              transform = 'translate3d(0%, 0, 0)';
+              transition = 'none';
+              visibility = 'visible';
+              zIndex = 10;
+            } else if (isTo) {
+              transform = 'translate3d(-100%, 0, 0)';
+              transition = 'none';
+              visibility = 'visible';
+              zIndex = 20;
+            }
+          } else if (type === 'slide') {
+            if (isFrom) {
+              transform = `translate3d(${dir === 1 ? '-100%' : '100%'}, 0, 0)`;
+              transition = curve;
+              visibility = 'visible';
+              zIndex = 10;
+            } else if (isTo) {
+              transform = 'translate3d(0%, 0, 0)';
+              transition = curve;
+              visibility = 'visible';
+              zIndex = 20;
+            }
           }
         } else if (isDragging && dragOffset !== 0) {
           if (isCurrent) {
@@ -631,6 +750,14 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
             transform = 'translate3d(0%, 0, 0)';
             visibility = 'visible';
             zIndex = 10;
+          } else if (isPrev) {
+            transform = 'translate3d(-100%, 0, 0)';
+            visibility = 'hidden';
+            zIndex = 0;
+          } else {
+            transform = 'translate3d(100%, 0, 0)';
+            visibility = 'hidden';
+            zIndex = 0;
           }
         }
 
