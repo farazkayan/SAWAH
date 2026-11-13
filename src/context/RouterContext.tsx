@@ -1,18 +1,48 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
+
+export interface NavigateOptions {
+  replace?: boolean;
+  preserveScroll?: boolean;
+}
 
 interface RouterContextType {
   path: string;
   queryString: string;
-  navigate: (to: string) => void;
+  navigate: (to: string, options?: NavigateOptions) => void;
 }
 
 const RouterContext = createContext<RouterContextType | undefined>(undefined);
 
-function normalizePathname(raw: string): string {
-  if (!raw || raw === '/') return '/';
+export function normalizePathname(raw: string): string {
+  const withoutHash = raw.split('#')[0] || '';
+  const withoutQuery = withoutHash.split('?')[0] || '';
+  if (!withoutQuery || withoutQuery === '/') return '/';
   // Strip trailing slashes, but keep leading slash
-  const cleaned = raw.replace(/\/+$/, '');
+  const cleaned = withoutQuery.replace(/\/+$/, '');
   return cleaned.startsWith('/') ? cleaned : `/${cleaned}`;
+}
+
+export function parseNavigationTarget(to: string): {
+  path: string;
+  queryString: string;
+  hash: string;
+  fullUrl: string;
+} {
+  const hashIndex = to.indexOf('#');
+  const beforeHash = hashIndex >= 0 ? to.slice(0, hashIndex) : to;
+  const hash = hashIndex >= 0 ? to.slice(hashIndex) : '';
+
+  const queryIndex = beforeHash.indexOf('?');
+  const rawPath = queryIndex >= 0 ? beforeHash.slice(0, queryIndex) : beforeHash;
+  const queryString = queryIndex >= 0 ? beforeHash.slice(queryIndex) : '';
+
+  const path = normalizePathname(rawPath || '/');
+  return {
+    path,
+    queryString,
+    hash,
+    fullUrl: `${path}${queryString}${hash}`,
+  };
 }
 
 function getLocationFromWindow(): { path: string; queryString: string } {
@@ -27,7 +57,7 @@ function getLocationFromWindow(): { path: string; queryString: string } {
     const [p, q] = routeParam.split('?');
     return {
       path: normalizePathname(p),
-      queryString: q ? `?${q}` : '',
+      queryString: q ? `?${q.split('#')[0]}` : '',
     };
   }
 
@@ -48,36 +78,89 @@ function getLocationFromWindow(): { path: string; queryString: string } {
   };
 }
 
+function scrollToHashElement(hash: string): boolean {
+  if (!hash || !hash.startsWith('#') || hash.startsWith('#/')) return false;
+  const id = decodeURIComponent(hash.slice(1));
+  if (!id) return false;
+  const el = document.getElementById(id) || document.querySelector(`[id="${id}"]`);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth' });
+    return true;
+  }
+  return false;
+}
+
 export const RouterProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUrl, setCurrentUrl] = useState(getLocationFromWindow);
+  const pendingHashRef = useRef<string | null>(
+    typeof window !== 'undefined' &&
+      window.location.hash &&
+      !window.location.hash.startsWith('#/')
+      ? window.location.hash
+      : null
+  );
 
   useEffect(() => {
-    const handleUrlChange = () => {
-      setCurrentUrl(getLocationFromWindow());
-      window.scrollTo(0, 0);
+    const handlePopState = () => {
+      const next = getLocationFromWindow();
+      setCurrentUrl(next);
+      if (window.location.hash && !window.location.hash.startsWith('#/')) {
+        pendingHashRef.current = window.location.hash;
+      } else {
+        window.scrollTo(0, 0);
+      }
     };
 
-    window.addEventListener('popstate', handleUrlChange);
-    window.addEventListener('hashchange', handleUrlChange);
+    const handleHashChange = () => {
+      if (window.location.hash.startsWith('#/')) {
+        setCurrentUrl(getLocationFromWindow());
+        window.scrollTo(0, 0);
+      } else if (window.location.hash) {
+        scrollToHashElement(window.location.hash);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('hashchange', handleHashChange);
     return () => {
-      window.removeEventListener('popstate', handleUrlChange);
-      window.removeEventListener('hashchange', handleUrlChange);
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('hashchange', handleHashChange);
     };
   }, []);
 
-  const navigate = useCallback((to: string) => {
+  useEffect(() => {
+    const targetHash = pendingHashRef.current;
+    if (!targetHash) return;
+    pendingHashRef.current = null;
+
+    let timerId: number | undefined;
+    const rafId = window.requestAnimationFrame(() => {
+      if (!scrollToHashElement(targetHash)) {
+        timerId = window.setTimeout(() => {
+          scrollToHashElement(targetHash);
+        }, 80);
+      }
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (timerId !== undefined) window.clearTimeout(timerId);
+    };
+  }, [currentUrl.path, currentUrl.queryString]);
+
+  const navigate = useCallback((to: string, options?: NavigateOptions) => {
+    const historyMethod = options?.replace ? 'replaceState' : 'pushState';
+
     // If it's an external link
     if (to.startsWith('http') || to.startsWith('mailto:') || to.startsWith('tel:')) {
       window.location.href = to;
       return;
     }
 
-    // In-page anchor link (e.g. #gallery)
+    // In-page anchor link (e.g. #resolution)
     if (to.startsWith('#') && !to.startsWith('#/')) {
-      const el = document.querySelector(to);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
-      }
+      window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}${to}`);
+      scrollToHashElement(to);
       return;
     }
 
@@ -85,26 +168,38 @@ export const RouterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (to.startsWith('#/')) {
       const hashPath = to.slice(1);
       const [newPath, newQuery] = hashPath.split('?');
-      window.history.pushState({}, '', to);
+      window.history[historyMethod]({}, '', to);
       setCurrentUrl({
         path: normalizePathname(newPath),
         queryString: newQuery ? `?${newQuery}` : '',
       });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (!options?.preserveScroll) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       return;
     }
 
-    const [newPath, newQuery] = to.split('?');
-    const normalized = normalizePathname(newPath || '/');
-    const fullTarget = newQuery ? `${normalized}?${newQuery}` : normalized;
+    const parsed = parseNavigationTarget(to);
+    window.history[historyMethod]({}, '', parsed.fullUrl);
 
-    window.history.pushState({}, '', fullTarget);
+    if (parsed.hash) {
+      if (parsed.path === currentUrl.path && parsed.queryString === currentUrl.queryString) {
+        scrollToHashElement(parsed.hash);
+        return;
+      }
+      pendingHashRef.current = parsed.hash;
+    } else {
+      pendingHashRef.current = null;
+      if (!options?.preserveScroll) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
     setCurrentUrl({
-      path: normalized,
-      queryString: newQuery ? `?${newQuery}` : '',
+      path: parsed.path,
+      queryString: parsed.queryString,
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [currentUrl.path, currentUrl.queryString]);
 
   return (
     <RouterContext.Provider

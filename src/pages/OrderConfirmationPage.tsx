@@ -118,7 +118,7 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
             </span>
             <p className="font-semibold">Cash on Delivery (COD)</p>
             <p className="text-[#77766C]">
-              Standard Delivery (৳70) · Estimated 3–5 days
+              Standard Delivery ({order.deliveryFee === 0 ? 'Complimentary' : formatPrice(order.deliveryFee)}) · Estimated 3–5 days
             </p>
           </div>
         </div>

@@ -33,11 +33,17 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
 
   useEffect(() => {
     if (!isOpen) return;
+    let cancelled = false;
     const fetchResults = async () => {
       const matching = await searchAndFilterCatalogListings({ searchQuery: query });
-      setResults(matching);
+      if (!cancelled) {
+        setResults(matching);
+      }
     };
     fetchResults();
+    return () => {
+      cancelled = true;
+    };
   }, [query, isOpen]);
 
   useEffect(() => {

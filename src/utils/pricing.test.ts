@@ -20,8 +20,13 @@ import {
   SAVINGS_PER_ADDITIONAL_FRAME,
   ADVERTISED_BUNDLE_TIERS,
   FREE_DELIVERY_THRESHOLD,
+  STANDARD_DELIVERY_FEE,
+  DELIVERY_RATES,
 } from './pricing';
+import { SITE_CONFIG } from '../data/site-config';
 import { CartItem } from '../types';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 test('official Sawah pricing constants and advertised tiers match specification', () => {
   assert.equal(FIRST_FRAME_PRICE, 499, 'First frame price must be ৳499');
@@ -326,4 +331,30 @@ test('validateBangladeshiPhone validates real BD mobile numbers', () => {
 test('generateOrderReference creates clean SWH- prefixed identifiers', () => {
   assert.equal(generateOrderReference(123), 'SWH-00123');
   assert.match(generateOrderReference(), /^SWH-\d{5}$/);
+});
+
+test('Dhaka standard delivery charge is consistently ৳70 across storefront, checkout, config, and backend source (never ৳120)', () => {
+  assert.equal(STANDARD_DELIVERY_FEE, 70);
+  assert.equal(DELIVERY_RATES.dhaka.standard, 70);
+  assert.equal(SITE_CONFIG.delivery.charge, 70);
+  assert.equal(SITE_CONFIG.delivery.dhakaMetroStandard, 70);
+
+  for (const qty of [1, 2, 3, 4, 8]) {
+    const subtotal = calculateFrameSubtotal(qty)!;
+    assert.equal(calculateDeliveryFee(subtotal, 'dhaka', 'standard'), 70, `Qty ${qty} (৳${subtotal}) delivery must be ৳70`);
+  }
+
+  const checkoutSource = readFileSync(resolve(process.cwd(), 'src/pages/CheckoutPage.tsx'), 'utf-8');
+  assert.ok(checkoutSource.includes("cityZone: 'dhaka'"), 'CheckoutPage must normalize cityZone to dhaka on submission');
+
+  const edgeFnSource = readFileSync(resolve(process.cwd(), 'supabase/functions/order-operations/index.ts'), 'utf-8');
+  assert.ok(
+    edgeFnSource.includes('dhaka: { standard: 70, express: 250 }'),
+    'order-operations Edge Function must configure Dhaka standard delivery at ৳70'
+  );
+  assert.equal(
+    edgeFnSource.includes('dhaka: { standard: 120'),
+    false,
+    'order-operations Edge Function must not contain old ৳120 Dhaka delivery rate'
+  );
 });

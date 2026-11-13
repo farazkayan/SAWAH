@@ -90,10 +90,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
   const [pwSuccess, setPwSuccess] = useState<string | null>(null);
   const [pwError, setPwError] = useState<string | null>(null);
 
+  const [addressListError, setAddressListError] = useState<string | null>(null);
+
   // Copy tracking number feedback
   const [copiedTracking, setCopiedTracking] = useState(false);
 
-  // Initialize selected order from path if e.g. /account/orders/SW-0001
+  // Initialize or clear selected order when path changes
   useEffect(() => {
     if (path.startsWith('/account/orders/')) {
       const orderId = path.replace('/account/orders/', '').split('/')[0];
@@ -105,8 +107,29 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
       if (orderId) {
         setSelectedOrderId(orderId);
       }
+    } else if (path === '/account') {
+      setSelectedOrderId(null);
     }
   }, [path]);
+
+  // Escape & body scroll lock for Address modal
+  useEffect(() => {
+    if (!isAddressModalOpen) {
+      document.body.style.overflow = '';
+      return;
+    }
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsAddressModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = '';
+    };
+  }, [isAddressModalOpen]);
 
   // Load orders when authenticated
   const loadOrders = useCallback(async () => {
@@ -453,6 +476,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
           onClick={() => {
             setActiveTab('overview');
             setSelectedOrderId(null);
+            if (path !== '/account') navigate('/account', { preserveScroll: true });
           }}
           className={`py-3 relative cursor-pointer whitespace-nowrap ${
             activeTab === 'overview' && !selectedOrderId
@@ -467,6 +491,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
           onClick={() => {
             setActiveTab('orders');
             setSelectedOrderId(null);
+            if (path !== '/account') navigate('/account', { preserveScroll: true });
           }}
           className={`py-3 relative cursor-pointer whitespace-nowrap ${
             activeTab === 'orders' || selectedOrderId
@@ -481,6 +506,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
           onClick={() => {
             setActiveTab('addresses');
             setSelectedOrderId(null);
+            if (path !== '/account') navigate('/account', { preserveScroll: true });
           }}
           className={`py-3 relative cursor-pointer whitespace-nowrap ${
             activeTab === 'addresses' && !selectedOrderId
@@ -495,6 +521,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
           onClick={() => {
             setActiveTab('security');
             setSelectedOrderId(null);
+            if (path !== '/account') navigate('/account', { preserveScroll: true });
           }}
           className={`py-3 relative cursor-pointer whitespace-nowrap ${
             activeTab === 'security' && !selectedOrderId
@@ -515,6 +542,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
             onClick={() => {
               setSelectedOrderId(null);
               setActiveTab('orders');
+              if (path !== '/account') navigate('/account', { preserveScroll: true });
             }}
             className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#77766C] hover:text-[#1F211D] mb-6 cursor-pointer"
           >
@@ -977,6 +1005,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
             </button>
           </div>
 
+          {addressListError && (
+            <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-[2px]">
+              {addressListError}
+            </div>
+          )}
+
           {addresses.length === 0 ? (
             <div className="p-10 bg-white border border-[#DED8CC] text-center rounded-[2px]">
               <MapPin className="w-8 h-8 text-[#77766C] mx-auto mb-2 stroke-[1.5]" />
@@ -1000,8 +1034,8 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                     </div>
                     <p className="text-xs font-mono text-[#77766C]">{addr.phoneNumber}</p>
                     <p className="text-xs text-[#1F211D] mt-2 leading-relaxed">{addr.addressLine}</p>
-                    <p className="text-xs text-[#77766C] capitalize mt-0.5">
-                      Zone: Dhaka Metropolitan (৳70)
+                    <p className="text-xs text-[#77766C] mt-0.5">
+                      Zone: {addr.cityZone === 'dhaka' ? 'Dhaka Metropolitan (৳70)' : 'Outside Dhaka (৳220)'}
                     </p>
                   </div>
 
@@ -1014,7 +1048,14 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                       <span>Edit</span>
                     </button>
                     <button
-                      onClick={() => deleteAddress(addr.id)}
+                      onClick={async () => {
+                        setAddressListError(null);
+                        try {
+                          await deleteAddress(addr.id);
+                        } catch (err: any) {
+                          setAddressListError(err?.message || 'Failed to delete address.');
+                        }
+                      }}
                       className="text-rose-600 hover:text-rose-800 font-medium flex items-center gap-1 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -1141,9 +1182,18 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
 
       {/* Address Edit/Add Modal */}
       {isAddressModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1F211D]/60 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-[#FAF8F5] border border-[#DED8CC] p-6 rounded-[2px] shadow-2xl">
-            <h3 className="font-serif text-2xl font-normal text-[#1F211D] mb-1">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="address-modal-title"
+          onClick={() => setIsAddressModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1F211D]/60 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-[#FAF8F5] border border-[#DED8CC] p-6 rounded-[2px] shadow-2xl"
+          >
+            <h3 id="address-modal-title" className="font-serif text-2xl font-normal text-[#1F211D] mb-1">
               {editingAddressId ? 'Edit Address' : 'Add New Address'}
             </h3>
             <p className="text-xs text-[#77766C] mb-4">Complete Bangladeshi shipping details.</p>
@@ -1208,6 +1258,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                     className="w-full px-3 py-2 bg-white border border-[#DED8CC] text-xs text-[#1F211D] rounded-[2px]"
                   >
                     <option value="dhaka">Dhaka Metropolitan (৳70)</option>
+                    <option value="outside">Outside Dhaka (৳220)</option>
                   </select>
                 </div>
                 <div>

@@ -50,6 +50,33 @@ export const AuthModal: React.FC = () => {
     setSuccessMsg(null);
   }, [authModalView]);
 
+  // Reset form fields, lock scroll, and handle Escape key
+  useEffect(() => {
+    if (!isAuthModalOpen) {
+      setEmail('');
+      setPassword('');
+      setFullName('');
+      setPhone('');
+      setShowPassword(false);
+      setErrorMsg(null);
+      setSuccessMsg(null);
+      document.body.style.overflow = '';
+      return;
+    }
+
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeAuthModal();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = '';
+    };
+  }, [isAuthModalOpen, closeAuthModal]);
+
   // When user signs in and is verified, redirect if returnTo exists
   useEffect(() => {
     if (user && isEmailVerified && isAuthModalOpen) {
@@ -195,7 +222,13 @@ export const AuthModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1F211D]/60 backdrop-blur-xs animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-modal-title"
+      onClick={closeAuthModal}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1F211D]/60 backdrop-blur-xs animate-in fade-in duration-200"
+    >
       <div
         className="relative w-full max-w-md bg-[#FAF8F5] border border-[#DED8CC] shadow-2xl p-6 sm:p-8 rounded-[2px]"
         onClick={(e) => e.stopPropagation()}
@@ -212,7 +245,7 @@ export const AuthModal: React.FC = () => {
         {/* View Header */}
         <div className="mb-6">
           <p className="index-label text-[#77766C] mb-1">Customer Account</p>
-          <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#1F211D]">
+          <h2 id="auth-modal-title" className="font-serif text-2xl sm:text-3xl font-normal text-[#1F211D]">
             {authModalView === 'sign-in' && 'Sign in to SAWAH'}
             {authModalView === 'sign-up' && 'Create your account'}
             {authModalView === 'verification-pending' && 'Verify your email'}

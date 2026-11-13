@@ -26,6 +26,7 @@ import { subscribeToOrders } from './lib/orders';
 import { subscribeToSettings } from './lib/settings';
 import { motion, AnimatePresence } from 'motion/react';
 import { StagedProduct } from './lib/yaml-importer/types';
+import { isCompletedOrderStatus } from './lib/order-analytics';
 
 type Page = 
   | 'dashboard' 
@@ -93,6 +94,9 @@ function AppContent() {
       // Guard against synthetic or undefined event or key
       if (!e || typeof e.key !== 'string') return;
 
+      // Do not trigger while unauthenticated or while modals are open
+      if (!user || selectedOrder || editingOrder) return;
+
       // Don't trigger if modifier keys (Ctrl, Alt, Meta) are held
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
@@ -110,7 +114,7 @@ function AppContent() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [user, selectedOrder, editingOrder]);
 
   if (loading) {
     return (
@@ -166,7 +170,7 @@ function AppContent() {
               )}
               {currentPage === 'completed' && (
                 <AllOrders 
-                  orders={orders.filter(o => o.status === 'Completed')} 
+                  orders={orders.filter(o => isCompletedOrderStatus(o.status))} 
                   onOrderClick={setSelectedOrder}
                   title="Completed Orders"
                   showStats

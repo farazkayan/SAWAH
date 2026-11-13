@@ -61,16 +61,27 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
   const [pendingPdfs, setPendingPdfs] = useState<PendingPdfDocument[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const [confirmDeleteImageId, setConfirmDeleteImageId] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const stagedRef = useRef<ConvertedWebpItem[]>([]);
+  const pendingPdfsRef = useRef<PendingPdfDocument[]>([]);
 
-  // Revoke object URLs on unmount to prevent browser memory leaks
+  useEffect(() => {
+    stagedRef.current = stagedWebpItems;
+  }, [stagedWebpItems]);
+
+  useEffect(() => {
+    pendingPdfsRef.current = pendingPdfs;
+  }, [pendingPdfs]);
+
+  // Revoke all remaining object URLs on unmount to prevent browser memory leaks
   useEffect(() => {
     return () => {
-      stagedWebpItems.forEach((item) => {
+      stagedRef.current.forEach((item) => {
         if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
       });
-      pendingPdfs.forEach((p) => {
+      pendingPdfsRef.current.forEach((p) => {
         if (p.firstPagePreviewUrl) URL.revokeObjectURL(p.firstPagePreviewUrl);
       });
     };
@@ -267,7 +278,10 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
 
     setProcessingStage(null);
 
-    // Remove from pending PDFs and add to staged WebP tray
+    // Remove from pending PDFs and revoke temporary preview URL
+    if (pdfDoc.firstPagePreviewUrl) {
+      URL.revokeObjectURL(pdfDoc.firstPagePreviewUrl);
+    }
     setPendingPdfs((prev) => prev.filter((p) => p.id !== pdfDoc.id));
     if (convertedList.length > 0) {
       setStagedWebpItems((prev) => [...prev, ...convertedList]);
@@ -380,8 +394,15 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
       const updatedList = [...images, ...newlyUploadedImages];
       onImagesChange(updatedList);
 
-      // Remove successful items from staging
-      setStagedWebpItems((prev) => prev.filter((it) => it.status !== 'success'));
+      // Remove successful items from staging and revoke temporary ObjectURLs
+      setStagedWebpItems((prev) => {
+        prev.forEach((it) => {
+          if (it.status === 'success' && it.previewUrl) {
+            URL.revokeObjectURL(it.previewUrl);
+          }
+        });
+        return prev.filter((it) => it.status !== 'success');
+      });
 
       if (fallbackCount > 0) {
         showToast(
@@ -454,7 +475,6 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
   };
 
   const handleDelete = async (imageId: string) => {
-    if (!window.confirm('Are you sure you want to remove this photograph?')) return;
     try {
       await deleteProductImage(imageId);
       const filtered = images.filter((img) => img.id !== imageId);
@@ -465,6 +485,7 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
       }));
 
       onImagesChange(finalSequence);
+      setConfirmDeleteImageId(null);
 
       if (finalSequence.length > 0 && productId) {
         await setPrimaryImage(productId, finalSequence[0].id);
@@ -505,6 +526,7 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
               if (e.target.files && e.target.files.length > 0) {
                 handleSelectedFiles(e.target.files);
               }
+              e.target.value = '';
             }}
             disabled={uploading || Boolean(processingStage)}
             className="hidden"
@@ -677,7 +699,12 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPendingPdfs((prev) => prev.filter((p) => p.id !== pdfDoc.id))}
+                    onClick={() => {
+                      if (pdfDoc.firstPagePreviewUrl) {
+                        URL.revokeObjectURL(pdfDoc.firstPagePreviewUrl);
+                      }
+                      setPendingPdfs((prev) => prev.filter((p) => p.id !== pdfDoc.id));
+                    }}
                     className="p-1.5 hover:text-sawah-danger text-sawah-muted"
                     title="Dismiss PDF"
                   >
@@ -856,26 +883,56 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
                     WEBP
                   </span>
 
-                  {/* Hover Quick Actions */}
-                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-2">
-                    {idx > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => handleSetPrimary(img.id)}
-                        title="Make Cover (Move to First)"
-                        className="p-1.5 bg-sawah-cream text-sawah-bg rounded hover:bg-sawah-cream-hover transition-colors"
-                      >
-                        <Star className="w-3.5 h-3.5" />
-                      </button>
+                  {/* Hover Quick Actions (always accessible on touch devices) */}
+                  <div
+                    className={`absolute inset-0 transition-opacity flex items-center justify-center gap-2 p-2 ${
+                      confirmDeleteImageId === img.id
+                        ? 'bg-black/85 opacity-100'
+                        : 'bg-black/60 opacity-100 md:opacity-0 md:group-hover:opacity-100'
+                    }`}
+                  >
+                    {confirmDeleteImageId === img.id ? (
+                      <div className="flex flex-col items-center gap-2 text-center">
+                        <span className="text-[11px] font-medium text-white">Remove image?</span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(img.id)}
+                            className="px-2 py-1 text-[10px] font-bold bg-sawah-danger text-white rounded hover:bg-red-700 transition-colors"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteImageId(null)}
+                            className="px-2 py-1 text-[10px] font-medium bg-sawah-card text-sawah-cream border border-sawah-border rounded hover:bg-sawah-sidebar transition-colors"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        {idx > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleSetPrimary(img.id)}
+                            title="Make Cover (Move to First)"
+                            className="p-1.5 bg-sawah-cream text-sawah-bg rounded hover:bg-sawah-cream-hover transition-colors"
+                          >
+                            <Star className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteImageId(img.id)}
+                          title="Remove Image"
+                          className="p-1.5 bg-sawah-danger text-white rounded hover:bg-red-700 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(img.id)}
-                      title="Remove Image"
-                      className="p-1.5 bg-sawah-danger text-white rounded hover:bg-red-700 transition-colors"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
                   </div>
                 </div>
 

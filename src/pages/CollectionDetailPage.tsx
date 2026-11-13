@@ -12,6 +12,7 @@ import { CollectionCoverMedia } from '../components/ui/CollectionCoverMedia';
 import { ProductMedia } from '../components/ui/ProductMedia';
 import { IncludedCoordinatedDesigns } from '../components/ui/IncludedCoordinatedDesigns';
 import { formatPrice } from '../utils/pricing';
+import { clampFrameQuantity, deriveCollectionFrameTone, getDisplayProductTitle } from '../utils/catalog';
 import {
   ArrowLeft,
   ArrowRight,
@@ -44,23 +45,42 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const [isDetailedGridExpanded, setIsDetailedGridExpanded] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     async function loadData() {
       setLoading(true);
+      setSetQuantity(1);
+      setIsPurchased(false);
+      setAddedProductId(null);
+      setIsDetailedGridExpanded(false);
+
       try {
         const col = await getCollectionBySlug(slug);
+        if (cancelled) return;
+
         if (col) {
           setCollection(col);
-          const products = await getProductsByCollection(col.id);
+          const [products, allCols] = await Promise.all([
+            getProductsByCollection(col.id),
+            getCollections(),
+          ]);
+          if (cancelled) return;
           setIncludedProducts(products);
-
-          const allCols = await getCollections();
           setOtherCollections(allCols.filter((c) => c.id !== col.id));
+        } else {
+          setCollection(null);
+          setIncludedProducts([]);
+          setOtherCollections([]);
         }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
     loadData();
+    return () => {
+      cancelled = true;
+    };
   }, [slug]);
 
   if (loading) {
@@ -102,9 +122,20 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   }
 
   const pricing = getCollectionPricing(collection);
+  const canPurchaseCollection = Boolean(collection.isPurchasable) && pricing.frameCount > 0;
+  const collectionFrameTone = deriveCollectionFrameTone(collection, includedProducts);
+
+  const formattedPieceNames = (() => {
+    const names = includedProducts.map((p) => getDisplayProductTitle(p.name, p.finish, p.slug));
+    if (names.length === 0) return 'Coordinated A4 frames';
+    if (names.length === 1) return names[0];
+    if (names.length === 2) return `${names[0]} and ${names[1]}`;
+    return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
+  })();
 
   // Add the complete collection as a single unified bundle purchase
   const handlePurchaseCompleteCollection = () => {
+    if (!canPurchaseCollection) return;
     addItem({
       productId: `col-${collection.id}`,
       variantId: `v-${collection.id}`,
@@ -114,7 +145,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
       price: pricing.basePrice,
       quantity: setQuantity,
       imagePath: collection.imagePath,
-      frameTone: collection.id.includes('black') ? 'black' : 'white',
+      frameTone: collectionFrameTone,
       isCollection: true,
       collectionId: collection.id,
       frameCount: pricing.frameCount,
@@ -237,7 +268,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   <div>
                     <span className="font-medium text-[#1F211D]">Included Pieces: </span>
                     <span className="text-[#77766C]">
-                      {includedProducts.map((p) => p.name).join(' and ')}
+                      {formattedPieceNames}
                     </span>
                   </div>
                 </div>
@@ -267,80 +298,102 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               <IncludedCoordinatedDesigns products={includedProducts} />
 
               {/* Complete Collection Purchase Box */}
-              <div className="bg-[#FAF8F5] border border-[#1F211D] p-5 sm:p-6 rounded-[2px] space-y-4">
-                <div className="flex items-baseline justify-between">
-                  <div>
-                    <span className="text-[10px] font-mono tracking-[0.14em] uppercase text-[#77766C] block">
-                      COMPLETE SET OFFERING
-                    </span>
-                    <div className="flex items-baseline gap-2 mt-0.5">
-                      <span className="text-3xl font-serif font-normal text-[#1F211D] tabular-nums">
-                        {formatPrice(pricing.basePrice * setQuantity)}
+              {canPurchaseCollection ? (
+                <div className="bg-[#FAF8F5] border border-[#1F211D] p-5 sm:p-6 rounded-[2px] space-y-4">
+                  <div className="flex items-baseline justify-between">
+                    <div>
+                      <span className="text-[10px] font-mono tracking-[0.14em] uppercase text-[#77766C] block">
+                        COMPLETE SET OFFERING
                       </span>
-                      <span className="text-xs font-mono text-[#77766C] line-through">
-                        {formatPrice(pricing.frameCount * 499 * setQuantity)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <span className="text-xs font-mono text-[#F15B3B] font-semibold bg-[#F15B3B]/10 px-2.5 py-1 rounded-[1px]">
-                    Save {formatPrice(pricing.savings * setQuantity)}
-                  </span>
-                </div>
-
-                <p className="text-[11px] text-[#77766C] leading-relaxed">
-                  Automatic Sawah bundle rate applied: ৳499 first frame, ৳400 second frame. Includes pre-installed hanging hardware for both frames.
-                </p>
-
-                {/* Quantity Controls and Purchase Button */}
-                <div className="space-y-3 pt-2">
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-mono uppercase text-[#77766C]">Set Quantity:</span>
-                    <div className="flex items-center border border-[#DED8CC] bg-white rounded-[1px]">
-                      <button
-                        onClick={() => setSetQuantity((prev) => Math.max(1, prev - 1))}
-                        aria-label="Decrease set quantity"
-                        className="px-2.5 py-1.5 text-[#1F211D] hover:bg-[#FAF8F5] cursor-pointer"
-                      >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="px-3 text-xs font-mono font-semibold text-[#1F211D] tabular-nums">
-                        {setQuantity}
-                      </span>
-                      <button
-                        onClick={() => setSetQuantity((prev) => prev + 1)}
-                        aria-label="Increase set quantity"
-                        className="px-2.5 py-1.5 text-[#1F211D] hover:bg-[#FAF8F5] cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={handlePurchaseCompleteCollection}
-                    className={`w-full py-4 text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs ${
-                      isPurchased
-                        ? 'bg-emerald-800 text-white'
-                        : 'bg-[#1F211D] text-[#F4F0E8] hover:bg-[#1F211D]/90 active:translate-y-[1px]'
-                    }`}
-                  >
-                    {isPurchased ? (
-                      <>
-                        <Check className="w-4 h-4" />
-                        <span>Complete Collection Added to Bag</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingBag className="w-4 h-4" />
-                        <span>
-                          Purchase Complete Collection · {formatPrice(pricing.basePrice * setQuantity)}
+                      <div className="flex items-baseline gap-2 mt-0.5">
+                        <span className="text-3xl font-serif font-normal text-[#1F211D] tabular-nums">
+                          {formatPrice(pricing.basePrice * setQuantity)}
                         </span>
-                      </>
+                        {pricing.savings > 0 && (
+                          <span className="text-xs font-mono text-[#77766C] line-through">
+                            {formatPrice(pricing.frameCount * 499 * setQuantity)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {pricing.savings > 0 && (
+                      <span className="text-xs font-mono text-[#F15B3B] font-semibold bg-[#F15B3B]/10 px-2.5 py-1 rounded-[1px]">
+                        Save {formatPrice(pricing.savings * setQuantity)}
+                      </span>
                     )}
-                  </button>
+                  </div>
+
+                  <p className="text-[11px] text-[#77766C] leading-relaxed">
+                    Automatic Sawah bundle rate applied: ৳499 first frame, ৳400 each additional frame. Includes pre-installed hanging hardware for all {pricing.frameCount} {pricing.frameCount === 1 ? 'frame' : 'frames'}.
+                  </p>
+
+                  {/* Quantity Controls and Purchase Button */}
+                  <div className="space-y-3 pt-2">
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-mono uppercase text-[#77766C]">Set Quantity:</span>
+                      <div className="flex items-center border border-[#DED8CC] bg-white rounded-[1px]">
+                        <button
+                          type="button"
+                          onClick={() => setSetQuantity((prev) => clampFrameQuantity(prev - 1, 1, 999))}
+                          disabled={setQuantity <= 1}
+                          aria-label="Decrease set quantity"
+                          className="px-2.5 py-1.5 text-[#1F211D] hover:bg-[#FAF8F5] disabled:opacity-30 cursor-pointer"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="px-3 text-xs font-mono font-semibold text-[#1F211D] tabular-nums">
+                          {setQuantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setSetQuantity((prev) => clampFrameQuantity(prev + 1, 1, 999))}
+                          disabled={setQuantity >= 999}
+                          aria-label="Increase set quantity"
+                          className="px-2.5 py-1.5 text-[#1F211D] hover:bg-[#FAF8F5] disabled:opacity-30 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handlePurchaseCompleteCollection}
+                      className={`w-full py-4 text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs ${
+                        isPurchased
+                          ? 'bg-emerald-800 text-white'
+                          : 'bg-[#1F211D] text-[#F4F0E8] hover:bg-[#1F211D]/90 active:translate-y-[1px]'
+                      }`}
+                    >
+                      {isPurchased ? (
+                        <>
+                          <Check className="w-4 h-4" />
+                          <span>Complete Collection Added to Bag</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShoppingBag className="w-4 h-4" />
+                          <span>
+                            Purchase Complete Collection · {formatPrice(pricing.basePrice * setQuantity)}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="bg-[#FAF8F5] border border-[#DED8CC] p-5 sm:p-6 rounded-[2px] space-y-2">
+                  <span className="text-[10px] font-mono tracking-[0.14em] uppercase text-[#77766C] block">
+                    CURATED EXHIBITION SUITE
+                  </span>
+                  <p className="text-xs text-[#77766C] leading-relaxed">
+                    {pricing.frameCount === 0
+                      ? 'This collection does not currently have individual frames assigned for set purchase.'
+                      : 'Explore and order individual designs from this curated collection below.'}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -401,7 +454,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                           href={`/products/${product.slug}`}
                           className="hover:text-[#F15B3B] transition-colors"
                         >
-                          {product.finish === 'black' ? 'Black Frame' : product.finish === 'white' ? 'White Frame' : product.name}
+                          {getDisplayProductTitle(product.name, product.finish, product.slug)}
                         </Link>
                       </h3>
                       <p className="text-xs text-[#77766C] mt-1 font-mono">

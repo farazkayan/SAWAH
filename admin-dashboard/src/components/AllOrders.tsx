@@ -1,4 +1,4 @@
-import { useState, useMemo, FormEvent, MouseEvent } from 'react';
+import { useState, useMemo, useEffect, FormEvent, MouseEvent } from 'react';
 import { Order, OrderStatus } from '../types';
 import { formatDate } from '../lib/utils';
 import * as XLSX from 'xlsx';
@@ -17,6 +17,13 @@ import {
   Download
 } from 'lucide-react';
 import { deleteOrder } from '../lib/orders';
+import {
+  calculateAverageOrderValue,
+  calculateTotalRevenue,
+  escapeCsvCell,
+  parseLocalDateEndMs,
+  parseLocalDateStartMs,
+} from '../lib/order-analytics';
 
 import { toast } from '../lib/toast';
 
@@ -68,7 +75,14 @@ export function AllOrders({ orders, onOrderClick, title, showUrgency, showStats 
   const [dateRange, setDateRange] = useState({ start: '', end: '' });
   const itemsPerPage = 10;
 
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm, statusFilter, dateRange.start, dateRange.end]);
+
   const filteredOrders = useMemo(() => {
+    const startMs = parseLocalDateStartMs(dateRange.start);
+    const endMs = parseLocalDateEndMs(dateRange.end);
+
     return orders.filter(order => {
       const matchesSearch = 
         (order.customerName?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
@@ -78,14 +92,11 @@ export function AllOrders({ orders, onOrderClick, title, showUrgency, showStats 
       const matchesStatus = statusFilter === 'All' || order.status === statusFilter;
 
       let matchesDate = true;
-      if (dateRange.start) {
-        matchesDate = matchesDate && order.createdAt >= new Date(dateRange.start).getTime();
+      if (startMs !== null) {
+        matchesDate = matchesDate && order.createdAt >= startMs;
       }
-      if (dateRange.end) {
-        // Add one day to end date to include that day's orders
-        const end = new Date(dateRange.end);
-        end.setHours(23, 59, 59, 999);
-        matchesDate = matchesDate && order.createdAt <= end.getTime();
+      if (endMs !== null) {
+        matchesDate = matchesDate && order.createdAt <= endMs;
       }
       
       return matchesSearch && matchesStatus && matchesDate;
@@ -95,16 +106,16 @@ export function AllOrders({ orders, onOrderClick, title, showUrgency, showStats 
   const exportToCSV = () => {
     const headers = ['Order ID', 'Customer Name', 'Phone', 'Address', 'Product Type', 'Status', 'Grand Total', 'Balance Due', 'Payment Status', 'Created At'];
     const csvRows = filteredOrders.map(o => [
-      o.id,
-      o.customerName,
-      `"${o.phone}"`,
-      `"${o.address}"`,
-      o.productType,
-      o.status,
-      o.grandTotal,
-      o.balanceDue,
-      o.paymentStatus,
-      formatDate(o.createdAt)
+      escapeCsvCell(o.id),
+      escapeCsvCell(o.customerName),
+      escapeCsvCell(o.phone),
+      escapeCsvCell(o.address),
+      escapeCsvCell(o.productType),
+      escapeCsvCell(o.status),
+      escapeCsvCell(o.grandTotal),
+      escapeCsvCell(o.balanceDue),
+      escapeCsvCell(o.paymentStatus),
+      escapeCsvCell(formatDate(o.createdAt))
     ].join(','));
     
     const csvString = [headers.join(','), ...csvRows].join('\n');
@@ -118,6 +129,7 @@ export function AllOrders({ orders, onOrderClick, title, showUrgency, showStats 
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      URL.revokeObjectURL(url);
     }
   };
 
@@ -155,8 +167,9 @@ export function AllOrders({ orders, onOrderClick, title, showUrgency, showStats 
     XLSX.writeFile(workbook, `Sawah-Orders-${dateStr}.xlsx`);
   };
 
-  const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
-  const paginatedOrders = filteredOrders.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / itemsPerPage));
+  const safePage = Math.min(page, totalPages);
+  const paginatedOrders = filteredOrders.slice((safePage - 1) * itemsPerPage, safePage * itemsPerPage);
 
   const handleDelete = async (e: MouseEvent, id: string) => {
     e.stopPropagation();
@@ -168,8 +181,8 @@ export function AllOrders({ orders, onOrderClick, title, showUrgency, showStats 
     }
   };
 
-  const revenue = orders.filter(o => o.status === 'Completed').reduce((sum, o) => sum + o.grandTotal, 0);
-  const avgValue = orders.length > 0 ? (revenue / orders.length).toFixed(0) : 0;
+  const revenue = calculateTotalRevenue(orders);
+  const avgValue = calculateAverageOrderValue(orders);
 
   return (
     <div className="space-y-8 pb-12">
@@ -371,22 +384,22 @@ export function AllOrders({ orders, onOrderClick, title, showUrgency, showStats 
         </div>
         
         {/* Pagination */}
-        {totalPages > 1 && (
+        {Math.ceil(filteredOrders.length / itemsPerPage) > 1 && (
           <div className="p-4 bg-sawah-sidebar border-t border-sawah-border flex items-center justify-between">
             <p className="text-xs text-sawah-muted">
-              Showing <span className="font-bold">{(page - 1) * itemsPerPage + 1}</span> to <span className="font-bold">{Math.min(page * itemsPerPage, filteredOrders.length)}</span> of <span className="font-bold">{filteredOrders.length}</span> orders
+              Showing <span className="font-bold">{(safePage - 1) * itemsPerPage + 1}</span> to <span className="font-bold">{Math.min(safePage * itemsPerPage, filteredOrders.length)}</span> of <span className="font-bold">{filteredOrders.length}</span> orders
             </p>
             <div className="flex gap-2">
               <button 
-                onClick={() => setPage(prev => Math.max(1, prev - 1))}
-                disabled={page === 1}
+                onClick={() => setPage(prev => Math.max(1, Math.min(prev, totalPages) - 1))}
+                disabled={safePage === 1}
                 className="p-2 bg-sawah-card border border-sawah-border rounded-md text-sawah-muted hover:text-sawah-cream disabled:opacity-30"
               >
                 <ChevronLeft size={16} />
               </button>
               <button 
-                onClick={() => setPage(prev => Math.min(totalPages, prev + 1))}
-                disabled={page === totalPages}
+                onClick={() => setPage(prev => Math.min(totalPages, Math.min(prev, totalPages) + 1))}
+                disabled={safePage === totalPages}
                 className="p-2 bg-sawah-card border border-sawah-border rounded-md text-sawah-muted hover:text-sawah-cream disabled:opacity-30"
               >
                 <ChevronRight size={16} />

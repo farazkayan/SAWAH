@@ -7,6 +7,7 @@ import { FramePreview } from '../components/ui/FramePreview';
 import { ProductCard } from '../components/product/ProductCard';
 import { formatPrice, calculateFramePricing } from '../utils/pricing';
 import { getProductMediaUrl } from '../utils/media';
+import { clampFrameQuantity, getDisplayProductTitle, isStarterFrameProduct, normalizeFrameQuantity } from '../utils/catalog';
 import { Plus, Minus, Check, ChevronDown, Sparkles, Maximize2, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
 import { getProductSchema } from '../data/seo-config';
@@ -23,6 +24,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const [selectedFinish, setSelectedFinish] = useState<'black' | 'white'>('black');
 
   const [quantity, setQuantity] = useState<number>(1);
+  const [quantityDraft, setQuantityDraft] = useState<string>('1');
   const [addedFeedback, setAddedFeedback] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [expandedRawView, setExpandedRawView] = useState(false);
@@ -31,10 +33,23 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const [openSection, setOpenSection] = useState<'specs' | 'dimensions' | 'delivery' | 'care' | null>('specs');
 
   useEffect(() => {
+    setQuantityDraft(String(quantity));
+  }, [quantity]);
+
+  useEffect(() => {
+    let cancelled = false;
     async function loadData() {
       setLoading(true);
+      setQuantity(1);
+      setQuantityDraft('1');
+      setAddedFeedback(false);
+      setIsExpanded(false);
+      setExpandedRawView(false);
+      setActiveImage('');
+
       try {
         const [prods, prod] = await Promise.all([getProducts(), getProductBySlug(slug)]);
+        if (cancelled) return;
         setAllProducts(prods);
 
         if (prod) {
@@ -46,20 +61,24 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           setSelectedFinish(colors.includes(prod.finish) ? prod.finish : colors[0]);
 
           const rel = await getRelatedProducts(prod.id, 3);
-          setRelated(rel);
-        } else if (prods.length > 0) {
-          setProduct(prods[0]);
-          setActiveImage(prods[0].imagePath);
-          const colors = prods[0].availableColors && prods[0].availableColors.length > 0
-            ? prods[0].availableColors
-            : [prods[0].finish || 'black'];
-          setSelectedFinish(colors.includes(prods[0].finish) ? prods[0].finish : colors[0]);
+          if (!cancelled) {
+            setRelated(rel);
+          }
+        } else {
+          setProduct(null);
+          setRelated([]);
+          setActiveImage('');
         }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
     loadData();
+    return () => {
+      cancelled = true;
+    };
   }, [slug]);
 
   useEffect(() => {
@@ -129,16 +148,10 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
       ? product.availableColors
       : [product.finish || 'black'];
 
-  const isGenericStarter =
-    product.slug.startsWith('a4-black-') ||
-    product.slug.startsWith('a4-white-') ||
-    product.name.toLowerCase().startsWith('a4 black frame') ||
-    product.name.toLowerCase().startsWith('a4 white frame');
+  const isGenericStarter = isStarterFrameProduct(product.name, product.slug);
 
   // Customer-facing title: preserve custom catalog titles, only simplify starter templates
-  const displayTitle = isGenericStarter
-    ? (selectedFinish === 'white' ? 'White Frame' : 'Black Frame')
-    : product.name;
+  const displayTitle = getDisplayProductTitle(product.name, selectedFinish, product.slug);
 
   const handleFinishChange = (newFinish: 'black' | 'white') => {
     if (!product || !availableColors.includes(newFinish) || selectedFinish === newFinish) return;
@@ -317,7 +330,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                         <FramePreview
                           src={rawUrl}
                           alt={`${product.name} — Primary Studio View`}
-                          finish={product.finish}
+                          finish={selectedFinish || product.finish}
                           orientation={product.orientation}
                           aspectRatio="stage-square"
                           showGlassSheen={false}
@@ -479,7 +492,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <div className="flex items-center border border-[#DED8CC] bg-white h-12 shrink-0 rounded-[2px]">
                   <button
                     type="button"
-                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    onClick={() => setQuantity(clampFrameQuantity(quantity - 1, 1, 999))}
                     disabled={quantity <= 1}
                     aria-label="Decrease quantity"
                     className="px-3.5 h-full text-[#1F211D] hover:bg-[#F4F0E8] disabled:opacity-25 cursor-pointer transition-colors"
@@ -490,11 +503,22 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                     type="number"
                     min="1"
                     max="999"
-                    value={quantity}
+                    value={quantityDraft}
                     onChange={(e) => {
-                      const val = parseInt(e.target.value, 10);
-                      if (Number.isSafeInteger(val) && val >= 1) {
-                        setQuantity(val);
+                      const raw = e.target.value;
+                      setQuantityDraft(raw);
+                      const normalized = normalizeFrameQuantity(raw, 999);
+                      if (normalized !== null) {
+                        setQuantity(normalized);
+                      }
+                    }}
+                    onBlur={() => {
+                      const normalized = normalizeFrameQuantity(quantityDraft, 999);
+                      if (normalized !== null) {
+                        setQuantity(normalized);
+                        setQuantityDraft(String(normalized));
+                      } else {
+                        setQuantityDraft(String(quantity));
                       }
                     }}
                     aria-label="Quantity of frames"
@@ -502,9 +526,10 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   />
                   <button
                     type="button"
-                    onClick={() => setQuantity(quantity + 1)}
+                    onClick={() => setQuantity(clampFrameQuantity(quantity + 1, 1, 999))}
+                    disabled={quantity >= 999}
                     aria-label="Increase quantity"
-                    className="px-3.5 h-full text-[#1F211D] hover:bg-[#F4F0E8] cursor-pointer transition-colors"
+                    className="px-3.5 h-full text-[#1F211D] hover:bg-[#F4F0E8] disabled:opacity-25 cursor-pointer transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>

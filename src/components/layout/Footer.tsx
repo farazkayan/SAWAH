@@ -1,11 +1,35 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from '../../context/RouterContext';
 import { SITE_CONFIG } from '../../data/site-config';
 import { useTheme } from '../../context/ThemeContext';
+import { Collection } from '../../types';
+import { getCollections, subscribeToCatalog } from '../../services/product-service';
 import { Sun, Moon } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   const { isDark, toggleTheme } = useTheme();
+  const [featuredCollections, setFeaturedCollections] = useState<Collection[]>([]);
+
+  useEffect(() => {
+    let mounted = true;
+    const loadCollections = async () => {
+      try {
+        const cols = await getCollections();
+        if (mounted) {
+          setFeaturedCollections(cols.slice(0, 3));
+        }
+      } catch (err) {
+        console.warn('[Footer] Failed to load collections:', err);
+      }
+    };
+    loadCollections();
+    const unsubscribe = subscribeToCatalog(loadCollections);
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, []);
+
   return (
     <footer className="bg-[#1F211D] text-[#F4F0E8] pt-16 pb-12 border-t border-[#2E312B]">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
@@ -48,16 +72,13 @@ export const Footer: React.FC = () => {
                     Create a Frame
                   </Link>
                 </li>
-                <li>
-                  <Link href="/collections/black-collection" className="hover:text-white transition-colors">
-                    The Black Collection
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/collections/white-collection" className="hover:text-white transition-colors">
-                    The White Collection
-                  </Link>
-                </li>
+                {featuredCollections.map((col) => (
+                  <li key={col.id}>
+                    <Link href={`/collections/${col.slug}`} className="hover:text-white transition-colors">
+                      {col.title}
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </div>
 

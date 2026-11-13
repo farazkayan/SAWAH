@@ -305,50 +305,61 @@ export const HomePage: React.FC = () => {
       {/* 4. SECTION: PUT YOUR PHOTO IN THE PICTURE (Custom Studio)     */}
       {/* ============================================================ */}
       <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-        <div className="bg-[#1F211D] text-[#F4F0E8] border border-[#2E312B] rounded-[2px] overflow-hidden shadow-sm">
-          <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
+        <div className="bg-[#FAF8F5] text-[#1F211D] border border-[#DED8CC] rounded-[2px] overflow-hidden shadow-xs">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             {/* Visual Preview Window */}
-            <div className="lg:col-span-5 p-8 sm:p-12 lg:p-14 bg-[#181A16] flex justify-center items-center border-b lg:border-b-0 lg:border-r border-[#2E312B] relative">
-              <div className="absolute top-4 left-4 text-[10px] font-mono tracking-[0.16em] uppercase text-[#F15B3B]">
-                STUDIO PREVIEW
+            <div className="lg:col-span-5 p-8 sm:p-12 lg:p-14 bg-[#EFE9DF] flex flex-col justify-center items-center border-b lg:border-b-0 lg:border-r border-[#DED8CC] relative overflow-hidden">
+              {/* Subtle theme-adaptive gallery spotlight */}
+              <div
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_46%,rgba(255,255,255,0.65),transparent_70%)] dark:bg-[radial-gradient(circle_at_50%_46%,rgba(245,240,220,0.07),transparent_72%)]"
+                aria-hidden="true"
+              />
+
+              <div className="relative z-10 w-full flex items-center justify-between mb-6 text-[10px] font-mono tracking-[0.16em] uppercase text-[#77766C]">
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
+                  <span>STUDIO PREVIEW</span>
+                </span>
+                <span>210 × 297 MM</span>
               </div>
 
-              {/* Physical Mockup of an uploaded photograph mounted in a frame */}
-              <div className="relative w-full max-w-[270px] aspect-[210/297] bg-white border-[10px] border-[#FAF8F5] shadow-xl flex flex-col justify-between p-4">
-                <div className="w-full h-full border border-[#DED8CC] relative overflow-hidden flex flex-col justify-between bg-[#F8F5F0]">
-                  <div className="relative w-full h-full overflow-hidden flex items-center justify-center bg-[#EBE6DC]">
-                    <svg viewBox="0 0 200 250" className="w-full h-full object-cover" aria-hidden="true">
-                      <rect width="200" height="250" fill="#E8E2D5" />
-                      <circle cx="140" cy="80" r="32" fill="#F15B3B" opacity="0.9" />
-                      <path d="M 0 160 Q 60 120 120 140 T 200 130 L 200 250 L 0 250 Z" fill="#1F211D" />
-                      <path d="M 0 190 Q 70 160 130 180 T 200 170 L 200 250 L 0 250 Z" fill="#77766C" opacity="0.6" />
-                      <text x="20" y="230" fontFamily="sans-serif" fontSize="7" fill="#FFFFFF" letterSpacing="0.12em">
-                        PERSONAL PHOTOGRAPH
-                      </text>
-                    </svg>
-                  </div>
-                </div>
-
-                <div className="pt-2 flex items-center justify-between text-[9px] text-[#77766C] font-mono uppercase tracking-wider">
-                  <span>Custom Mounted</span>
-                  <span>Ready to Hang</span>
+              {/* Physical Mockup of an uploaded photograph mounted in an A4 frame */}
+              <div className="relative z-10 w-full max-w-[258px] aspect-[210/297] bg-[#191A17] dark:bg-[#F5F1E8] p-[11px] sm:p-[13px] rounded-[1px] ring-1 ring-black/15 dark:ring-white/25 shadow-[0_24px_48px_-14px_rgba(31,33,29,0.28)] dark:shadow-[0_28px_56px_-10px_rgba(0,0,0,0.85)] transition-colors duration-300">
+                <div className="relative w-full h-full overflow-hidden shadow-[inset_0_1px_6px_rgba(0,0,0,0.28)]">
+                  <img
+                    src={
+                      new URL(
+                        '../assets/images/custom_studio_portrait_1794567541133.jpg',
+                        import.meta.url
+                      ).href
+                    }
+                    alt="Custom mounted golden-hour courtyard photograph inside a handcrafted SAWAH A4 frame"
+                    referrerPolicy="no-referrer"
+                    decoding="async"
+                    className="w-full h-full object-cover block"
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.20)_0%,rgba(255,255,255,0.03)_45%,transparent_65%)]"
+                    aria-hidden="true"
+                  />
                 </div>
               </div>
             </div>
 
             {/* Editorial Content */}
-            <div className="lg:col-span-7 p-8 sm:p-12 lg:p-16 space-y-6">
-              <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#F15B3B]">
+            <div className="lg:col-span-7 p-7 sm:p-11 lg:p-14 flex flex-col justify-center space-y-6">
+              <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C]">
+                <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
                 <span>CUSTOM STUDIO</span>
-                <span className="text-[#3A3F33]">/</span>
+                <span className="text-[#DED8CC]">/</span>
                 <span>A4 FRAMING</span>
               </div>
 
-              <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-white font-normal leading-tight">
+              <h2 className="font-serif text-3xl sm:text-4xl lg:text-[46px] text-[#1F211D] font-normal leading-[1.08] tracking-tight">
                 Put your photo in the picture.
               </h2>
 
-              <div className="space-y-4 text-sm sm:text-base text-[#DED8CC] leading-relaxed max-w-xl">
+              <div className="space-y-3.5 text-sm sm:text-base text-[#1F211D]/80 leading-relaxed max-w-xl">
                 <p>
                   You do not need to hunt down a photo printer and then search for a framer. Upload your photograph directly in our Studio, adjust the crop, and preview it live inside an A4 frame.
                 </p>
@@ -357,19 +368,47 @@ export const HomePage: React.FC = () => {
                 </p>
               </div>
 
-              <p className="text-xs font-mono text-[#DED8CC] pt-1">
-                Complimentary photo printing and hand-mounting are included at no extra cost. Standard bundle pricing applies.
-              </p>
+              {/* Editorial Specs Strip */}
+              <div className="border-y border-[#DED8CC] py-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px] font-mono">
+                <div>
+                  <span className="block text-[#77766C] text-[10px] uppercase tracking-[0.12em]">
+                    Photo Printing
+                  </span>
+                  <span className="text-[#1F211D] font-medium">
+                    Glossy Print Included
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[#77766C] text-[10px] uppercase tracking-[0.12em]">
+                    Front Glazing
+                  </span>
+                  <span className="text-[#1F211D] font-medium">
+                    Shatterproof Acrylic
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[#77766C] text-[10px] uppercase tracking-[0.12em]">
+                    Mounting
+                  </span>
+                  <span className="text-[#1F211D] font-medium">
+                    Hook Ready to Hang
+                  </span>
+                </div>
+              </div>
 
-              <div className="pt-2">
+              <div className="pt-1 flex flex-wrap items-center gap-4 sm:gap-5">
                 <Link
                   href="/custom-frame"
-                  className="px-7 py-4 bg-[#F15B3B] text-white text-xs font-semibold tracking-[0.12em] uppercase rounded-[2px] hover:bg-[#E04F30] active:translate-y-[1px] transition-all inline-flex items-center gap-2.5 cursor-pointer shadow-xs"
+                  className="px-7 py-4 bg-[#F15B3B] text-[#FFFFFF] text-xs font-semibold tracking-[0.12em] uppercase rounded-[2px] hover:bg-[#E04F30] active:translate-y-[1px] transition-all inline-flex items-center gap-2.5 cursor-pointer shadow-xs"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   <span>Open Custom Frame Studio</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
+
+                <span className="text-xs font-mono text-[#77766C]">
+                  Complimentary mounting · From ৳499
+                </span>
               </div>
             </div>
           </div>

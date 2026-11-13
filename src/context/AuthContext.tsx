@@ -251,11 +251,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!user || !isSupabaseConfigured()) return null;
     try {
       if (address.isDefault) {
-        // Reset previous defaults
-        await supabase
+        const { error: resetError } = await supabase
           .from('customer_addresses')
           .update({ is_default: false })
           .eq('user_id', user.id);
+        if (resetError) throw resetError;
       }
 
       const { data, error } = await supabase
@@ -273,7 +273,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .select()
         .single();
 
-      if (error || !data) throw error;
+      if (error || !data) throw error || new Error('Failed to save address.');
 
       const created: CustomerAddress = {
         id: data.id,
@@ -291,7 +291,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return created;
     } catch (err) {
       console.error('Error adding address:', err);
-      return null;
+      throw err;
     }
   };
 
@@ -299,10 +299,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!user || !isSupabaseConfigured()) return null;
     try {
       if (address.isDefault) {
-        await supabase
+        const { error: resetError } = await supabase
           .from('customer_addresses')
           .update({ is_default: false })
           .eq('user_id', user.id);
+        if (resetError) throw resetError;
       }
 
       const updatePayload: Record<string, any> = {};
@@ -322,7 +323,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .select()
         .single();
 
-      if (error || !data) throw error;
+      if (error || !data) throw error || new Error('Failed to update address.');
 
       const updated: CustomerAddress = {
         id: data.id,
@@ -346,24 +347,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     } catch (err) {
       console.error('Error updating address:', err);
-      return null;
+      throw err;
     }
   };
 
   const deleteAddress = async (id: string) => {
     if (!user || !isSupabaseConfigured()) return;
     try {
-      await supabase.from('customer_addresses').delete().eq('id', id).eq('user_id', user.id);
+      const { error } = await supabase
+        .from('customer_addresses')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', user.id);
+      if (error) throw error;
       setAddresses((prev) => prev.filter((a) => a.id !== id));
     } catch (err) {
       console.error('Error deleting address:', err);
+      throw err;
     }
   };
 
   const updateProfile = async (updates: Partial<CustomerProfile>) => {
     if (!user || !isSupabaseConfigured()) return;
     try {
-      await supabase
+      const { error } = await supabase
         .from('customer_profiles')
         .update({
           full_name: updates.fullName,
@@ -374,9 +381,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         })
         .eq('id', user.id);
 
+      if (error) throw error;
+
       setProfile((prev) => (prev ? { ...prev, ...updates } : null));
     } catch (err) {
       console.error('Error updating profile:', err);
+      throw err;
     }
   };
 

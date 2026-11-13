@@ -69,15 +69,31 @@ export function Settings() {
   const addItem = (type: 'product' | 'frame') => {
     if (!settings) return;
     if (type === 'product' && newProduct.trim()) {
+      const candidate = newProduct.trim();
+      const exists = settings.productTypes.some(
+        (item) => item.trim().toLowerCase() === candidate.toLowerCase()
+      );
+      if (exists) {
+        toast.error('Duplicate Product', `"${candidate}" is already in the list.`);
+        return;
+      }
       setSettings({
         ...settings,
-        productTypes: [...settings.productTypes, newProduct.trim()]
+        productTypes: [...settings.productTypes, candidate]
       });
       setNewProduct('');
     } else if (type === 'frame' && newFrame.trim()) {
+      const candidate = newFrame.trim();
+      const exists = settings.frameColors.some(
+        (item) => item.trim().toLowerCase() === candidate.toLowerCase()
+      );
+      if (exists) {
+        toast.error('Duplicate Frame Color', `"${candidate}" is already in the list.`);
+        return;
+      }
       setSettings({
         ...settings,
-        frameColors: [...settings.frameColors, newFrame.trim()]
+        frameColors: [...settings.frameColors, candidate]
       });
       setNewFrame('');
     }
@@ -115,13 +131,14 @@ export function Settings() {
     setSettings({ ...settings, packagingItems: newList });
   };
 
-  const updateProductCost = (product: string, cost: number) => {
+  const updateProductCost = (product: string, rawCost: string) => {
     if (!settings) return;
+    const parsed = rawCost === '' ? 0 : Math.max(0, Number(rawCost));
     setSettings({
       ...settings,
       productCosts: {
         ...(settings.productCosts || {}),
-        [product]: cost
+        [product]: Number.isFinite(parsed) ? parsed : 0
       }
     });
   };
@@ -202,19 +219,27 @@ export function Settings() {
               <div>
                 <label className="label">Default Unit Price</label>
                 <input 
-                  type="number" 
+                  type="number"
+                  min="0"
                   className="input-field"
                   value={settings.defaultUnitPrice}
-                  onChange={(e) => setSettings({ ...settings, defaultUnitPrice: Number(e.target.value) })}
+                  onChange={(e) => {
+                    const parsed = e.target.value === '' ? 0 : Math.max(0, Number(e.target.value));
+                    setSettings({ ...settings, defaultUnitPrice: Number.isFinite(parsed) ? parsed : 0 });
+                  }}
                 />
               </div>
               <div>
                 <label className="label">Default Delivery</label>
                 <input 
-                  type="number" 
+                  type="number"
+                  min="0"
                   className="input-field"
                   value={settings.defaultDeliveryCharge}
-                  onChange={(e) => setSettings({ ...settings, defaultDeliveryCharge: Number(e.target.value) })}
+                  onChange={(e) => {
+                    const parsed = e.target.value === '' ? 0 : Math.max(0, Number(e.target.value));
+                    setSettings({ ...settings, defaultDeliveryCharge: Number.isFinite(parsed) ? parsed : 0 });
+                  }}
                 />
               </div>
             </div>
@@ -232,9 +257,15 @@ export function Settings() {
                 className="input-field"
                 value={newFrame}
                 onChange={(e) => setNewFrame(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && addItem('frame')}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addItem('frame');
+                  }
+                }}
               />
               <button 
+                type="button"
                 onClick={() => addItem('frame')}
                 className="p-2 bg-sawah-cream text-sawah-bg rounded-md hover:bg-sawah-cream-hover transition-colors"
               >
@@ -311,9 +342,15 @@ export function Settings() {
                 className="input-field"
                 value={newProduct}
                 onChange={(e) => setNewProduct(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && addItem('product')}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addItem('product');
+                  }
+                }}
               />
               <button 
+                type="button"
                 onClick={() => addItem('product')}
                 className="p-2 bg-sawah-cream text-sawah-bg rounded-md hover:bg-sawah-cream-hover transition-colors"
               >
@@ -325,14 +362,16 @@ export function Settings() {
               {settings.productTypes.map((product, idx) => (
                 <motion.div 
                   layout
-                  key={product}
+                  key={`${product}-${idx}`}
                   className="space-y-2"
                 >
                   <div className="flex items-center justify-between p-3 bg-sawah-sidebar border border-sawah-border rounded-md group">
                     <span className="font-medium text-sm">{product}</span>
                     <button 
+                      type="button"
                       onClick={() => removeItem('product', idx)}
-                      className="text-sawah-muted hover:text-sawah-danger transition-colors opacity-0 group-hover:opacity-100"
+                      aria-label={`Remove product type ${product}`}
+                      className="text-sawah-muted hover:text-sawah-danger transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                     >
                       <Trash2 size={16} />
                     </button>
@@ -341,9 +380,10 @@ export function Settings() {
                     <label className="text-[10px] font-bold text-sawah-muted uppercase w-20">Cost (৳)</label>
                     <input 
                       type="number"
+                      min="0"
                       className="input-field py-1 px-3 text-sm w-32"
                       value={settings.productCosts?.[product] || 0}
-                      onChange={(e) => updateProductCost(product, Number(e.target.value))}
+                      onChange={(e) => updateProductCost(product, e.target.value)}
                       placeholder="Cost Price"
                     />
                   </div>

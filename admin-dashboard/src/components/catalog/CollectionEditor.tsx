@@ -52,18 +52,42 @@ export const CollectionEditor: React.FC<CollectionEditorProps> = ({
   const [isPurchasable, setIsPurchasable] = useState(false);
   const [sortOrder, setSortOrder] = useState(0);
   const [memberProductIds, setMemberProductIds] = useState<string[]>([]);
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(Boolean(collectionId));
+
+  const resetFormToDefault = () => {
+    setTitle('');
+    setSlug('');
+    setSlugManuallyEdited(false);
+    setTagline('');
+    setDescription('');
+    setLeadStory('');
+    setCuratorialNote('');
+    setCoverImageKey(null);
+    setStatus('draft');
+    setFeatured(false);
+    setIsPurchasable(false);
+    setSortOrder(0);
+    setMemberProductIds([]);
+  };
 
   useEffect(() => {
+    let cancelled = false;
     async function loadData() {
+      if (collectionId) {
+        setLoading(true);
+      }
       try {
         const prods = await fetchProducts();
+        if (cancelled) return;
         setAvailableProducts(prods);
 
         if (collectionId) {
           const col = await fetchCollection(collectionId);
+          if (cancelled) return;
           if (col) {
             setTitle(col.title);
             setSlug(col.slug);
+            setSlugManuallyEdited(true);
             setTagline(col.tagline || '');
             setDescription(col.description || '');
             setLeadStory(col.lead_story || '');
@@ -75,19 +99,28 @@ export const CollectionEditor: React.FC<CollectionEditorProps> = ({
             setSortOrder(col.sort_order || 0);
             setMemberProductIds(col.product_ids || []);
           }
+        } else {
+          resetFormToDefault();
         }
       } catch (err: any) {
-        showToast(`Failed to load collection: ${err.message}`, 'error');
+        if (!cancelled) {
+          showToast(`Failed to load collection: ${err.message}`, 'error');
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
     loadData();
+    return () => {
+      cancelled = true;
+    };
   }, [collectionId]);
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
-    if (!collectionId && !slug) {
+    if (!collectionId && !slugManuallyEdited) {
       const generated = val
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
@@ -146,8 +179,8 @@ export const CollectionEditor: React.FC<CollectionEditorProps> = ({
       return;
     }
 
-    if (isPurchasable && memberProductIds.length !== 2) {
-      showToast('Purchasable collections must contain exactly 2 frames for diptych pair bundle pricing.', 'error');
+    if (isPurchasable && memberProductIds.length < 2) {
+      showToast('Purchasable collections must contain at least 2 frames for bundle pricing.', 'error');
       return;
     }
 
@@ -283,7 +316,11 @@ export const CollectionEditor: React.FC<CollectionEditorProps> = ({
                   type="text"
                   required
                   value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSlug(val);
+                    setSlugManuallyEdited(val.trim().length > 0);
+                  }}
                   placeholder="e.g. black-collection"
                   className="input-field font-mono text-xs"
                 />
@@ -478,10 +515,15 @@ export const CollectionEditor: React.FC<CollectionEditorProps> = ({
                 />
                 <div>
                   <span className="text-xs font-medium text-sawah-cream block">
-                    Purchasable 2-Frame Bundle
+                    Purchasable Multi-Frame Bundle
                   </span>
                   <span className="text-[11px] text-sawah-muted block mt-0.5 leading-relaxed">
-                    When checked, customers can buy the complete set with 1 click. Automatically applies official ৳899 pair pricing (Save ৳99) and decomposes into physical frames during checkout.
+                    {(() => {
+                      const count = Math.max(2, memberProductIds.length);
+                      const bundlePrice = 499 + (count - 1) * 400;
+                      const savings = (count - 1) * 99;
+                      return `When checked, customers can buy the complete set with 1 click. Applies sequential bundle pricing (${count} frames = ৳${bundlePrice}, Save ৳${savings}) and decomposes into physical frames during checkout.`;
+                    })()}
                   </span>
                 </div>
               </label>
@@ -505,8 +547,13 @@ export const CollectionEditor: React.FC<CollectionEditorProps> = ({
               <label className="label">Display Priority (Sort Order)</label>
               <input
                 type="number"
+                min="0"
+                step="1"
                 value={sortOrder}
-                onChange={(e) => setSortOrder(parseInt(e.target.value, 10) || 0)}
+                onChange={(e) => {
+                  const parsed = parseInt(e.target.value, 10);
+                  setSortOrder(Number.isFinite(parsed) ? Math.max(0, parsed) : 0);
+                }}
                 className="input-field font-mono text-xs"
               />
             </div>

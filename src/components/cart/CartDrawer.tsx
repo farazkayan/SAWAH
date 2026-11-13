@@ -1,9 +1,73 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useCart } from '../../context/CartContext';
 import { useRouter } from '../../context/RouterContext';
 import { formatPrice, amountNeededForFreeDelivery } from '../../utils/pricing';
+import { clampFrameQuantity, normalizeFrameQuantity } from '../../utils/catalog';
 import { ProductMedia } from '../ui/ProductMedia';
 import { X, Minus, Plus, Trash2, ArrowRight } from 'lucide-react';
+
+const CartQuantityControl: React.FC<{
+  itemId: string;
+  itemName: string;
+  quantity: number;
+  onUpdate: (id: string, qty: number) => void;
+}> = ({ itemId, itemName, quantity, onUpdate }) => {
+  const [draftQty, setDraftQty] = useState<string>(String(quantity));
+
+  useEffect(() => {
+    setDraftQty(String(quantity));
+  }, [quantity]);
+
+  const commitDraft = (raw: string) => {
+    const normalized = normalizeFrameQuantity(raw, 999);
+    if (normalized !== null) {
+      onUpdate(itemId, normalized);
+      setDraftQty(String(normalized));
+    } else {
+      setDraftQty(String(quantity));
+    }
+  };
+
+  return (
+    <div className="flex items-center border border-[#DED8CC] bg-white rounded-[1px]">
+      <button
+        type="button"
+        onClick={() => onUpdate(itemId, clampFrameQuantity(quantity - 1, 1, 999))}
+        disabled={quantity <= 1}
+        aria-label="Decrease quantity"
+        className="px-2 py-1 text-[#1F211D] hover:bg-[#F4F0E8] disabled:opacity-30 cursor-pointer"
+      >
+        <Minus className="w-3 h-3" />
+      </button>
+      <input
+        type="number"
+        min="1"
+        max="999"
+        value={draftQty}
+        onChange={(e) => {
+          const raw = e.target.value;
+          setDraftQty(raw);
+          const normalized = normalizeFrameQuantity(raw, 999);
+          if (normalized !== null) {
+            onUpdate(itemId, normalized);
+          }
+        }}
+        onBlur={() => commitDraft(draftQty)}
+        aria-label={`${itemName} quantity`}
+        className="w-10 text-center text-xs font-mono font-semibold text-[#1F211D] tabular-nums focus:outline-hidden py-0.5 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+      />
+      <button
+        type="button"
+        onClick={() => onUpdate(itemId, clampFrameQuantity(quantity + 1, 1, 999))}
+        disabled={quantity >= 999}
+        aria-label="Increase quantity"
+        className="px-2 py-1 text-[#1F211D] hover:bg-[#F4F0E8] disabled:opacity-30 cursor-pointer"
+      >
+        <Plus className="w-3 h-3" />
+      </button>
+    </div>
+  );
+};
 
 export const CartDrawer: React.FC = () => {
   const {
@@ -166,36 +230,12 @@ export const CartDrawer: React.FC = () => {
                   </div>
 
                   <div className="flex items-center justify-between pt-2">
-                    <div className="flex items-center border border-[#DED8CC] bg-white rounded-[1px]">
-                      <button
-                        onClick={() => updateQuantity(item.id, Math.max(1, item.quantity - 1))}
-                        aria-label="Decrease quantity"
-                        className="px-2 py-1 text-[#1F211D] hover:bg-[#F4F0E8] cursor-pointer"
-                      >
-                        <Minus className="w-3 h-3" />
-                      </button>
-                      <input
-                        type="number"
-                        min="1"
-                        max="999"
-                        value={item.quantity}
-                        onChange={(e) => {
-                          const val = parseInt(e.target.value, 10);
-                          if (Number.isSafeInteger(val) && val >= 1) {
-                            updateQuantity(item.id, val);
-                          }
-                        }}
-                        aria-label={`${item.name} quantity`}
-                        className="w-10 text-center text-xs font-mono font-semibold text-[#1F211D] tabular-nums focus:outline-hidden py-0.5 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                      />
-                      <button
-                        onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                        aria-label="Increase quantity"
-                        className="px-2 py-1 text-[#1F211D] hover:bg-[#F4F0E8] cursor-pointer"
-                      >
-                        <Plus className="w-3 h-3" />
-                      </button>
-                    </div>
+                    <CartQuantityControl
+                      itemId={item.id}
+                      itemName={item.name}
+                      quantity={item.quantity}
+                      onUpdate={updateQuantity}
+                    />
 
                     <span className="text-[11px] text-[#77766C] font-mono">
                       {item.isCollection

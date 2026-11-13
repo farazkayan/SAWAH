@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { SITE_CONFIG } from '../data/site-config';
-import { CheckCircle2, MessageCircle, Mail, Phone } from 'lucide-react';
+import { validateBangladeshiPhone } from '../utils/pricing';
+import { CheckCircle2, MessageCircle, Mail, Phone, AlertCircle } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
 import { getOrganizationSchema } from '../data/seo-config';
 
@@ -10,10 +11,24 @@ export const ContactPage: React.FC = () => {
   const [dimensions, setDimensions] = useState('');
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !phone.trim()) return;
+    setFormError(null);
+
+    if (!name.trim()) {
+      setFormError('Please enter your name.');
+      return;
+    }
+
+    const phoneCheck = validateBangladeshiPhone(phone);
+    if (!phoneCheck.valid) {
+      setFormError(phoneCheck.error || 'Please enter a valid 11-digit Bangladeshi mobile number.');
+      return;
+    }
+
+    setPhone(phoneCheck.normalized);
     setSubmitted(true);
   };
 
@@ -65,6 +80,7 @@ export const ContactPage: React.FC = () => {
                   <button
                     onClick={() => {
                       setSubmitted(false);
+                      setFormError(null);
                       setName('');
                       setPhone('');
                       setDimensions('');
@@ -76,10 +92,20 @@ export const ContactPage: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+                <form onSubmit={handleSubmit} className="space-y-4 text-xs" noValidate>
                   <h3 className="font-serif text-2xl font-normal text-[#1F211D] mb-4">
                     Send Us a Message
                   </h3>
+
+                  {formError && (
+                    <div
+                      role="alert"
+                      className="p-3 bg-red-50 border border-red-200 text-red-800 rounded-[2px] flex items-start gap-2"
+                    >
+                      <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                      <span>{formError}</span>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -90,7 +116,10 @@ export const ContactPage: React.FC = () => {
                         type="text"
                         required
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          if (formError) setFormError(null);
+                        }}
                         placeholder="Your name"
                         className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
                       />
@@ -104,7 +133,10 @@ export const ContactPage: React.FC = () => {
                         type="tel"
                         required
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
+                        onChange={(e) => {
+                          setPhone(e.target.value);
+                          if (formError) setFormError(null);
+                        }}
                         placeholder="01712-345678"
                         className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
                       />

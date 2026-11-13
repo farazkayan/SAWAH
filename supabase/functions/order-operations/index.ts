@@ -176,9 +176,9 @@ Deno.serve(async (req) => {
           frameColor = "Black",
           designSelected = "Standard Print",
           quantity = 1,
-          unitPrice = 480,
+          unitPrice = 499,
           totalPrice,
-          deliveryCharge = 60,
+          deliveryCharge = 70,
           grandTotal,
           amountReceived = 0,
           balanceDue,
@@ -189,8 +189,8 @@ Deno.serve(async (req) => {
           notes,
         } = manualOrderData;
 
-        const calculatedTotal = totalPrice || (quantity * unitPrice);
-        const calculatedGrand = grandTotal || (calculatedTotal + deliveryCharge);
+        const calculatedTotal = totalPrice ?? (quantity * unitPrice);
+        const calculatedGrand = grandTotal ?? (calculatedTotal + deliveryCharge);
         const calculatedBalance = balanceDue !== undefined ? balanceDue : (calculatedGrand - amountReceived);
 
         const orderPayload = {
@@ -423,9 +423,9 @@ Deno.serve(async (req) => {
               .map((cp: any) => cp.product)
               .filter((p: any) => p && p.status === "published");
 
-            if (rawMembers.length !== 2) {
+            if (rawMembers.length < 2) {
               return new Response(
-                JSON.stringify({ error: `Purchasable collection "${collection.title}" must contain exactly 2 published frames.` }),
+                JSON.stringify({ error: `Purchasable collection "${collection.title}" must contain at least 2 published frames.` }),
                 { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
               );
             }

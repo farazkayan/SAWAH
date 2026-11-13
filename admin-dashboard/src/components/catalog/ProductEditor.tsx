@@ -68,10 +68,35 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
   const [currentProduct, setCurrentProduct] = useState<AdminProduct | null>(null);
 
   const [effectiveProductId, setEffectiveProductId] = useState<string | undefined>(productId);
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(Boolean(productId));
+
+  const resetFormToDefault = () => {
+    setName('');
+    setSlug('');
+    setSlugManuallyEdited(false);
+    setTagline('');
+    setDescription('');
+    setBasePrice(499);
+    setStatus('draft');
+    setDimensions('210 × 297 mm');
+    setFinish('black');
+    setOrientation('portrait');
+    setProfileDepth('24mm');
+    setProfileWidth('20mm');
+    setGlazing('Clear Optical Acrylic Glazing');
+    setWeightEstimate('1.1 kg');
+    setFeatured(false);
+    setSortOrder(0);
+    setSelectedCollections([]);
+    setImages([]);
+    setEffectiveProductId(undefined);
+    setCurrentProduct(null);
+  };
 
   const populateFromStaged = (item: StagedProduct) => {
     setName(item.name);
     setSlug(item.slug);
+    setSlugManuallyEdited(Boolean(item.slug));
     setTagline(item.tagline || '');
     setDescription(item.description || '');
     setBasePrice(item.base_price || 499);
@@ -105,20 +130,27 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
   }, [productId]);
 
   useEffect(() => {
+    let cancelled = false;
     async function loadInitial() {
+      if (productId) {
+        setLoading(true);
+      }
       try {
         const cols = await fetchCollections();
+        if (cancelled) return;
         setCollections(cols);
 
         if (productId) {
           const prod = await fetchProduct(productId);
+          if (cancelled) return;
           if (prod) {
             setCurrentProduct(prod);
             setName(prod.name);
             setSlug(prod.slug);
+            setSlugManuallyEdited(true);
             setTagline(prod.tagline || '');
             setDescription(prod.description || '');
-            setBasePrice(prod.base_price || 499);
+            setBasePrice(prod.base_price ?? 499);
             setStatus(prod.status);
             setDimensions(prod.dimensions || '');
             setFinish(prod.finish || 'black');
@@ -132,20 +164,29 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
             setSelectedCollections(prod.collection_ids || []);
             setImages(prod.images || []);
           }
+        } else if (!stagedQueue || stagedQueue.length === 0) {
+          resetFormToDefault();
         }
       } catch (err: any) {
-        showToast(`Error loading data: ${err.message}`, 'error');
+        if (!cancelled) {
+          showToast(`Error loading data: ${err.message}`, 'error');
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
     loadInitial();
+    return () => {
+      cancelled = true;
+    };
   }, [productId]);
 
-  // Auto slug generator if user is creating a new product and hasn't manually overwritten slug
+  // Auto slug generator if user is creating a new product and hasn't manually edited slug
   const handleNameChange = (val: string) => {
     setName(val);
-    if (!productId && !slug) {
+    if (!productId && !effectiveProductId && !slugManuallyEdited) {
       const generated = val
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
@@ -378,7 +419,11 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
                   type="text"
                   required
                   value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSlug(val);
+                    setSlugManuallyEdited(val.trim().length > 0);
+                  }}
                   placeholder="e.g. a4-black-portrait"
                   className="input-field font-mono text-xs"
                 />
@@ -395,7 +440,10 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
                   step="1"
                   required
                   value={basePrice}
-                  onChange={(e) => setBasePrice(parseInt(e.target.value, 10) || 0)}
+                  onChange={(e) => {
+                    const parsed = parseInt(e.target.value, 10);
+                    setBasePrice(Number.isFinite(parsed) ? Math.max(0, parsed) : 0);
+                  }}
                   className="input-field font-mono"
                 />
                 <span className="text-[10px] text-sawah-muted mt-1 block">
@@ -513,8 +561,13 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
               <label className="label">Display Priority (Sort Order)</label>
               <input
                 type="number"
+                min="0"
+                step="1"
                 value={sortOrder}
-                onChange={(e) => setSortOrder(parseInt(e.target.value, 10) || 0)}
+                onChange={(e) => {
+                  const parsed = parseInt(e.target.value, 10);
+                  setSortOrder(Number.isFinite(parsed) ? Math.max(0, parsed) : 0);
+                }}
                 className="input-field font-mono text-xs"
               />
               <span className="text-[10px] text-sawah-muted mt-1 block">

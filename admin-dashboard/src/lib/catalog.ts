@@ -321,7 +321,8 @@ export async function createProduct(payload: Partial<AdminProduct> & { collectio
       product_id: newProd.id,
       sort_order: idx,
     }));
-    await supabase.from('collection_products').insert(junctionRows);
+    const { error: linkErr } = await supabase.from('collection_products').insert(junctionRows);
+    if (linkErr) throw linkErr;
   }
 
   return newProd;
@@ -353,14 +354,16 @@ export async function updateProduct(
 
   if (collection_ids !== undefined) {
     // Synchronize collections
-    await supabase.from('collection_products').delete().eq('product_id', id);
+    const { error: unlinkErr } = await supabase.from('collection_products').delete().eq('product_id', id);
+    if (unlinkErr) throw unlinkErr;
     if (collection_ids.length > 0) {
       const junctionRows = collection_ids.map((colId, idx) => ({
         collection_id: colId,
         product_id: id,
         sort_order: idx,
       }));
-      await supabase.from('collection_products').insert(junctionRows);
+      const { error: relinkErr } = await supabase.from('collection_products').insert(junctionRows);
+      if (relinkErr) throw relinkErr;
     }
   }
 
@@ -630,17 +633,22 @@ export async function fetchCollections(): Promise<AdminCollection[]> {
     .from('collections')
     .select(`
       *,
-      collection_products(product_id)
+      collection_products(product_id, sort_order)
     `)
     .order('sort_order', { ascending: true });
 
   if (error) throw error;
 
-  return (cols || []).map((c: any) => ({
-    ...c,
-    product_count: (c.collection_products || []).length,
-    product_ids: (c.collection_products || []).map((cp: any) => cp.product_id),
-  }));
+  return (cols || []).map((c: any) => {
+    const sortedLinks = [...(c.collection_products || [])].sort(
+      (a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
+    );
+    return {
+      ...c,
+      product_count: sortedLinks.length,
+      product_ids: sortedLinks.map((cp: any) => cp.product_id),
+    };
+  });
 }
 
 export async function fetchCollection(id: string): Promise<AdminCollection | null> {
@@ -652,7 +660,7 @@ export async function fetchCollection(id: string): Promise<AdminCollection | nul
     .from('collections')
     .select(`
       *,
-      collection_products(product_id)
+      collection_products(product_id, sort_order)
     `)
     .eq('id', id)
     .maybeSingle();
@@ -660,10 +668,14 @@ export async function fetchCollection(id: string): Promise<AdminCollection | nul
   if (error) throw error;
   if (!data) return null;
 
+  const sortedLinks = [...(data.collection_products || [])].sort(
+    (a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
+  );
+
   return {
     ...data,
-    product_count: (data.collection_products || []).length,
-    product_ids: (data.collection_products || []).map((cp: any) => cp.product_id),
+    product_count: sortedLinks.length,
+    product_ids: sortedLinks.map((cp: any) => cp.product_id),
   };
 }
 
@@ -721,7 +733,8 @@ export async function createCollection(payload: Partial<AdminCollection> & { pro
       product_id: pid,
       sort_order: idx,
     }));
-    await supabase.from('collection_products').insert(junctionRows);
+    const { error: linkErr } = await supabase.from('collection_products').insert(junctionRows);
+    if (linkErr) throw linkErr;
   }
 
   return newCol;
@@ -752,14 +765,16 @@ export async function updateCollection(
   if (error) throw error;
 
   if (product_ids !== undefined) {
-    await supabase.from('collection_products').delete().eq('collection_id', id);
+    const { error: unlinkErr } = await supabase.from('collection_products').delete().eq('collection_id', id);
+    if (unlinkErr) throw unlinkErr;
     if (product_ids.length > 0) {
       const junctionRows = product_ids.map((pid, idx) => ({
         collection_id: id,
         product_id: pid,
         sort_order: idx,
       }));
-      await supabase.from('collection_products').insert(junctionRows);
+      const { error: relinkErr } = await supabase.from('collection_products').insert(junctionRows);
+      if (relinkErr) throw relinkErr;
     }
   }
 

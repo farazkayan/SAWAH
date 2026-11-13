@@ -310,6 +310,17 @@ html.dark a.bg-\[\#1F211D\] .text-white,
 html.dark button.bg-\[\#1F211D\] svg,
 html.dark a.bg-\[\#1F211D\] svg {
   color: #121312 !important;
+  stroke: #121312 !important;
+}
+
+html.dark .sawah-flow-btn:hover {
+  border-color: #F15B3B !important;
+  color: #FFFFFF !important;
+}
+
+html.dark .sawah-flow-btn:hover svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
 }
 
 /* Outline / Secondary action buttons */
@@ -328,6 +339,7 @@ html.dark button.bg-white.border:hover,
 html.dark a.bg-white.border:hover {
   background-color: #272A25 !important;
   border-color: #F5F0DC !important;
+  color: #F5F0DC !important;
 }
 
 /* 9. Form Controls & Inputs */

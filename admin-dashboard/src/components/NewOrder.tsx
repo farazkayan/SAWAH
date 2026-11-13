@@ -1,4 +1,4 @@
-import { useState, useEffect, FormEvent, ChangeEvent } from 'react';
+import { useState, useEffect, useRef, FormEvent, ChangeEvent } from 'react';
 import { useAuth } from '../lib/AuthContext';
 import { createOrder, getOrdersByPhone } from '../lib/orders';
 import { getAdminSettings } from '../lib/settings';
@@ -26,6 +26,15 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
   const [packagingItems, setPackagingItems] = useState<string[]>([]);
   const [lookupResults, setLookupResults] = useState<Order[]>([]);
   const [isLookingUp, setIsLookingUp] = useState(false);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -37,8 +46,8 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
     frameColor: STATIC_FRAME_COLORS[0],
     designSelected: '',
     quantity: 1,
-    unitPrice: 480,
-    deliveryCharge: 60,
+    unitPrice: 499,
+    deliveryCharge: 70,
     deliveryMethod: DELIVERY_METHODS[0],
     estimatedDeliveryDate: '',
     specialNotes: '',
@@ -56,8 +65,8 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
           setPackagingItems(settings.packagingItems || []);
           setFormData(prev => ({
             ...prev,
-            unitPrice: settings.defaultUnitPrice || 480,
-            deliveryCharge: settings.defaultDeliveryCharge || 60,
+            unitPrice: settings.defaultUnitPrice ?? 499,
+            deliveryCharge: settings.defaultDeliveryCharge ?? 70,
             productType: settings.productTypes?.[0] || STATIC_PRODUCT_TYPES[0],
             frameColor: settings.frameColors?.[0] || STATIC_FRAME_COLORS[0],
           }));
@@ -65,35 +74,38 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
       } catch (err) {
         console.error('Settings load failed:', err);
         // Defaults already set
-      } finally {
-        // No loading state for settings specifically, but we could add one
       }
     }
     loadSettings();
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
     const normalizedPhone = formData.phone.replace(/\D/g, '');
     // For Bangladeshi numbers, standard is 11 digits (01XXXXXXXXX)
     // or 13/14 digits with country code (+8801XXXXXXXXX)
     if (normalizedPhone.length >= 11) {
-      handlePhoneLookup(normalizedPhone.slice(-11));
+      const targetPhone = normalizedPhone.slice(-11);
+      setIsLookingUp(true);
+      getOrdersByPhone(targetPhone)
+        .then((orders) => {
+          if (!cancelled) setLookupResults(orders);
+        })
+        .catch((err) => {
+          if (!cancelled) console.error('Lookup failed:', err);
+        })
+        .finally(() => {
+          if (!cancelled) setIsLookingUp(false);
+        });
     } else {
       setLookupResults([]);
-    }
-  }, [formData.phone]);
-
-  const handlePhoneLookup = async (phone: string) => {
-    setIsLookingUp(true);
-    try {
-      const orders = await getOrdersByPhone(phone);
-      setLookupResults(orders);
-    } catch (err) {
-      console.error('Lookup failed:', err);
-    } finally {
       setIsLookingUp(false);
     }
-  };
+
+    return () => {
+      cancelled = true;
+    };
+  }, [formData.phone]);
 
   const autofillFromOrder = (order: Order) => {
     setFormData(prev => ({
@@ -127,7 +139,7 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
       });
       setSuccess(true);
       toast.success('Order Created', `${newOrder?.id || 'Success!'} has been saved to Sawah records 🌿`);
-      setTimeout(() => {
+      redirectTimerRef.current = setTimeout(() => {
         onSuccess();
       }, 2000);
     } catch (err: any) {
@@ -159,11 +171,22 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+    if (name === 'quantity' || name === 'unitPrice' || name === 'deliveryCharge' || name === 'amountReceived') {
+      const parsed = value === '' ? 0 : Number(value);
+      const safeNum = Number.isFinite(parsed)
+        ? name === 'quantity'
+          ? Math.max(1, Math.floor(parsed))
+          : Math.max(0, parsed)
+        : name === 'quantity'
+          ? 1
+          : 0;
+      setFormData(prev => ({ ...prev, [name]: safeNum }));
+      return;
+    }
+
     setFormData(prev => ({
       ...prev,
-      [name]: name === 'quantity' || name === 'unitPrice' || name === 'deliveryCharge' || name === 'amountReceived' 
-        ? Number(value) 
-        : value
+      [name]: value
     }));
   };
 
@@ -380,7 +403,6 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
                 required 
                 value={formData.estimatedDeliveryDate}
                 onChange={handleInputChange}
-                pattern="\d{2}/\d{2}/\d{4}"
               />
             </div>
             <div className="col-span-2">
@@ -388,6 +410,7 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
               <input 
                 type="number" 
                 name="deliveryCharge"
+                min="0"
                 className="input-field" 
                 required 
                 value={formData.deliveryCharge}

@@ -26,6 +26,7 @@ import { ORDER_STATUSES } from '../constants';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from '../lib/toast';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { escapeHtml } from '../lib/order-analytics';
 
 interface OrderDetailProps {
   order: Order;
@@ -45,6 +46,23 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
   const [checklist, setChecklist] = useState<boolean[]>([]);
   const [orderItems, setOrderItems] = useState<any[]>([]);
   const [downloadingArtworkId, setDownloadingArtworkId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCurrentStatus(order.status);
+    setCourier(order.courier || '');
+    setTrackingNumber(order.trackingNumber || '');
+  }, [order.id, order.status, order.courier, order.trackingNumber]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDownWrapper);
+    function onKeyDownWrapper(e: KeyboardEvent) {
+      handleKeyDown(e);
+    }
+    return () => window.removeEventListener('keydown', onKeyDownWrapper);
+  }, [onClose]);
 
   useEffect(() => {
     async function init() {
@@ -128,7 +146,13 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
       if (res.ok) {
         const data = await res.json();
         if (data.downloadUrl) {
-          window.open(data.downloadUrl, '_blank');
+          const anchor = document.createElement('a');
+          anchor.href = data.downloadUrl;
+          anchor.target = '_blank';
+          anchor.rel = 'noopener noreferrer';
+          document.body.appendChild(anchor);
+          anchor.click();
+          document.body.removeChild(anchor);
           toast.success('Artwork Ready', 'High-res artwork link generated (expires in 15m).');
           return;
         }
@@ -184,13 +208,15 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
   };
 
   const handleChecklistToggle = async (index: number) => {
+    const previous = [...checklist];
     const updated = [...checklist];
     updated[index] = !updated[index];
     setChecklist(updated);
     try {
       await updateOrder(order.id, { packagingChecklist: updated });
-    } catch (err) {
-      console.error('Failed to save checklist');
+    } catch (err: any) {
+      setChecklist(previous);
+      toast.error('Checklist Not Saved', err?.message || 'Could not update packaging checklist.');
     }
   };
 
@@ -204,7 +230,13 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
     const message = `Assalamu Alaikum ${order.customerName},\n\nYour *Sawah* order is confirmed! 🌿\n\n📦 Order: *${order.id}*\n🖼 Product: ${order.productType} (${order.frameColor} Frame)\n🎨 Design: ${order.designSelected}\n📍 Delivery: ${order.deliveryMethod}\n🗓 Est. Date: ${formatDate(order.estimatedDeliveryDate)}\n\n💰 Grand Total: ৳${order.grandTotal}\n${order.balanceDue > 0 ? `⚠️ Balance Due: ৳${order.balanceDue}` : '✅ Fully Paid'}\n\nThank you for choosing Sawah. Your order is being packed with care. 🌿`;
     
     const url = `https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank');
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.target = '_blank';
+    anchor.rel = 'noopener noreferrer';
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
   };
 
   const handlePrint = async () => {
@@ -219,18 +251,14 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
       console.warn('Using default settings for print');
     }
 
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) return;
-
     const htmlContent = `
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Receipt - ${order.id}</title>
+          <title>Receipt - ${escapeHtml(order.id)}</title>
           <style>
-            @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&family=Playfair+Display:wght@700&display=swap');
             body { 
-              font-family: 'DM Sans', sans-serif; 
+              font-family: system-ui, -apple-system, sans-serif; 
               padding: 40px; 
               color: #2E3328;
               line-height: 1.5;
@@ -243,7 +271,7 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
             }
             .header { text-align: center; margin-bottom: 30px; }
             .header h1 { 
-              font-family: 'Playfair Display', serif; 
+              font-family: Georgia, serif; 
               font-size: 32px; 
               margin: 0; 
               letter-spacing: 4px;
@@ -263,24 +291,24 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
             .footer { text-align: center; margin-top: 40px; font-size: 12px; color: #888; border-top: 1px solid #eee; padding-top: 20px; }
           </style>
         </head>
-        <body onload="window.print()">
+        <body>
           <div class="receipt-container">
             <div class="header">
-              <h1>${businessName}</h1>
+              <h1>${escapeHtml(businessName)}</h1>
               <p>Aesthetic Lifestyle & Décor</p>
-              <p>${instagramHandle} (Instagram)</p>
+              <p>${escapeHtml(instagramHandle)} (Instagram)</p>
             </div>
             
             <div class="order-meta">
-              <span>Receipt #<b>${order.id}</b></span>
-              <span>${formatDate(order.createdAt)}</span>
+              <span>Receipt #<b>${escapeHtml(order.id)}</b></span>
+              <span>${escapeHtml(formatDate(order.createdAt))}</span>
             </div>
 
             <div class="section">
               <h3>Customer</h3>
-              <p><b>${order.customerName}</b></p>
-              <p>${order.phone}</p>
-              <p>${order.address}</p>
+              <p><b>${escapeHtml(order.customerName)}</b></p>
+              <p>${escapeHtml(order.phone)}</p>
+              <p>${escapeHtml(order.address)}${order.district ? `, ${escapeHtml(order.district)}` : ''}</p>
             </div>
 
             <table class="table">
@@ -293,10 +321,10 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
               <tbody>
                 <tr>
                   <td>
-                    <b>${order.productType}</b><br>
-                    <span style="font-size: 12px; color: #666;">Frame: ${order.frameColor} | Design: ${order.designSelected} | Qty: ${order.quantity}</span>
+                    <b>${escapeHtml(order.productType)}</b><br>
+                    <span style="font-size: 12px; color: #666;">Frame: ${escapeHtml(order.frameColor)} | Design: ${escapeHtml(order.designSelected)} | Qty: ${escapeHtml(order.quantity)}</span>
                   </td>
-                  <td style="text-align: right;">৳${order.totalPrice}</td>
+                  <td style="text-align: right;">৳${escapeHtml(order.totalPrice)}</td>
                 </tr>
               </tbody>
             </table>
@@ -304,23 +332,23 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
             <div class="totals">
               <div class="total-row">
                 <span>Subtotal</span>
-                <span>৳${order.totalPrice}</span>
+                <span>৳${escapeHtml(order.totalPrice)}</span>
               </div>
               <div class="total-row">
-                <span>Delivery (${order.deliveryMethod})</span>
-                <span>৳${order.deliveryCharge}</span>
+                <span>Delivery (${escapeHtml(order.deliveryMethod)})</span>
+                <span>৳${escapeHtml(order.deliveryCharge)}</span>
               </div>
               <div class="total-row grand">
                 <span>TOTAL</span>
-                <span>৳${order.grandTotal}</span>
+                <span>৳${escapeHtml(order.grandTotal)}</span>
               </div>
               <div class="total-row" style="margin-top: 10px; font-size: 12px;">
                 <span>Paid</span>
-                <span>৳${order.amountReceived}</span>
+                <span>৳${escapeHtml(order.amountReceived)}</span>
               </div>
               <div class="total-row" style="font-size: 12px; font-weight: bold;">
                 <span>Balance Due</span>
-                <span>৳${order.balanceDue}</span>
+                <span>৳${escapeHtml(order.balanceDue)}</span>
               </div>
             </div>
 
@@ -332,8 +360,34 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
       </html>
     `;
 
-    printWindow.document.write(htmlContent);
-    printWindow.document.close();
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.srcdoc = htmlContent;
+
+    const cleanup = () => {
+      if (iframe.parentNode) {
+        iframe.parentNode.removeChild(iframe);
+      }
+    };
+
+    iframe.onload = () => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch {
+        toast.error('Print Unavailable', 'Could not open system print dialog.');
+      } finally {
+        setTimeout(cleanup, 1000);
+      }
+    };
+
+    document.body.appendChild(iframe);
   };
 
   const handleDelete = async () => {
@@ -371,7 +425,9 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
             <p className="text-xs text-sawah-muted mt-1 uppercase tracking-widest">Added by {order.createdBy}</p>
           </div>
           <button 
+            type="button"
             onClick={onClose}
+            aria-label="Close order details"
             className="p-2 hover:bg-sawah-card rounded-full text-sawah-muted hover:text-sawah-cream transition-colors"
           >
             <X size={24} />
@@ -462,7 +518,7 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
                 <div className="flex gap-2 mt-2">
                   <MapPin size={14} className="text-sawah-muted mt-1 flex-shrink-0" />
                   <p className="text-sm text-sawah-muted leading-relaxed">
-                    {order.address}, {order.district}
+                    {order.address}{order.district ? `, ${order.district}` : ''}
                   </p>
                 </div>
               </div>

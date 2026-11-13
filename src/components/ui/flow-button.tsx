@@ -30,9 +30,9 @@ export function FlowButton({
   // Theme color styles tuned to Sawah brand palette
   const variantStyles = {
     ink: {
-      base: 'border-[#1F211D] bg-[#1F211D] text-[#F4F0E8] hover:border-[#F15B3B]',
+      base: 'border-[#1F211D] bg-[#1F211D] text-[#F4F0E8] hover:border-[#F15B3B] hover:text-white',
       circle: 'bg-[#F15B3B]',
-      arrow: 'stroke-[#F4F0E8] group-hover:stroke-white',
+      arrow: 'stroke-current group-hover:stroke-white',
     },
     terracotta: {
       base: 'border-[#F15B3B] bg-[#F15B3B] text-white hover:border-[#1F211D]',
@@ -75,7 +75,7 @@ export function FlowButton({
     </>
   );
 
-  const sharedClasses = `group relative inline-flex items-center justify-center gap-1 overflow-hidden rounded-[2px] border px-7 py-4 text-xs font-semibold uppercase tracking-[0.12em] cursor-pointer transition-all duration-[600ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:translate-y-[1px] shadow-xs select-none ${variantStyles.base} ${className}`;
+  const sharedClasses = `sawah-flow-btn group relative inline-flex items-center justify-center gap-1 overflow-hidden rounded-[2px] border px-7 py-4 text-xs font-semibold uppercase tracking-[0.12em] cursor-pointer transition-all duration-[600ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:translate-y-[1px] shadow-xs select-none ${variantStyles.base} ${className}`;
 
   if (href) {
     return (

@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { toast } from '../lib/toast';
 import { motion } from 'motion/react';
+import { calculateTotalRevenue, getLocalMonthKey } from '../lib/order-analytics';
 
 interface FinanceProps {
   onPageChange: (page: string) => void;
@@ -59,8 +60,9 @@ export function Finance({ onPageChange }: FinanceProps) {
   const [costs, setCosts] = useState('');
   const [farazPercent, setFarazPercent] = useState(50);
   const [arifeenPercent, setArifeenPercent] = useState(50);
+  const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
 
-  const currentMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
+  const currentMonth = getLocalMonthKey();
 
   useEffect(() => {
     const unsubOrders = subscribeToOrders(setOrders);
@@ -87,8 +89,7 @@ export function Finance({ onPageChange }: FinanceProps) {
   }, [currentMonth]);
 
   const stats = useMemo(() => {
-    const completedOrders = orders.filter(o => o.status === 'Completed');
-    const totalRevenue = completedOrders.reduce((sum, o) => sum + o.grandTotal, 0);
+    const totalRevenue = calculateTotalRevenue(orders);
     
     const monthly = calculateMonthlyFinancials(orders, settings, currentMonth);
     
@@ -110,7 +111,11 @@ export function Finance({ onPageChange }: FinanceProps) {
 
   const handleUpdateCosts = async () => {
     if (!settings) return;
-    const costNum = parseFloat(costs) || 0;
+    const costNum = parseFloat(costs);
+    if (!Number.isFinite(costNum) || costNum < 0) {
+      toast.error('Enter a valid non-negative monthly cost.');
+      return;
+    }
     const updatedSettings = {
       ...settings,
       monthlyCosts: {
@@ -118,12 +123,26 @@ export function Finance({ onPageChange }: FinanceProps) {
         [currentMonth]: costNum
       }
     };
-    await updateAdminSettings(updatedSettings);
-    toast.success('Costs updated successfully');
+    try {
+      await updateAdminSettings(updatedSettings);
+      toast.success('Costs updated successfully');
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update costs');
+    }
   };
 
   const handleUpdatePercentages = async () => {
     if (!settings) return;
+    if (
+      !Number.isFinite(farazPercent) ||
+      !Number.isFinite(arifeenPercent) ||
+      farazPercent < 0 ||
+      arifeenPercent < 0 ||
+      farazPercent + arifeenPercent !== 100
+    ) {
+      toast.error('Owner percentages must be non-negative and sum to 100%.');
+      return;
+    }
     const updatedSettings = {
       ...settings,
       ownerPercentages: {
@@ -131,8 +150,12 @@ export function Finance({ onPageChange }: FinanceProps) {
         arifeen: arifeenPercent
       }
     };
-    await updateAdminSettings(updatedSettings);
-    toast.success('Percentages updated successfully');
+    try {
+      await updateAdminSettings(updatedSettings);
+      toast.success('Percentages updated successfully');
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update percentages');
+    }
   };
 
   const handleAddEntry = async (type: 'reinvestments' | 'withdrawals' | 'investments') => {
@@ -142,18 +165,18 @@ export function Finance({ onPageChange }: FinanceProps) {
 
     if (type === 'reinvestments') {
       amount = parseFloat(reinvestmentAmount);
-      description = reinvestmentDesc;
+      description = reinvestmentDesc.trim();
     } else if (type === 'withdrawals') {
       amount = parseFloat(withdrawalAmount);
-      description = withdrawalDesc;
+      description = withdrawalDesc.trim();
     } else if (type === 'investments') {
       amount = parseFloat(investmentAmount);
-      description = investmentDesc;
+      description = investmentDesc.trim();
       investor = investmentInvestor;
     }
     
-    if (!amount || !description) {
-      toast.error('Amount and description are required');
+    if (!Number.isFinite(amount) || amount <= 0 || !description) {
+      toast.error('Positive amount and description are required');
       return;
     }
 
@@ -176,9 +199,9 @@ export function Finance({ onPageChange }: FinanceProps) {
   };
 
   const handleDeleteEntry = async (type: 'reinvestments' | 'withdrawals' | 'investments', id: string) => {
-    if (!confirm('Are you sure you want to delete this entry?')) return;
     try {
       await deleteFinanceEntry(type, id);
+      setConfirmDeleteKey(null);
       toast.success('Entry deleted successfully');
     } catch (e) {
       toast.error('Failed to delete entry');
@@ -474,9 +497,33 @@ export function Finance({ onPageChange }: FinanceProps) {
                     </div>
                     <div className="flex items-center gap-4">
                       <span className="font-semibold text-orange-400">৳{i.amount.toLocaleString()}</span>
-                      <button onClick={() => handleDeleteEntry('investments', i.id)} className="text-sawah-muted hover:text-sawah-danger transition-colors">
-                        <Trash2 size={16} />
-                      </button>
+                      {confirmDeleteKey === `investments:${i.id}` ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteEntry('investments', i.id)}
+                            className="bg-sawah-danger text-white text-[10px] font-bold uppercase px-2 py-1 rounded"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteKey(null)}
+                            className="text-sawah-muted text-[10px] uppercase px-1.5 py-1 hover:text-sawah-cream"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteKey(`investments:${i.id}`)}
+                          aria-label={`Delete investment ${i.description}`}
+                          className="text-sawah-muted hover:text-sawah-danger transition-colors"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -532,9 +579,33 @@ export function Finance({ onPageChange }: FinanceProps) {
                     </div>
                     <div className="flex items-center gap-4">
                       <span className="font-semibold text-blue-400">৳{r.amount.toLocaleString()}</span>
-                      <button onClick={() => handleDeleteEntry('reinvestments', r.id)} className="text-sawah-muted hover:text-sawah-danger transition-colors">
-                        <Trash2 size={16} />
-                      </button>
+                      {confirmDeleteKey === `reinvestments:${r.id}` ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteEntry('reinvestments', r.id)}
+                            className="bg-sawah-danger text-white text-[10px] font-bold uppercase px-2 py-1 rounded"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteKey(null)}
+                            className="text-sawah-muted text-[10px] uppercase px-1.5 py-1 hover:text-sawah-cream"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteKey(`reinvestments:${r.id}`)}
+                          aria-label={`Delete reinvestment ${r.description}`}
+                          className="text-sawah-muted hover:text-sawah-danger transition-colors"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -587,9 +658,33 @@ export function Finance({ onPageChange }: FinanceProps) {
                     </div>
                     <div className="flex items-center gap-4">
                       <span className="font-semibold text-sawah-danger">৳{w.amount.toLocaleString()}</span>
-                      <button onClick={() => handleDeleteEntry('withdrawals', w.id)} className="text-sawah-muted hover:text-sawah-danger transition-colors">
-                        <Trash2 size={16} />
-                      </button>
+                      {confirmDeleteKey === `withdrawals:${w.id}` ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteEntry('withdrawals', w.id)}
+                            className="bg-sawah-danger text-white text-[10px] font-bold uppercase px-2 py-1 rounded"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteKey(null)}
+                            className="text-sawah-muted text-[10px] uppercase px-1.5 py-1 hover:text-sawah-cream"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteKey(`withdrawals:${w.id}`)}
+                          aria-label={`Delete withdrawal ${w.description}`}
+                          className="text-sawah-muted hover:text-sawah-danger transition-colors"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}

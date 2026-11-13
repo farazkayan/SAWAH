@@ -6,6 +6,7 @@ import { useCart } from '../context/CartContext';
 import { CollectionCoverMedia } from '../components/ui/CollectionCoverMedia';
 import { IncludedCoordinatedDesigns } from '../components/ui/IncludedCoordinatedDesigns';
 import { formatPrice } from '../utils/pricing';
+import { deriveCollectionFrameTone, matchCollectionProducts } from '../utils/catalog';
 import { ArrowRight, ShoppingBag, Check, Sparkles, Layers } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
 import { SITE_URL } from '../data/seo-config';
@@ -60,7 +61,9 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
     e.stopPropagation();
 
     const pricing = getCollectionPricing(col);
-    const includedProds = allProducts.filter((p) => col.productIds?.includes(p.id));
+    if (!col.isPurchasable || pricing.frameCount === 0) return;
+
+    const includedProds = matchCollectionProducts(allProducts, col.productIds);
     const includedNames = includedProds.map((p) => p.name);
 
     addItem({
@@ -72,7 +75,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
       price: pricing.basePrice,
       quantity: 1,
       imagePath: col.imagePath,
-      frameTone: col.id.includes('black') ? 'black' : 'white',
+      frameTone: deriveCollectionFrameTone(col, includedProds),
       isCollection: true,
       collectionId: col.id,
       frameCount: pricing.frameCount,
@@ -131,7 +134,11 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-mono text-[#77766C]">
-              <span>4 Curated Suites</span>
+              <span>
+                {loading
+                  ? 'Curated Suites'
+                  : `${collections.length} Curated ${collections.length === 1 ? 'Suite' : 'Suites'}`}
+              </span>
               <span>·</span>
               <span>Coordinated Multi-Frame Sets</span>
               <span>·</span>
@@ -166,7 +173,8 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
         ) : collections.length > 0 ? (
           collections.map((col, index) => {
             const pricing = getCollectionPricing(col);
-            const includedProds = allProducts.filter((p) => col.productIds?.includes(p.id));
+            const includedProds = matchCollectionProducts(allProducts, col.productIds);
+            const canPurchaseSet = Boolean(col.isPurchasable) && pricing.frameCount > 0;
             const isAdded = addedColId === col.id;
             const isReversed = index % 2 === 1;
 
@@ -256,7 +264,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className={`grid grid-cols-1 ${canPurchaseSet ? 'sm:grid-cols-2' : ''} gap-3`}>
                         <Link
                           href={`/collections/${col.slug}`}
                           className="px-5 py-3.5 border border-[#1F211D] bg-white text-[#1F211D] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#FAF8F5] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer text-center"
@@ -265,26 +273,28 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
                           <ArrowRight className="w-3.5 h-3.5" />
                         </Link>
 
-                        <button
-                          onClick={(e) => handlePurchaseCollection(e, col)}
-                          className={`px-5 py-3.5 text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs ${
-                            isAdded
-                              ? 'bg-emerald-800 text-white'
-                              : 'bg-[#1F211D] text-[#F4F0E8] hover:bg-[#1F211D]/90'
-                          }`}
-                        >
-                          {isAdded ? (
-                            <>
-                              <Check className="w-4 h-4" />
-                              <span>Added to Bag</span>
-                            </>
-                          ) : (
-                            <>
-                              <ShoppingBag className="w-4 h-4" />
-                              <span>Purchase Set</span>
-                            </>
-                          )}
-                        </button>
+                        {canPurchaseSet && (
+                          <button
+                            onClick={(e) => handlePurchaseCollection(e, col)}
+                            className={`px-5 py-3.5 text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs ${
+                              isAdded
+                                ? 'bg-emerald-800 text-white'
+                                : 'bg-[#1F211D] text-[#F4F0E8] hover:bg-[#1F211D]/90'
+                            }`}
+                          >
+                            {isAdded ? (
+                              <>
+                                <Check className="w-4 h-4" />
+                                <span>Added to Bag</span>
+                              </>
+                            ) : (
+                              <>
+                                <ShoppingBag className="w-4 h-4" />
+                                <span>Purchase Set</span>
+                              </>
+                            )}
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>

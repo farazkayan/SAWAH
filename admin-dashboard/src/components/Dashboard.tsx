@@ -14,6 +14,7 @@ import {
   TrendingDown
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { getLocalMonthKey, isCompletedOrderStatus } from '../lib/order-analytics';
 
 interface DashboardProps {
   orders: Order[];
@@ -23,7 +24,7 @@ interface DashboardProps {
 }
 
 export function Dashboard({ orders, settings, onOrderClick, onPageChange }: DashboardProps) {
-  const currentMonth = new Date().toISOString().slice(0, 7);
+  const currentMonth = getLocalMonthKey();
   const { monthlyRevenue, monthlyNetProfit } = calculateMonthlyFinancials(
     orders,
     settings,
@@ -47,7 +48,7 @@ export function Dashboard({ orders, settings, onOrderClick, onPageChange }: Dash
     },
     { 
       label: 'Completed', 
-      value: orders.filter(o => o.status === 'Completed').length, 
+      value: orders.filter(o => isCompletedOrderStatus(o.status)).length, 
       icon: CheckCircle2, 
       color: 'text-sawah-success',
       bg: 'bg-sawah-success/10'
@@ -157,26 +158,27 @@ export function Dashboard({ orders, settings, onOrderClick, onPageChange }: Dash
 
         <div className="pt-4 h-48 flex items-end justify-between px-4 sm:px-12 gap-2 sm:gap-4">
           {(() => {
+            const now = new Date();
             const last6Months = Array.from({ length: 6 }, (_, i) => {
-              const d = new Date();
-              d.setMonth(d.getMonth() - (5 - i));
+              const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
               return { 
                 month: d.toLocaleString('default', { month: 'short' }), 
+                monthIndex: d.getMonth(),
                 year: d.getFullYear(), 
                 revenue: 0 
               };
             });
 
-            orders.filter(o => o.status === 'Completed').forEach(o => {
+            orders.filter(o => isCompletedOrderStatus(o.status)).forEach(o => {
               const d = new Date(o.createdAt);
-              const idx = last6Months.findIndex(m => m.month === d.toLocaleString('default', { month: 'short' }) && m.year === d.getFullYear());
+              const idx = last6Months.findIndex(m => m.monthIndex === d.getMonth() && m.year === d.getFullYear());
               if (idx !== -1) last6Months[idx].revenue += o.grandTotal;
             });
 
             const maxRevenue = Math.max(...last6Months.map(m => m.revenue), 1000);
 
             return last6Months.map((m, i) => (
-              <div key={i} className="flex-1 flex flex-col items-center gap-3">
+              <div key={`${m.year}-${m.monthIndex}`} className="flex-1 flex flex-col items-center gap-3">
                 <div className="relative w-full group">
                   <div className="opacity-0 group-hover:opacity-100 absolute -top-8 left-1/2 -translate-x-1/2 bg-sawah-card border border-sawah-border px-2 py-1 rounded text-[10px] font-mono whitespace-nowrap z-10 transition-opacity">
                     ৳{m.revenue.toLocaleString()}
@@ -196,7 +198,7 @@ export function Dashboard({ orders, settings, onOrderClick, onPageChange }: Dash
           })()}
         </div>
 
-        {orders.filter(o => o.status === 'Completed').length === 0 && (
+        {orders.filter(o => isCompletedOrderStatus(o.status)).length === 0 && (
           <div className="text-center pb-4 text-sawah-muted italic text-xs">
             No revenue data yet. Start completing orders to see trends. 🌿
           </div>
@@ -303,11 +305,13 @@ export function Dashboard({ orders, settings, onOrderClick, onPageChange }: Dash
                       <td className="px-6 py-4">
                         <span className={`
                           px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-tighter
-                          ${order.status === 'Completed' ? 'bg-sawah-success/20 text-sawah-success' : ''}
+                          ${isCompletedOrderStatus(order.status) ? 'bg-sawah-success/20 text-sawah-success' : ''}
                           ${order.status === 'Pending' ? 'bg-sawah-warning/20 text-sawah-warning' : ''}
-                          ${order.status === 'Processing' ? 'bg-blue-500/20 text-blue-400' : ''}
-                          ${order.status === 'Cancelled' ? 'bg-sawah-danger/20 text-sawah-danger' : ''}
+                          ${order.status === 'Confirmed' ? 'bg-blue-500/20 text-blue-400' : ''}
+                          ${order.status === 'Processing' ? 'bg-indigo-500/20 text-indigo-400' : ''}
+                          ${['Cancelled', 'Refunded'].includes(order.status) ? 'bg-sawah-danger/20 text-sawah-danger' : ''}
                           ${order.status === 'Shipped' ? 'bg-purple-500/20 text-purple-400' : ''}
+                          ${order.status === 'Out for Delivery' ? 'bg-amber-500/20 text-amber-300' : ''}
                         `}>
                           {order.status}
                         </span>
@@ -331,14 +335,18 @@ export function Dashboard({ orders, settings, onOrderClick, onPageChange }: Dash
           <div className="card">
             <h3 className="text-xl font-serif mb-6">Status Breakdown</h3>
             <div className="space-y-4">
-              {['Pending', 'Processing', 'Shipped', 'Completed', 'Cancelled'].map((status) => {
+              {['Pending', 'Confirmed', 'Processing', 'Shipped', 'Out for Delivery', 'Delivered', 'Completed', 'Cancelled', 'Refunded']
+                .filter((status) => ['Pending', 'Processing', 'Shipped', 'Completed', 'Cancelled'].includes(status) || orders.some(o => o.status === status))
+                .map((status) => {
                 const count = orders.filter(o => o.status === status).length;
                 const percentage = orders.length > 0 ? (count / orders.length) * 100 : 0;
                 let colorClass = 'bg-sawah-warning';
-                if (status === 'Completed') colorClass = 'bg-sawah-success';
-                if (status === 'Cancelled') colorClass = 'bg-sawah-danger';
-                if (status === 'Processing') colorClass = 'bg-blue-400';
+                if (isCompletedOrderStatus(status)) colorClass = 'bg-sawah-success';
+                if (status === 'Cancelled' || status === 'Refunded') colorClass = 'bg-sawah-danger';
+                if (status === 'Confirmed') colorClass = 'bg-blue-400';
+                if (status === 'Processing') colorClass = 'bg-indigo-400';
                 if (status === 'Shipped') colorClass = 'bg-purple-400';
+                if (status === 'Out for Delivery') colorClass = 'bg-amber-300';
 
                 return (
                   <div key={status}>

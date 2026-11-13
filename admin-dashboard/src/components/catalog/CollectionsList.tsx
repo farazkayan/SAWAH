@@ -130,7 +130,7 @@ export const CollectionsList: React.FC<CollectionsListProps> = ({
                   <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
                     {col.is_purchasable && (
                       <span className="bg-sawah-cream text-sawah-bg text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded shadow">
-                        Purchasable Bundle · ৳899
+                        Purchasable Bundle · ৳{499 + (Math.max(2, col.product_count ?? 2) - 1) * 400}
                       </span>
                     )}
                     {col.featured && (

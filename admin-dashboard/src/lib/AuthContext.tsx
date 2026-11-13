@@ -18,7 +18,10 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const configured = isSupabaseConfigured();
+
   const [user, setUser] = useState<AdminAuthUser | null>(() => {
+    if (configured) return null;
     try {
       const local = typeof window !== 'undefined' ? localStorage.getItem('sawah_admin_session') : null;
       return local ? JSON.parse(local) : null;
@@ -27,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   });
   const [loading, setLoading] = useState(() => {
+    if (configured) return true;
     try {
       return !localStorage.getItem('sawah_admin_session');
     } catch {
@@ -35,15 +39,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    if (!isSupabaseConfigured()) {
+    if (!configured) {
       // In local dev without Supabase configured yet, check demo session or remain unauthenticated
-      const localAdmin = localStorage.getItem('sawah_admin_session');
-      if (localAdmin) {
-        try {
-          setUser(JSON.parse(localAdmin));
-        } catch {
-          setUser(null);
-        }
+      try {
+        const localAdmin = localStorage.getItem('sawah_admin_session');
+        setUser(localAdmin ? JSON.parse(localAdmin) : null);
+      } catch {
+        setUser(null);
       }
       setLoading(false);
       return;
@@ -57,16 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           email: session.user.email,
         });
       } else {
-        const localAdmin = localStorage.getItem('sawah_admin_session');
-        if (localAdmin) {
-          try {
-            setUser(JSON.parse(localAdmin));
-          } catch {
-            setUser(null);
-          }
-        } else {
-          setUser(null);
-        }
+        setUser(null);
       }
       setLoading(false);
     });
@@ -79,16 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           email: session.user.email,
         });
       } else {
-        const localAdmin = localStorage.getItem('sawah_admin_session');
-        if (localAdmin) {
-          try {
-            setUser(JSON.parse(localAdmin));
-          } catch {
-            setUser(null);
-          }
-        } else {
-          setUser(null);
-        }
+        setUser(null);
       }
       setLoading(false);
     });
@@ -96,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       subscription.unsubscribe();
     };
-  }, []);
+  }, [configured]);
 
   const logout = async () => {
     if (isSupabaseConfigured()) {

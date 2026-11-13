@@ -58,6 +58,8 @@ export async function createOrder(
   const timestamp = Date.now();
 
   if (isSupabaseConfigured()) {
+    let failureMessage = 'Could not create order in database.';
+
     // 1. Authoritative Edge Function manual order creation (uses service_role atomic transaction)
     try {
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://iwfcwwzbijwanxyucwru.supabase.co';
@@ -88,76 +90,85 @@ export async function createOrder(
           fetchAllOrders();
           return fullOrder;
         }
+      } else {
+        const errBody = await res.json().catch(() => ({}));
+        if (errBody?.error) failureMessage = errBody.error;
       }
-    } catch (edgeFnErr) {
+    } catch (edgeFnErr: any) {
+      if (edgeFnErr?.message) failureMessage = edgeFnErr.message;
       console.warn('Edge function manual order creation failed, attempting direct Supabase query:', edgeFnErr);
     }
 
     // 2. Direct Supabase RPC / table fallback
-    try {
-      const { data: seqData, error: seqError } = await supabase.rpc('next_order_reference');
-      if (!seqError && seqData) {
-        const seq = Array.isArray(seqData) ? seqData[0] : seqData;
-        const orderNumber = seq?.order_number;
-        const orderId = seq?.order_id;
-
-        if (orderNumber && orderId) {
-          const { data, error } = await supabase
-            .from('orders')
-            .insert({
-              id: orderId,
-              order_number: orderNumber,
-              customer_name: orderData.customerName,
-              phone: orderData.phone,
-              address: orderData.address,
-              district: orderData.district,
-              product_type: orderData.productType,
-              frame_color: orderData.frameColor,
-              design_selected: orderData.designSelected,
-              quantity: orderData.quantity,
-              unit_price: orderData.unitPrice,
-              total_price: orderData.totalPrice,
-              delivery_charge: orderData.deliveryCharge,
-              grand_total: orderData.grandTotal,
-              special_notes: orderData.specialNotes || null,
-              delivery_method: orderData.deliveryMethod,
-              estimated_delivery_date: orderData.estimatedDeliveryDate || null,
-              payment_status: orderData.paymentStatus,
-              amount_received: orderData.amountReceived,
-              balance_due: orderData.balanceDue,
-              status: orderData.status,
-              packaging_checklist: orderData.packagingChecklist || [],
-              created_by: orderData.createdBy || 'admin',
-              created_at: new Date(timestamp).toISOString(),
-              updated_at: new Date(timestamp).toISOString(),
-            })
-            .select()
-            .single();
-
-          if (!error && data) {
-            await supabase.from('order_items').insert({
-              order_id: orderId,
-              product_id: 'manual-frame',
-              product_name: orderData.productType,
-              frame_finish: orderData.frameColor.toLowerCase().includes('white') ? 'white' : 'black',
-              orientation: 'portrait',
-              quantity: orderData.quantity,
-              unit_price: orderData.unitPrice,
-              total_price: orderData.totalPrice,
-              design_selected: orderData.designSelected,
-            });
-
-            const fullOrder = mapDbRowToOrder(data);
-            const local = getLocalOrders();
-            saveLocalOrders([fullOrder, ...local]);
-            fetchAllOrders();
-            return fullOrder;
-          }
-        }
-      }
-    } catch (err: any) {
-      console.warn('Direct Supabase createOrder fallback failed:', err);
+    const { data: seqData, error: seqError } = await supabase.rpc('next_order_reference');
+    if (seqError) {
+      throw new Error(seqError.message || failureMessage);
     }
+
+    const seq = Array.isArray(seqData) ? seqData[0] : seqData;
+    const orderNumber = seq?.order_number;
+    const orderId = seq?.order_id;
+
+    if (!orderNumber || !orderId) {
+      throw new Error(failureMessage);
+    }
+
+    const { data, error } = await supabase
+      .from('orders')
+      .insert({
+        id: orderId,
+        order_number: orderNumber,
+        customer_name: orderData.customerName,
+        phone: orderData.phone,
+        address: orderData.address,
+        district: orderData.district,
+        product_type: orderData.productType,
+        frame_color: orderData.frameColor,
+        design_selected: orderData.designSelected,
+        quantity: orderData.quantity,
+        unit_price: orderData.unitPrice,
+        total_price: orderData.totalPrice,
+        delivery_charge: orderData.deliveryCharge,
+        grand_total: orderData.grandTotal,
+        special_notes: orderData.specialNotes || null,
+        delivery_method: orderData.deliveryMethod,
+        estimated_delivery_date: orderData.estimatedDeliveryDate || null,
+        payment_status: orderData.paymentStatus,
+        amount_received: orderData.amountReceived,
+        balance_due: orderData.balanceDue,
+        status: orderData.status,
+        packaging_checklist: orderData.packagingChecklist || [],
+        created_by: orderData.createdBy || 'admin',
+        created_at: new Date(timestamp).toISOString(),
+        updated_at: new Date(timestamp).toISOString(),
+      })
+      .select()
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message || failureMessage);
+    }
+
+    const { error: itemError } = await supabase.from('order_items').insert({
+      order_id: orderId,
+      product_id: 'manual-frame',
+      product_name: orderData.productType,
+      frame_finish: orderData.frameColor.toLowerCase().includes('white') ? 'white' : 'black',
+      orientation: 'portrait',
+      quantity: orderData.quantity,
+      unit_price: orderData.unitPrice,
+      total_price: orderData.totalPrice,
+      design_selected: orderData.designSelected,
+    });
+    if (itemError) {
+      throw new Error(itemError.message);
+    }
+
+    const fullOrder = mapDbRowToOrder(data);
+    const local = getLocalOrders();
+    saveLocalOrders([fullOrder, ...local]);
+    fetchAllOrders();
+    return fullOrder;
   }
 
   // Resilient fallback for local testing
@@ -184,23 +195,19 @@ export async function updateOrderStatus(
 ): Promise<void> {
   const timestamp = Date.now();
   if (isSupabaseConfigured()) {
-    try {
-      const updatePayload: any = {
-        status,
-        updated_at: new Date(timestamp).toISOString(),
-      };
-      if (options?.courier !== undefined) updatePayload.courier = options.courier;
-      if (options?.trackingNumber !== undefined) updatePayload.tracking_number = options.trackingNumber;
+    const updatePayload: any = {
+      status,
+      updated_at: new Date(timestamp).toISOString(),
+    };
+    if (options?.courier !== undefined) updatePayload.courier = options.courier;
+    if (options?.trackingNumber !== undefined) updatePayload.tracking_number = options.trackingNumber;
 
-      const { error } = await supabase
-        .from('orders')
-        .update(updatePayload)
-        .eq('id', orderId);
+    const { error } = await supabase
+      .from('orders')
+      .update(updatePayload)
+      .eq('id', orderId);
 
-      if (error) throw error;
-    } catch (err) {
-      console.warn('Error updating status in Supabase:', err);
-    }
+    if (error) throw error;
   }
 
   // Update local cache
@@ -222,43 +229,39 @@ export async function updateOrderStatus(
 export async function updateOrder(orderId: string, orderData: Partial<Order>): Promise<void> {
   const timestamp = Date.now();
   if (isSupabaseConfigured()) {
-    try {
-      const dbUpdates: any = {
-        updated_at: new Date(timestamp).toISOString(),
-      };
+    const dbUpdates: any = {
+      updated_at: new Date(timestamp).toISOString(),
+    };
 
-      if (orderData.customerName !== undefined) dbUpdates.customer_name = orderData.customerName;
-      if (orderData.phone !== undefined) dbUpdates.phone = orderData.phone;
-      if (orderData.address !== undefined) dbUpdates.address = orderData.address;
-      if (orderData.district !== undefined) dbUpdates.district = orderData.district;
-      if (orderData.productType !== undefined) dbUpdates.product_type = orderData.productType;
-      if (orderData.frameColor !== undefined) dbUpdates.frame_color = orderData.frameColor;
-      if (orderData.designSelected !== undefined) dbUpdates.design_selected = orderData.designSelected;
-      if (orderData.quantity !== undefined) dbUpdates.quantity = orderData.quantity;
-      if (orderData.unitPrice !== undefined) dbUpdates.unit_price = orderData.unitPrice;
-      if (orderData.totalPrice !== undefined) dbUpdates.total_price = orderData.totalPrice;
-      if (orderData.deliveryCharge !== undefined) dbUpdates.delivery_charge = orderData.deliveryCharge;
-      if (orderData.grandTotal !== undefined) dbUpdates.grand_total = orderData.grandTotal;
-      if (orderData.amountReceived !== undefined) dbUpdates.amount_received = orderData.amountReceived;
-      if (orderData.balanceDue !== undefined) dbUpdates.balance_due = orderData.balanceDue;
-      if (orderData.status !== undefined) dbUpdates.status = orderData.status;
-      if (orderData.paymentStatus !== undefined) dbUpdates.payment_status = orderData.paymentStatus;
-      if (orderData.packagingChecklist !== undefined) dbUpdates.packaging_checklist = orderData.packagingChecklist;
-      if (orderData.specialNotes !== undefined) dbUpdates.special_notes = orderData.specialNotes;
-      if (orderData.deliveryMethod !== undefined) dbUpdates.delivery_method = orderData.deliveryMethod;
-      if (orderData.estimatedDeliveryDate !== undefined) dbUpdates.estimated_delivery_date = orderData.estimatedDeliveryDate;
-      if (orderData.courier !== undefined) dbUpdates.courier = orderData.courier;
-      if (orderData.trackingNumber !== undefined) dbUpdates.tracking_number = orderData.trackingNumber;
+    if (orderData.customerName !== undefined) dbUpdates.customer_name = orderData.customerName;
+    if (orderData.phone !== undefined) dbUpdates.phone = orderData.phone;
+    if (orderData.address !== undefined) dbUpdates.address = orderData.address;
+    if (orderData.district !== undefined) dbUpdates.district = orderData.district;
+    if (orderData.productType !== undefined) dbUpdates.product_type = orderData.productType;
+    if (orderData.frameColor !== undefined) dbUpdates.frame_color = orderData.frameColor;
+    if (orderData.designSelected !== undefined) dbUpdates.design_selected = orderData.designSelected;
+    if (orderData.quantity !== undefined) dbUpdates.quantity = orderData.quantity;
+    if (orderData.unitPrice !== undefined) dbUpdates.unit_price = orderData.unitPrice;
+    if (orderData.totalPrice !== undefined) dbUpdates.total_price = orderData.totalPrice;
+    if (orderData.deliveryCharge !== undefined) dbUpdates.delivery_charge = orderData.deliveryCharge;
+    if (orderData.grandTotal !== undefined) dbUpdates.grand_total = orderData.grandTotal;
+    if (orderData.amountReceived !== undefined) dbUpdates.amount_received = orderData.amountReceived;
+    if (orderData.balanceDue !== undefined) dbUpdates.balance_due = orderData.balanceDue;
+    if (orderData.status !== undefined) dbUpdates.status = orderData.status;
+    if (orderData.paymentStatus !== undefined) dbUpdates.payment_status = orderData.paymentStatus;
+    if (orderData.packagingChecklist !== undefined) dbUpdates.packaging_checklist = orderData.packagingChecklist;
+    if (orderData.specialNotes !== undefined) dbUpdates.special_notes = orderData.specialNotes;
+    if (orderData.deliveryMethod !== undefined) dbUpdates.delivery_method = orderData.deliveryMethod;
+    if (orderData.estimatedDeliveryDate !== undefined) dbUpdates.estimated_delivery_date = orderData.estimatedDeliveryDate;
+    if (orderData.courier !== undefined) dbUpdates.courier = orderData.courier;
+    if (orderData.trackingNumber !== undefined) dbUpdates.tracking_number = orderData.trackingNumber;
 
-      const { error } = await supabase
-        .from('orders')
-        .update(dbUpdates)
-        .eq('id', orderId);
+    const { error } = await supabase
+      .from('orders')
+      .update(dbUpdates)
+      .eq('id', orderId);
 
-      if (error) throw error;
-    } catch (err) {
-      console.warn('Error updating order in Supabase:', err);
-    }
+    if (error) throw error;
   }
 
   // Update local cache
@@ -269,12 +272,8 @@ export async function updateOrder(orderId: string, orderData: Partial<Order>): P
 
 export async function deleteOrder(orderId: string): Promise<void> {
   if (isSupabaseConfigured()) {
-    try {
-      const { error } = await supabase.from('orders').delete().eq('id', orderId);
-      if (error) throw error;
-    } catch (err) {
-      console.warn('Error deleting order in Supabase:', err);
-    }
+    const { error } = await supabase.from('orders').delete().eq('id', orderId);
+    if (error) throw error;
   }
 
   const local = getLocalOrders();

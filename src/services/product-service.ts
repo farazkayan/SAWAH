@@ -4,6 +4,7 @@ import { COLLECTIONS as INITIAL_COLLECTIONS } from '../data/collections';
 import { Product, Collection, FilterState, CatalogListing, CatalogFilterState } from '../types';
 import { calculateFrameSubtotal, calculateBundleSavings } from '../utils/pricing';
 import { getProductMediaUrl } from '../utils/media';
+import { matchCollectionProducts } from '../utils/catalog';
 
 interface CacheItem<T> {
   data: T;
@@ -59,6 +60,13 @@ if (typeof window !== 'undefined' && isSupabaseConfigured()) {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'collection_products' },
+        () => {
+          invalidateCatalogCache();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'product_images' },
         () => {
           invalidateCatalogCache();
         }
@@ -234,7 +242,7 @@ export async function getProductsByCollection(collectionId: string): Promise<Pro
   const prods = await getProducts();
 
   if (col && col.productIds && col.productIds.length > 0) {
-    return prods.filter((p) => col.productIds!.includes(p.id) || col.productIds!.includes(p.slug));
+    return matchCollectionProducts(prods, col.productIds);
   }
 
   if (collectionId === 'black-collection') {
@@ -304,8 +312,10 @@ export function getCollectionPricing(col: Collection | string): {
     ? (cachedCollections?.data || INITIAL_COLLECTIONS).find((c) => c.id === col || c.slug === col)
     : col;
 
-  const frameCount = targetCol?.productIds ? targetCol.productIds.length : 2;
-  const price = calculateFrameSubtotal(frameCount) || 899;
+  const frameCount = targetCol
+    ? (targetCol.productIds ? targetCol.productIds.length : 0)
+    : 2;
+  const price = calculateFrameSubtotal(frameCount) ?? 0;
   const savings = calculateBundleSavings(frameCount);
 
   return {
@@ -363,7 +373,7 @@ export async function getCollectionCatalogListings(): Promise<CatalogListing[]> 
   const purchasableCollections = collections.filter((c) => Boolean(c.isPurchasable));
 
   return purchasableCollections.map((col) => {
-    const includedProds = prods.filter((p) => col.productIds?.includes(p.id) || col.productIds?.includes(p.slug));
+    const includedProds = matchCollectionProducts(prods, col.productIds);
     const pricing = getCollectionPricing(col);
 
     const finishes = new Set(includedProds.map((p) => p.finish));

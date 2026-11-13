@@ -6,6 +6,7 @@ import { storeArtworkBlob, uploadArtworkBlobToB2, generateFramedThumbnail } from
 import { createDisplayIntermediate } from '../utils/display-pipeline';
 import { FramingStudioCanvas } from '../components/custom-frame/FramingStudioCanvas';
 import { formatPrice, calculateFramePricing, ADVERTISED_BUNDLE_TIERS } from '../utils/pricing';
+import { clampFrameQuantity, normalizeFrameQuantity } from '../utils/catalog';
 import {
   Upload,
   RotateCcw,
@@ -55,10 +56,15 @@ export const CustomFramePage: React.FC = () => {
   });
 
   const [quantity, setQuantity] = useState<number>(1);
+  const [quantityDraft, setQuantityDraft] = useState<string>('1');
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [inspectModalOpen, setInspectModalOpen] = useState(false);
+
+  React.useEffect(() => {
+    setQuantityDraft(String(quantity));
+  }, [quantity]);
 
   // Cleanup object URLs when component unmounts
   React.useEffect(() => {
@@ -70,6 +76,25 @@ export const CustomFramePage: React.FC = () => {
     };
   }, []);
 
+  // Inspect modal Escape key and body scroll lock
+  React.useEffect(() => {
+    if (!inspectModalOpen) {
+      document.body.style.overflow = '';
+      return;
+    }
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setInspectModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = '';
+    };
+  }, [inspectModalOpen]);
+
   const pricing = calculateFramePricing(quantity);
   const currentTotal = pricing.subtotal;
   const currentSavings = pricing.savings;
@@ -79,7 +104,9 @@ export const CustomFramePage: React.FC = () => {
     setUploadError(null);
 
     const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-    if (!validTypes.includes(file.type.toLowerCase())) {
+    const hasValidMime = validTypes.includes(file.type.toLowerCase());
+    const hasValidExtension = /\.(jpe?g|png|webp)$/i.test(file.name);
+    if (!hasValidMime && !(file.type === '' && hasValidExtension)) {
       setUploadError('Please select a JPG, PNG, or WebP image file.');
       return;
     }
@@ -147,8 +174,10 @@ export const CustomFramePage: React.FC = () => {
   };
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      processImageFile(e.target.files[0]);
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) {
+      processImageFile(file);
     }
   };
 
@@ -573,7 +602,7 @@ export const CustomFramePage: React.FC = () => {
                 <div className="flex items-center border border-[#DED8CC] bg-white h-11 rounded-[2px]">
                   <button
                     type="button"
-                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    onClick={() => setQuantity(clampFrameQuantity(quantity - 1, 1, 999))}
                     disabled={quantity <= 1}
                     aria-label="Decrease quantity"
                     className="px-3 h-full text-[#1F211D] hover:bg-[#F4F0E8] disabled:opacity-30 cursor-pointer"
@@ -584,11 +613,22 @@ export const CustomFramePage: React.FC = () => {
                     type="number"
                     min="1"
                     max="999"
-                    value={quantity}
+                    value={quantityDraft}
                     onChange={(e) => {
-                      const val = parseInt(e.target.value, 10);
-                      if (Number.isSafeInteger(val) && val >= 1) {
-                        setQuantity(val);
+                      const raw = e.target.value;
+                      setQuantityDraft(raw);
+                      const normalized = normalizeFrameQuantity(raw, 999);
+                      if (normalized !== null) {
+                        setQuantity(normalized);
+                      }
+                    }}
+                    onBlur={() => {
+                      const normalized = normalizeFrameQuantity(quantityDraft, 999);
+                      if (normalized !== null) {
+                        setQuantity(normalized);
+                        setQuantityDraft(String(normalized));
+                      } else {
+                        setQuantityDraft(String(quantity));
                       }
                     }}
                     aria-label="Frame quantity"
@@ -596,9 +636,10 @@ export const CustomFramePage: React.FC = () => {
                   />
                   <button
                     type="button"
-                    onClick={() => setQuantity(quantity + 1)}
+                    onClick={() => setQuantity(clampFrameQuantity(quantity + 1, 1, 999))}
+                    disabled={quantity >= 999}
                     aria-label="Increase quantity"
-                    className="px-3 h-full text-[#1F211D] hover:bg-[#F4F0E8] cursor-pointer"
+                    className="px-3 h-full text-[#1F211D] hover:bg-[#F4F0E8] disabled:opacity-30 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>

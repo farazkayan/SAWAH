@@ -76,6 +76,7 @@ export const ShopPage: React.FC = () => {
 
   // Execute filtering & sorting
   useEffect(() => {
+    let cancelled = false;
     async function filter() {
       setLoading(true);
       try {
@@ -86,12 +87,19 @@ export const ShopPage: React.FC = () => {
           searchQuery: searchQuery,
           sortBy: sortBy,
         });
-        setListings(results);
+        if (!cancelled) {
+          setListings(results);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
     filter();
+    return () => {
+      cancelled = true;
+    };
   }, [selectedKind, selectedFinish, selectedOrientation, searchQuery, sortBy]);
 
   const updateUrl = (kind: string, finish: string, orientation: string, sort: string, q: string) => {
@@ -102,7 +110,7 @@ export const ShopPage: React.FC = () => {
     if (sort !== 'featured') params.set('sort', sort);
     if (q.trim().length > 0) params.set('q', q.trim());
     const query = params.toString();
-    navigate(`/shop${query ? `?${query}` : ''}`);
+    navigate(`/shop${query ? `?${query}` : ''}`, { replace: true, preserveScroll: true });
   };
 
   const handleKindSelect = (kind: 'all' | 'individual' | 'collection') => {
@@ -136,7 +144,7 @@ export const ShopPage: React.FC = () => {
     setSelectedOrientation('all');
     setSearchQuery('');
     setSortBy('featured');
-    navigate('/shop');
+    navigate('/shop', { replace: true, preserveScroll: true });
   };
 
   const activeFilterCount =

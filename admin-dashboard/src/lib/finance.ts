@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { FinanceEntry, DistributionRecord, Order, AdminSettings } from '../types';
+import { getLocalMonthKey, isCompletedOrderStatus, isOrderInLocalMonth } from './order-analytics';
 
 const LOCAL_STORAGE_FINANCE_KEY = 'sawah_admin_finance_';
 const LOCAL_STORAGE_DIST_KEY = 'sawah_admin_distributions';
@@ -46,29 +47,25 @@ export async function addFinanceEntry(
   const entryId = crypto.randomUUID ? crypto.randomUUID() : `entry-${timestamp}`;
 
   if (isSupabaseConfigured()) {
-    try {
-      const { data: userSession } = await supabase.auth.getSession();
-      const userEmail = userSession?.session?.user?.email || 'System';
+    const { data: userSession } = await supabase.auth.getSession();
+    const userEmail = userSession?.session?.user?.email || 'System';
 
-      const { data: record, error } = await supabase
-        .from('finance_entries')
-        .insert({
-          id: entryId,
-          entry_type: type,
-          amount: data.amount,
-          description: data.description,
-          investor: data.investor || null,
-          entry_date: timestamp,
-          created_by: userEmail,
-        })
-        .select()
-        .single();
+    const { data: record, error } = await supabase
+      .from('finance_entries')
+      .insert({
+        id: entryId,
+        entry_type: type,
+        amount: data.amount,
+        description: data.description,
+        investor: data.investor || null,
+        entry_date: timestamp,
+        created_by: userEmail,
+      })
+      .select()
+      .single();
 
-      if (error) throw error;
-      return record.id;
-    } catch (err) {
-      console.warn('Error saving finance entry to Supabase:', err);
-    }
+    if (error) throw error;
+    return record.id;
   }
 
   // Local fallback
@@ -91,12 +88,8 @@ export async function deleteFinanceEntry(
   id: string
 ): Promise<void> {
   if (isSupabaseConfigured()) {
-    try {
-      const { error } = await supabase.from('finance_entries').delete().eq('id', id);
-      if (error) throw error;
-    } catch (err) {
-      console.warn('Error deleting finance entry in Supabase:', err);
-    }
+    const { error } = await supabase.from('finance_entries').delete().eq('id', id);
+    if (error) throw error;
   }
 
   const existing = getLocalFinance(type);
@@ -227,29 +220,25 @@ export async function logDistribution(
   const recordId = crypto.randomUUID ? crypto.randomUUID() : `dist-${timestamp}`;
 
   if (isSupabaseConfigured()) {
-    try {
-      const { data: userSession } = await supabase.auth.getSession();
-      const userEmail = userSession?.session?.user?.email || 'System';
+    const { data: userSession } = await supabase.auth.getSession();
+    const userEmail = userSession?.session?.user?.email || 'System';
 
-      const { data: record, error } = await supabase
-        .from('finance_distributions')
-        .insert({
-          id: recordId,
-          entry_date: timestamp,
-          period: data.period,
-          faraz_amount: data.farazAmount,
-          arifeen_amount: data.arifeenAmount,
-          net_profit: data.netProfit,
-          created_by: userEmail,
-        })
-        .select()
-        .single();
+    const { data: record, error } = await supabase
+      .from('finance_distributions')
+      .insert({
+        id: recordId,
+        entry_date: timestamp,
+        period: data.period,
+        faraz_amount: data.farazAmount,
+        arifeen_amount: data.arifeenAmount,
+        net_profit: data.netProfit,
+        created_by: userEmail,
+      })
+      .select()
+      .single();
 
-      if (error) throw error;
-      return record.id;
-    } catch (err) {
-      console.warn('Error logging distribution to Supabase:', err);
-    }
+    if (error) throw error;
+    return record.id;
   }
 
   const newDist: DistributionRecord = {
@@ -390,13 +379,12 @@ export function calculateMonthlyFinancials(
   settings: AdminSettings | null,
   periodYearMonth?: string
 ): MonthlyFinancialSummary {
-  const targetPeriod = periodYearMonth || new Date().toISOString().slice(0, 7);
+  const targetPeriod = periodYearMonth || getLocalMonthKey();
   const [targetYear, targetMonth] = targetPeriod.split('-').map(Number);
 
   const completedOrders = orders.filter((o) => {
-    if (o.status !== 'Completed') return false;
-    const date = new Date(o.createdAt);
-    return date.getFullYear() === targetYear && date.getMonth() + 1 === targetMonth;
+    if (!isCompletedOrderStatus(o.status)) return false;
+    return isOrderInLocalMonth(o.createdAt, targetYear, targetMonth);
   });
 
   const monthlyRevenue = completedOrders.reduce((sum, o) => sum + (o.grandTotal || 0), 0);

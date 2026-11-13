@@ -67,23 +67,19 @@ export async function getAdminSettings(): Promise<AdminSettings> {
 }
 
 export async function updateAdminSettings(settings: AdminSettings): Promise<void> {
-  saveLocalSettings(settings);
-
   if (isSupabaseConfigured()) {
-    try {
-      const { error } = await supabase
-        .from('admin_settings')
-        .upsert({
-          id: 'appSettings',
-          data: settings,
-          updated_at: new Date().toISOString(),
-        });
+    const { error } = await supabase
+      .from('admin_settings')
+      .upsert({
+        id: 'appSettings',
+        data: settings,
+        updated_at: new Date().toISOString(),
+      });
 
-      if (error) throw error;
-    } catch (err) {
-      console.warn('Failed to save settings to Supabase:', err);
-    }
+    if (error) throw error;
   }
+
+  saveLocalSettings(settings);
 }
 
 type SettingsListener = (settings: AdminSettings) => void;

@@ -63,7 +63,7 @@ export const CheckoutPage: React.FC = () => {
         if (!fullName) setFullName(def.fullName);
         if (!phoneNumber) setPhoneNumber(def.phoneNumber);
         if (!addressLine) setAddressLine(def.addressLine);
-        if (def.cityZone) setCityZone(def.cityZone as CityZone);
+        setCityZone('dhaka');
         if (def.postalCode && !postalCode) setPostalCode(def.postalCode);
         if (def.specialNotes && !specialNotes) setSpecialNotes(def.specialNotes);
       }
@@ -71,7 +71,7 @@ export const CheckoutPage: React.FC = () => {
       if (!fullName && profile.fullName) setFullName(profile.fullName);
       if (!phoneNumber && profile.phone) setPhoneNumber(profile.phone);
       if (profile.defaultAddress && !addressLine) setAddressLine(profile.defaultAddress);
-      if (profile.defaultCityZone) setCityZone(profile.defaultCityZone);
+      setCityZone('dhaka');
     }
   }, [profile, addresses]);
 
@@ -79,7 +79,7 @@ export const CheckoutPage: React.FC = () => {
     setFullName(addr.fullName);
     setPhoneNumber(addr.phoneNumber);
     setAddressLine(addr.addressLine);
-    setCityZone(addr.cityZone as CityZone);
+    setCityZone('dhaka');
     setPostalCode(addr.postalCode || '');
     setSpecialNotes(addr.specialNotes || '');
     setPhoneError(null);
@@ -181,7 +181,7 @@ export const CheckoutPage: React.FC = () => {
           fullName: fullName.trim(),
           phoneNumber: phoneCheck.normalized,
           addressLine: addressLine.trim(),
-          cityZone,
+          cityZone: 'dhaka',
           postalCode: postalCode.trim() || undefined,
           specialNotes: specialNotes.trim() || undefined,
         },
@@ -380,14 +380,7 @@ export const CheckoutPage: React.FC = () => {
                       <button
                         key={addr.id}
                         type="button"
-                        onClick={() => {
-                          setFullName(addr.fullName);
-                          setPhoneNumber(addr.phoneNumber);
-                          setAddressLine(addr.addressLine);
-                          setCityZone(addr.cityZone);
-                          if (addr.postalCode) setPostalCode(addr.postalCode);
-                          if (addr.specialNotes) setSpecialNotes(addr.specialNotes);
-                        }}
+                        onClick={() => handleSelectSavedAddress(addr)}
                         className={`p-2.5 text-left border rounded-[2px] transition-colors cursor-pointer ${
                           addressLine === addr.addressLine
                             ? 'border-[#1F211D] bg-[#FAF8F5]'
@@ -480,7 +473,7 @@ export const CheckoutPage: React.FC = () => {
               <div className="p-4 border border-[#1F211D] bg-[#1F211D] text-white rounded-[2px] text-xs">
                 <div className="flex justify-between items-baseline font-semibold">
                   <span>Standard Delivery (Dhaka)</span>
-                  <span className="font-mono text-[11px]">{formatPrice(70)}</span>
+                  <span className="font-mono text-[11px]">{deliveryFee === 0 ? 'Complimentary' : formatPrice(deliveryFee)}</span>
                 </div>
                 <p className="text-[11px] text-[#DED8CC] mt-1 leading-relaxed">
                   Estimated 3–5 days (calendar days). Delivery charge of ৳70 is charged separately from the frame price.

@@ -47,6 +47,37 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
   });
 
   useEffect(() => {
+    setFormData({
+      customerName: order.customerName,
+      phone: order.phone,
+      address: order.address,
+      district: order.district,
+      productType: order.productType,
+      frameColor: order.frameColor,
+      designSelected: order.designSelected,
+      quantity: order.quantity,
+      unitPrice: order.unitPrice,
+      deliveryCharge: order.deliveryCharge,
+      deliveryMethod: order.deliveryMethod,
+      estimatedDeliveryDate: order.estimatedDeliveryDate,
+      specialNotes: order.specialNotes || '',
+      paymentStatus: order.paymentStatus,
+      amountReceived: order.amountReceived,
+      status: order.status,
+      courier: order.courier || '',
+      trackingNumber: order.trackingNumber || '',
+    });
+  }, [order]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  useEffect(() => {
     async function loadSettings() {
       try {
         const settings = await getAdminSettings();
@@ -86,11 +117,22 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+    if (['quantity', 'unitPrice', 'deliveryCharge', 'amountReceived'].includes(name)) {
+      const parsed = value === '' ? 0 : Number(value);
+      const safeNum = Number.isFinite(parsed)
+        ? name === 'quantity'
+          ? Math.max(1, Math.floor(parsed))
+          : Math.max(0, parsed)
+        : name === 'quantity'
+          ? 1
+          : 0;
+      setFormData(prev => ({ ...prev, [name]: safeNum }));
+      return;
+    }
+
     setFormData(prev => ({
       ...prev,
-      [name]: ['quantity', 'unitPrice', 'deliveryCharge', 'amountReceived'].includes(name)
-        ? Number(value) 
-        : value
+      [name]: value
     }));
   };
 
@@ -113,7 +155,9 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
         <div className="sticky top-0 bg-sawah-bg z-10 border-b border-sawah-border p-6 flex justify-between items-center">
           <h2 className="text-3xl font-serif">Edit Order {order.id}</h2>
           <button 
+            type="button"
             onClick={onClose}
+            aria-label="Close edit order modal"
             className="p-2 hover:bg-sawah-card rounded-full text-sawah-muted hover:text-sawah-cream transition-colors"
           >
             <X size={24} />
@@ -188,6 +232,9 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
                   value={formData.productType}
                   onChange={handleInputChange}
                 >
+                  {formData.productType && !productTypes.includes(formData.productType) && (
+                    <option value={formData.productType}>{formData.productType}</option>
+                  )}
                   {productTypes.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
               </div>
@@ -199,6 +246,9 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
                   value={formData.frameColor}
                   onChange={handleInputChange}
                 >
+                  {formData.frameColor && !frameColors.includes(formData.frameColor) && (
+                    <option value={formData.frameColor}>{formData.frameColor}</option>
+                  )}
                   {frameColors.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
@@ -229,6 +279,7 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
                 <input 
                   type="number" 
                   name="unitPrice"
+                  min="0"
                   className="input-field" 
                   required 
                   value={formData.unitPrice}
@@ -253,6 +304,9 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
                   value={formData.deliveryMethod}
                   onChange={handleInputChange}
                 >
+                  {formData.deliveryMethod && !DELIVERY_METHODS.includes(formData.deliveryMethod) && (
+                    <option value={formData.deliveryMethod}>{formData.deliveryMethod}</option>
+                  )}
                   {DELIVERY_METHODS.map(m => <option key={m} value={m}>{m}</option>)}
                 </select>
               </div>
@@ -265,7 +319,6 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
                   required 
                   value={formData.estimatedDeliveryDate}
                   onChange={handleInputChange}
-                  pattern="\d{2}/\d{2}/\d{4}"
                 />
               </div>
               <div>
@@ -317,6 +370,7 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
                 <input 
                   type="number" 
                   name="amountReceived"
+                  min="0"
                   className="input-field" 
                   value={formData.amountReceived}
                   onChange={handleInputChange}

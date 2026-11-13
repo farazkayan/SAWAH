@@ -117,6 +117,40 @@ export const AboutPage: React.FC = () => {
           </div>
         </div>
 
+        {/* Frame Care Guide */}
+        <section
+          aria-labelledby="frame-care-guide-heading"
+          className="border border-[#DED8CC] bg-[#FAF8F5] p-5 sm:p-10 space-y-6 rounded-[2px]"
+        >
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C]">
+              <span>FRAME CARE GUIDE</span>
+              <span aria-hidden="true">/</span>
+              <span>MAINTENANCE &amp; HANDLING</span>
+            </div>
+            <h2
+              id="frame-care-guide-heading"
+              className="font-serif text-2xl sm:text-3xl font-normal text-[#1F211D]"
+            >
+              Caring for Your Sawah Frame
+            </h2>
+            <p className="text-xs sm:text-sm text-[#77766C] leading-relaxed max-w-2xl">
+              Each frame uses shatterproof acrylic glazing and a matte handcrafted border. Keep this care guide handy to preserve optical clarity and finish.
+            </p>
+          </div>
+
+          <div className="border border-[#DED8CC] bg-[#FFFFFF] p-3 sm:p-6 rounded-[2px] shadow-sm overflow-hidden">
+            <div className="relative w-full aspect-[2000/1414] overflow-hidden bg-[#FFFFFF]">
+              <img
+                src="/assets/aistudio/Do_not_use_water__alcohol__oranycleaningagents_on_the_frame_or_acrylic_surface._Clean_only_with_a_soft__dry_microfiber_cloth._Keep_away_from_direct_sunlight__heat__and_moisture_to_prevent_damage_o_874347ff.png"
+                alt="SAWAH Frame Care Guide: Do not use water, alcohol, or any cleaning agents on the frame or acrylic surface. Clean only with a soft, dry microfiber cloth. Keep away from direct sunlight, heat, and moisture to prevent damage or fading. Avoid touching the acrylic surface directly; handle the frame by its edges. Store in a cool, dry place and avoid rough handling or pressure."
+                decoding="async"
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90 w-[70.7%] h-auto max-w-none select-none"
+              />
+            </div>
+          </div>
+        </section>
+
         {/* Contact Strip */}
         <div className="border-t border-[#DED8CC] pt-12 flex flex-col sm:flex-row items-baseline justify-between gap-6">
           <div className="space-y-1">
