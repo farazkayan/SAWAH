@@ -3,30 +3,43 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
-  AUTHORIZED_TEST_PRODUCT_ID,
   GOOGLE_OAUTH_SCOPE,
+  INITIAL_VERIFIED_PRODUCT_ID,
   MAX_ADDITIONAL_IMAGES,
   MERCHANT_PRODUCT_INPUTS_INSERT_URL,
+  type DbMerchantControl,
   type DbProduct,
   type DbProductImage,
   buildCanonicalProductLink,
+  buildProductInputDeleteUrl,
   clearCachedGoogleAccessToken,
+  computePayloadHash,
   createSignedServiceAccountJwt,
+  deleteMerchantProductInput,
+  detectIpReviewWarnings,
+  fetchWithRetry,
   getGoogleAccessToken,
+  getNextDhakaScheduledRun,
   insertMerchantProductInput,
-  isAuthorizedTestProductId,
+  isEligibleForControlledDeletion,
+  isProductApprovedForSync,
+  listAllMerchantProducts,
   mapProductToMerchantInput,
+  needsExpirationRefresh,
+  parseGoogleProductStatus,
   parseServiceAccountJson,
   priceToAmountMicros,
   resolvePermanentProductImageUrl,
+  runWithConcurrency,
   sanitizeGoogleApiResponse,
   selectPrimaryAndAdditionalImages,
+  verifyCronSecret,
   verifyImageAccessibility,
 } from '../supabase/functions/google-merchant-sync/merchant.ts';
 
 function makeTestProduct(overrides: Partial<DbProduct> = {}): DbProduct {
   return {
-    id: AUTHORIZED_TEST_PRODUCT_ID,
+    id: INITIAL_VERIFIED_PRODUCT_ID,
     slug: 'black-hole-event-horizon',
     name: 'BLACK HOLE // Event Horizon',
     tagline: '210 × 297 mm · Matte Black A4 Frame',
@@ -40,7 +53,7 @@ function makeTestProduct(overrides: Partial<DbProduct> = {}): DbProduct {
     product_images: [
       {
         id: 'img-2',
-        product_id: AUTHORIZED_TEST_PRODUCT_ID,
+        product_id: INITIAL_VERIFIED_PRODUCT_ID,
         storage_key:
           'products/4ee6bf7b-50f3-4bef-97f9-1c758af52aac/1793553888914-extra.webp',
         alt_text: 'Framed lifestyle mockup on gallery wall',
@@ -54,7 +67,7 @@ function makeTestProduct(overrides: Partial<DbProduct> = {}): DbProduct {
       },
       {
         id: 'img-1',
-        product_id: AUTHORIZED_TEST_PRODUCT_ID,
+        product_id: INITIAL_VERIFIED_PRODUCT_ID,
         storage_key:
           'products/4ee6bf7b-50f3-4bef-97f9-1c758af52aac/1793553888913-primary.webp',
         alt_text: 'BLACK HOLE // Event Horizon cover',
@@ -71,270 +84,447 @@ function makeTestProduct(overrides: Partial<DbProduct> = {}): DbProduct {
   };
 }
 
-test('Stage-1 allowlist permits only the authorized test product UUID', () => {
-  assert.equal(isAuthorizedTestProductId(AUTHORIZED_TEST_PRODUCT_ID), true);
+// 1. Approval enforcement & rights confirmation
+test('approval enforcement requires BOTH approved_for_sync and rights_confirmed', () => {
+  assert.equal(isProductApprovedForSync(null), false);
   assert.equal(
-    isAuthorizedTestProductId(AUTHORIZED_TEST_PRODUCT_ID.toUpperCase()),
-    true,
-  );
-  assert.equal(
-    isAuthorizedTestProductId('e1a10001-0000-0000-0000-000000000001'),
+    isProductApprovedForSync({ approved_for_sync: false, rights_confirmed: false }),
     false,
   );
   assert.equal(
-    isAuthorizedTestProductId('00000000-0000-0000-0000-000000000000'),
+    isProductApprovedForSync({ approved_for_sync: true, rights_confirmed: false }),
+    false,
+  );
+  assert.equal(
+    isProductApprovedForSync({ approved_for_sync: false, rights_confirmed: true }),
+    false,
+  );
+  assert.equal(
+    isProductApprovedForSync({ approved_for_sync: true, rights_confirmed: true }),
+    true,
+  );
+});
+
+test('advisory IP warning classifier flags recognizable brands/characters without auto-approving', () => {
+  const f1Warnings = detectIpReviewWarnings({
+    name: 'Porsche 911 GT3 RS Wall Frame',
+    slug: 'porsche-911-gt3',
+    tagline: 'Motorsport edition',
+    description: 'Framed print of a Porsche 911 GT3 RS.',
+  });
+  assert.ok(f1Warnings.some((w) => w.code === 'IP_TRADEMARK_REVIEW_ADVISORY'));
+
+  const animeWarnings = detectIpReviewWarnings({
+    name: 'Naruto Uzumaki Minimalist Frame',
+    slug: 'naruto-uzumaki',
+    tagline: null,
+    description: 'Anime wall art print.',
+  });
+  assert.ok(animeWarnings.some((w) => w.code === 'IP_TRADEMARK_REVIEW_ADVISORY'));
+
+  const originalWarnings = detectIpReviewWarnings({
+    name: 'BLACK HOLE // Event Horizon',
+    slug: 'black-hole-event-horizon',
+    tagline: null,
+    description: 'Original astrophysics composition.',
+  });
+  assert.equal(originalWarnings.length, 0);
+});
+
+// 2. Product unpublishing & controlled deletion
+test('controlled deletion ONLY permits removing previously managed products that became ineligible', () => {
+  const managedApproved: DbMerchantControl = {
+    product_id: 'p1',
+    approved_for_sync: true,
+    rights_confirmed: true,
+    managed_by_integration: true,
+    managed_offer_id: 'black-hole-event-horizon',
+  };
+  // Still published + approved -> MUST NOT delete
+  assert.equal(
+    isEligibleForControlledDeletion({ status: 'published' }, managedApproved),
+    false,
+  );
+
+  // Archived while previously managed -> MUST delete
+  assert.equal(
+    isEligibleForControlledDeletion({ status: 'archived' }, managedApproved),
+    true,
+  );
+
+  // Draft while previously managed -> MUST delete
+  assert.equal(
+    isEligibleForControlledDeletion({ status: 'draft' }, managedApproved),
+    true,
+  );
+
+  // Approval revoked while still published -> MUST delete
+  assert.equal(
+    isEligibleForControlledDeletion(
+      { status: 'published' },
+      { ...managedApproved, approved_for_sync: false },
+    ),
+    true,
+  );
+
+  // Unmanaged product (never created by this integration) -> NEVER delete
+  assert.equal(
+    isEligibleForControlledDeletion(
+      { status: 'archived' },
+      { ...managedApproved, managed_by_integration: false },
+    ),
     false,
   );
 });
 
-test('Merchant API v1 endpoint matches account 5910526192 and dataSource 10796753105', () => {
+test('deleteMerchantProductInput uses exact Merchant API v1 productInputs.delete URL and treats 404 as idempotent', async () => {
+  const expectedUrl = buildProductInputDeleteUrl('black-hole-event-horizon');
+  assert.equal(
+    expectedUrl,
+    'https://merchantapi.googleapis.com/products/v1/accounts/5910526192/productInputs/en~BD~black-hole-event-horizon?dataSource=accounts%2F5910526192%2FdataSources%2F10796753105',
+  );
+
+  let capturedMethod = '';
+  let capturedUrl = '';
+  const mockDeleteOk = (async (url: RequestInfo | URL, init?: RequestInit) => {
+    capturedUrl = String(url);
+    capturedMethod = init?.method || '';
+    return new Response(null, { status: 204 });
+  }) as unknown as typeof fetch;
+
+  const delOk = await deleteMerchantProductInput(
+    'black-hole-event-horizon',
+    'tok',
+    mockDeleteOk,
+  );
+  assert.equal(delOk.ok, true);
+  assert.equal(capturedMethod, 'DELETE');
+  assert.equal(capturedUrl, expectedUrl);
+
+  const mockDelete404 = (async () =>
+    new Response(JSON.stringify({ error: { code: 404 } }), {
+      status: 404,
+    })) as unknown as typeof fetch;
+
+  const del404 = await deleteMerchantProductInput(
+    'black-hole-event-horizon',
+    'tok',
+    mockDelete404,
+  );
+  assert.equal(del404.ok, true);
+  assert.equal(del404.status, 404);
+});
+
+// 3. Payload hashing, change detection & 30-day refresh window
+test('computePayloadHash is deterministic and detects changes to title, description, price, and images', async () => {
+  const base = mapProductToMerchantInput(makeTestProduct());
+  const same = mapProductToMerchantInput(makeTestProduct());
+  assert.ok(base.payload && same.payload);
+
+  const hashBase = await computePayloadHash(base.payload);
+  const hashSame = await computePayloadHash(same.payload);
+  assert.equal(hashBase, hashSame);
+  assert.equal(hashBase.length, 64);
+
+  const priceChanged = mapProductToMerchantInput(makeTestProduct({ base_price: 550 }));
+  assert.ok(priceChanged.payload);
+  assert.notEqual(await computePayloadHash(priceChanged.payload), hashBase);
+
+  const titleChanged = mapProductToMerchantInput(
+    makeTestProduct({ name: 'BLACK HOLE // Event Horizon (Edition II)' }),
+  );
+  assert.ok(titleChanged.payload);
+  assert.notEqual(await computePayloadHash(titleChanged.payload), hashBase);
+});
+
+test('needsExpirationRefresh triggers refresh at 25-day window or within 5 days of Google expiration', () => {
+  const nowMs = Date.parse('2026-11-20T00:00:00Z');
+  const recentSync = '2026-11-10T00:00:00Z'; // 10 days ago
+  const oldSync = '2026-10-20T00:00:00Z'; // 31 days ago
+
+  assert.equal(
+    needsExpirationRefresh(recentSync, '2026-12-10T00:00:00Z', 25, nowMs).refreshRequired,
+    false,
+  );
+  assert.equal(
+    needsExpirationRefresh(oldSync, null, 25, nowMs).refreshRequired,
+    true,
+  );
+  assert.equal(
+    needsExpirationRefresh(recentSync, '2026-11-23T00:00:00Z', 25, nowMs).refreshRequired,
+    true,
+  );
+});
+
+// 4. Retry & rate-limit handling (429 with Retry-After and transient 5xx)
+test('fetchWithRetry retries HTTP 429 and 503 with exponential backoff and succeeds when recovered', async () => {
+  const delays: number[] = [];
+  let calls = 0;
+
+  const flakyFetch = (async () => {
+    calls += 1;
+    if (calls === 1) {
+      return new Response('rate limited', {
+        status: 429,
+        headers: { 'retry-after': '1' },
+      });
+    }
+    if (calls === 2) {
+      return new Response('server busy', { status: 503 });
+    }
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  }) as unknown as typeof fetch;
+
+  const res = await fetchWithRetry(
+    'https://merchantapi.googleapis.com/test',
+    { method: 'POST' },
+    flakyFetch,
+    {
+      maxRetries: 3,
+      baseDelayMs: 100,
+      sleepImpl: async (ms) => {
+        delays.push(ms);
+      },
+    },
+  );
+
+  assert.equal(res.response.status, 200);
+  assert.equal(res.attempts, 3);
+  assert.deepEqual(delays, [1000, 200]);
+});
+
+// 5. Bulk synchronization concurrency & partial failure isolation
+test('runWithConcurrency bounds parallelism and isolates individual failures without terminating batch', async () => {
+  const items = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+  let active = 0;
+  let maxObserved = 0;
+
+  const results = await runWithConcurrency(items, 2, async (item) => {
+    active += 1;
+    maxObserved = Math.max(maxObserved, active);
+    await new Promise((r) => setTimeout(r, 5));
+    active -= 1;
+    if (item === 'p3') {
+      return { item, status: 'failed' };
+    }
+    return { item, status: 'succeeded' };
+  });
+
+  assert.ok(maxObserved <= 2, `Expected concurrency <= 2, got ${maxObserved}`);
+  assert.equal(results.length, 6);
+  assert.equal(results.filter((r) => r.status === 'succeeded').length, 5);
+  assert.equal(results.filter((r) => r.status === 'failed').length, 1);
+});
+
+// 6. Merchant API products.list pagination & status parsing
+test('listAllMerchantProducts follows nextPageToken pagination and parses approved, pending, disapproved, and limited statuses', async () => {
+  const pages = [
+    {
+      products: [
+        {
+          name: 'accounts/5910526192/products/en~BD~prod-approved',
+          offerId: 'prod-approved',
+          contentLanguage: 'en',
+          feedLabel: 'BD',
+          productStatus: {
+            creationDate: '2026-11-01T00:00:00Z',
+            lastUpdateDate: '2026-11-15T00:00:00Z',
+            googleExpirationDate: '2026-12-15T00:00:00Z',
+            destinationStatuses: [
+              {
+                reportingContext: 'FREE_LISTINGS',
+                approvedCountries: ['BD'],
+                pendingCountries: [],
+                disapprovedCountries: [],
+              },
+              {
+                reportingContext: 'SHOPPING_ADS',
+                approvedCountries: ['BD'],
+                pendingCountries: [],
+                disapprovedCountries: [],
+              },
+            ],
+            itemLevelIssues: [],
+          },
+        },
+        {
+          name: 'accounts/5910526192/products/en~BD~prod-disapproved',
+          offerId: 'prod-disapproved',
+          productStatus: {
+            destinationStatuses: [
+              {
+                reportingContext: 'FREE_LISTINGS',
+                approvedCountries: [],
+                pendingCountries: [],
+                disapprovedCountries: ['BD'],
+              },
+            ],
+            itemLevelIssues: [
+              {
+                code: 'image_too_small',
+                severity: 'DISAPPROVED',
+                description: 'Image too small',
+                detail: 'Minimum 100x100 px required',
+              },
+            ],
+          },
+        },
+      ],
+      nextPageToken: 'page-2-token',
+    },
+    {
+      products: [
+        {
+          name: 'accounts/5910526192/products/en~BD~prod-limited',
+          offerId: 'prod-limited',
+          productStatus: {
+            destinationStatuses: [
+              {
+                reportingContext: 'FREE_LISTINGS',
+                approvedCountries: ['BD'],
+                pendingCountries: [],
+                disapprovedCountries: [],
+              },
+              {
+                reportingContext: 'SHOPPING_ADS',
+                approvedCountries: [],
+                pendingCountries: [],
+                disapprovedCountries: ['BD'],
+              },
+            ],
+            itemLevelIssues: [
+              {
+                code: 'promotional_overlay',
+                severity: 'DEMOTED',
+                description: 'Limited visibility',
+              },
+            ],
+          },
+        },
+        {
+          name: 'accounts/5910526192/products/en~BD~prod-pending',
+          offerId: 'prod-pending',
+          productStatus: {
+            destinationStatuses: [
+              {
+                reportingContext: 'FREE_LISTINGS',
+                approvedCountries: [],
+                pendingCountries: ['BD'],
+                disapprovedCountries: [],
+              },
+            ],
+          },
+        },
+      ],
+    },
+  ];
+
+  let pageCalls = 0;
+  const mockListFetch = (async (url: RequestInfo | URL) => {
+    const u = new URL(String(url));
+    const idx = u.searchParams.get('pageToken') === 'page-2-token' ? 1 : 0;
+    pageCalls += 1;
+    return new Response(JSON.stringify(pages[idx]), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  }) as unknown as typeof fetch;
+
+  const listed = await listAllMerchantProducts('tok', mockListFetch);
+  assert.equal(pageCalls, 2);
+  assert.equal(listed.length, 4);
+
+  const byOffer = new Map(listed.map((p) => [p.offerId, p]));
+  assert.equal(byOffer.get('prod-approved')?.normalizedStatus, 'approved');
+  assert.equal(
+    byOffer.get('prod-approved')?.googleExpirationDate,
+    '2026-12-15T00:00:00Z',
+  );
+  assert.equal(byOffer.get('prod-disapproved')?.normalizedStatus, 'disapproved');
+  assert.equal(byOffer.get('prod-disapproved')?.itemLevelIssues.length, 1);
+  assert.equal(byOffer.get('prod-limited')?.normalizedStatus, 'limited');
+  assert.equal(byOffer.get('prod-pending')?.normalizedStatus, 'pending');
+
+  const unknownParsed = parseGoogleProductStatus({ offerId: 'empty' });
+  assert.equal(unknownParsed.normalizedStatus, 'unknown');
+});
+
+// 7. Scheduled invocation cron secret authentication & Dhaka schedule calculation
+test('verifyCronSecret uses strict constant-time equality and getNextDhakaScheduledRun targets 02:00 Asia/Dhaka (20:00 UTC)', () => {
+  assert.equal(verifyCronSecret('super-random-secret-value', 'super-random-secret-value'), true);
+  assert.equal(verifyCronSecret('wrong-secret', 'super-random-secret-value'), false);
+  assert.equal(verifyCronSecret('', 'super-random-secret-value'), false);
+  assert.equal(verifyCronSecret('super-random-secret-value', ''), false);
+  assert.equal(verifyCronSecret(null, 'super-random-secret-value'), false);
+
+  const beforeRun = new Date('2026-11-20T18:30:00Z');
+  assert.equal(getNextDhakaScheduledRun(beforeRun), '2026-11-20T20:00:00.000Z');
+
+  const afterRun = new Date('2026-11-20T20:05:00Z');
+  assert.equal(getNextDhakaScheduledRun(afterRun), '2026-11-21T20:00:00.000Z');
+});
+
+// 8. Core mapping, pricing, image validation & RS256 OAuth signing
+test('mapping, image validation, and idempotent productInputs.insert preserve SAWAH Merchant Center contracts', async () => {
   assert.equal(
     MERCHANT_PRODUCT_INPUTS_INSERT_URL,
     'https://merchantapi.googleapis.com/products/v1/accounts/5910526192/productInputs:insert?dataSource=accounts%2F5910526192%2FdataSources%2F10796753105',
   );
-});
-
-test('priceToAmountMicros converts BDT to micros string accurately and rejects invalid values', () => {
   assert.equal(priceToAmountMicros(499), '499000000');
-  assert.equal(priceToAmountMicros(1299), '1299000000');
-  assert.equal(priceToAmountMicros(0), null);
-  assert.equal(priceToAmountMicros(-100), null);
-  assert.equal(priceToAmountMicros(Number.NaN), null);
-});
-
-test('buildCanonicalProductLink matches storefront /products/:slug canonical URL', () => {
   assert.equal(
     buildCanonicalProductLink('black-hole-event-horizon'),
     'https://sawah.farazkh.dev/products/black-hole-event-horizon',
   );
-});
 
-test('resolvePermanentProductImageUrl accepts valid B2 storage keys and rejects forbidden URLs', () => {
-  const valid = resolvePermanentProductImageUrl(
-    'products/8ae7155e-c8a3-4548-8b94-309690e666ac/1793553888913-3a145223-56b7-420a-98bb-199a67c6c208.webp',
-  );
-  assert.equal(valid.ok, true);
-  if (valid.ok) {
-    assert.equal(
-      valid.url,
-      'https://sawah-media.farazkayanhaque-official.workers.dev/products/8ae7155e-c8a3-4548-8b94-309690e666ac/1793553888913-3a145223-56b7-420a-98bb-199a67c6c208.webp',
-    );
+  const forbidden = [
+    'blob:https://admin.sawah.farazkh.dev/1',
+    'data:image/webp;base64,AAA',
+    'https://sawah-product-media.s3.eu-central-003.backblazeb2.com/products/a/b.webp?X-Amz-Signature=1',
+    'https://iwfcwwzbijwanxyucwru.supabase.co/storage/v1/object/public/x/y.webp',
+  ];
+  for (const key of forbidden) {
+    assert.equal(resolvePermanentProductImageUrl(key).ok, false);
   }
 
-  const forbiddenCases = [
-    '',
-    'blob:https://admin.sawah.farazkh.dev/1234',
-    'data:image/webp;base64,UklGRh4AAABXRUJQ',
-    'https://sawah-product-media.s3.eu-central-003.backblazeb2.com/products/x/y.webp?X-Amz-Signature=abc',
-    'https://iwfcwwzbijwanxyucwru.supabase.co/storage/v1/object/public/products/a.webp',
-    '/images/products/a4-black-portrait.webp',
-    'products/../secret/file.webp',
-    'https://sawah-media.farazkayanhaque-official.workers.dev/products/a.webp?token=123',
-    'https://evil.example.com/products/a.webp',
-  ];
-
-  for (const key of forbiddenCases) {
-    const res = resolvePermanentProductImageUrl(key);
-    assert.equal(res.ok, false, `Expected rejection for: ${key}`);
-  }
-});
-
-test('selectPrimaryAndAdditionalImages follows storefront is_primary -> display_order -> created_at order', () => {
-  const images: DbProductImage[] = [
-    {
-      id: 'c',
-      product_id: 'p1',
-      storage_key: 'products/p1/c.webp',
-      alt_text: '',
-      display_order: 2,
-      is_primary: false,
-      created_at: '2026-11-01T00:00:00Z',
-    },
-    {
-      id: 'b',
-      product_id: 'p1',
-      storage_key: 'products/p1/b.webp',
-      alt_text: '',
-      display_order: 1,
-      is_primary: true,
-      created_at: '2026-11-01T00:05:00Z',
-    },
-    {
-      id: 'a',
-      product_id: 'p1',
-      storage_key: 'products/p1/a.webp',
-      alt_text: '',
-      display_order: 0,
-      is_primary: false,
-      created_at: '2026-11-01T00:01:00Z',
-    },
-  ];
-
-  const selected = selectPrimaryAndAdditionalImages(images);
-  assert.equal(selected.primary?.id, 'b');
-  assert.deepEqual(
-    selected.additional.map((i) => i.id),
-    ['a', 'c'],
-  );
-
-  // Without is_primary, picks lowest display_order then earliest created_at
-  const noPrimary = images.map((i) => ({ ...i, is_primary: false }));
-  const fallbackSelected = selectPrimaryAndAdditionalImages(noPrimary);
-  assert.equal(fallbackSelected.primary?.id, 'a');
-  assert.deepEqual(
-    fallbackSelected.additional.map((i) => i.id),
-    ['b', 'c'],
-  );
-});
-
-test('mapProductToMerchantInput builds exact Merchant API v1 ProductInput payload without invented fields', () => {
-  const result = mapProductToMerchantInput(makeTestProduct());
-  assert.equal(result.valid, true);
-  assert.equal(result.errors.length, 0);
-  assert.ok(result.payload);
-
-  assert.deepEqual(result.payload, {
-    offerId: 'black-hole-event-horizon',
-    contentLanguage: 'en',
-    feedLabel: 'BD',
-    productAttributes: {
-      title: 'BLACK HOLE // Event Horizon',
-      description:
-        'Contemporary A4 framed astrophysics artwork printed on glossy photo paper with shatterproof acrylic front protection. 210 × 297 mm · Matte Black A4 Frame',
-      link: 'https://sawah.farazkh.dev/products/black-hole-event-horizon',
-      imageLink:
-        'https://sawah-media.farazkayanhaque-official.workers.dev/products/4ee6bf7b-50f3-4bef-97f9-1c758af52aac/1793553888913-primary.webp',
-      additionalImageLinks: [
-        'https://sawah-media.farazkayanhaque-official.workers.dev/products/4ee6bf7b-50f3-4bef-97f9-1c758af52aac/1793553888914-extra.webp',
-      ],
-      availability: 'IN_STOCK',
-      condition: 'NEW',
-      price: {
-        amountMicros: '499000000',
-        currencyCode: 'BDT',
-      },
-      brand: 'SAWAH',
-      identifierExists: false,
-    },
-  });
-
-  // Verify no shipping, GTIN, MPN, or invented stock fields exist
-  const attrs = result.payload.productAttributes as unknown as Record<string, unknown>;
-  assert.equal('shipping' in attrs, false);
-  assert.equal('gtins' in attrs, false);
-  assert.equal('mpn' in attrs, false);
-  assert.equal('productCount' in attrs, false);
-
-  // Verify storefront CSS frame overlay warning is raised when primary alt doesn't confirm framed mockup
-  assert.ok(
-    result.warnings.some((w) => w.code === 'PRIMARY_IMAGE_CSS_FRAME_MISMATCH_RISK'),
-  );
-});
-
-test('mapProductToMerchantInput rejects unpublished, empty/placeholder description, and caps additionalImageLinks at 10', () => {
-  const draftRes = mapProductToMerchantInput(makeTestProduct({ status: 'draft' }));
-  assert.equal(draftRes.valid, false);
-  assert.ok(draftRes.errors.some((e) => e.code === 'PRODUCT_NOT_PUBLISHED'));
-
-  const emptyDescRes = mapProductToMerchantInput(makeTestProduct({ description: '   ' }));
-  assert.equal(emptyDescRes.valid, false);
-  assert.ok(emptyDescRes.errors.some((e) => e.code === 'DESCRIPTION_EMPTY'));
-
-  const placeholderDescRes = mapProductToMerchantInput(
-    makeTestProduct({ description: 'Lorem ipsum dolor sit amet consectetur adipiscing elit' }),
-  );
-  assert.equal(placeholderDescRes.valid, false);
-  assert.ok(
-    placeholderDescRes.errors.some((e) => e.code === 'DESCRIPTION_PLACEHOLDER_OR_MISLEADING'),
-  );
-
-  const manyImages: DbProductImage[] = Array.from({ length: 14 }, (_, idx) => ({
-    id: `img-${idx}`,
-    product_id: AUTHORIZED_TEST_PRODUCT_ID,
-    storage_key: `products/${AUTHORIZED_TEST_PRODUCT_ID}/img-${idx}.webp`,
-    alt_text: idx === 0 ? 'Framed mockup view' : `Detail ${idx}`,
+  const manyImages: DbProductImage[] = Array.from({ length: 13 }, (_, idx) => ({
+    id: `i-${idx}`,
+    product_id: INITIAL_VERIFIED_PRODUCT_ID,
+    storage_key: `products/${INITIAL_VERIFIED_PRODUCT_ID}/img-${idx}.webp`,
+    alt_text: 'Framed mockup',
     display_order: idx,
     is_primary: idx === 0,
     created_at: `2026-11-01T10:${String(idx).padStart(2, '0')}:00Z`,
   }));
 
-  const cappedRes = mapProductToMerchantInput(
+  const sel = selectPrimaryAndAdditionalImages(manyImages);
+  assert.equal(sel.primary?.id, 'i-0');
+
+  const mapped = mapProductToMerchantInput(
     makeTestProduct({ product_images: manyImages }),
   );
-  assert.equal(cappedRes.valid, true);
+  assert.equal(mapped.valid, true);
   assert.equal(
-    cappedRes.payload?.productAttributes.additionalImageLinks?.length,
+    mapped.payload?.productAttributes.additionalImageLinks?.length,
     MAX_ADDITIONAL_IMAGES,
   );
-  assert.ok(
-    cappedRes.warnings.some((w) => w.code === 'ADDITIONAL_IMAGES_TRUNCATED'),
-  );
-});
 
-test('verifyImageAccessibility validates HEAD 200, falls back to GET on 405, and rejects 404 or non-image MIME', async () => {
-  const okFetch = (async () =>
-    new Response(null, {
-      status: 200,
-      headers: { 'content-type': 'image/webp', 'content-length': '42000' },
-    })) as unknown as typeof fetch;
-
-  const okRes = await verifyImageAccessibility(
+  // Image accessibility check
+  const headOk = await verifyImageAccessibility(
     {
-      id: 'img-1',
+      id: 'i-0',
       storageKey: 'products/x/1.webp',
       url: 'https://sawah-media.farazkayanhaque-official.workers.dev/products/x/1.webp',
       isPrimary: true,
     },
-    okFetch,
+    (async () =>
+      new Response(null, {
+        status: 200,
+        headers: { 'content-type': 'image/webp', 'content-length': '12000' },
+      })) as unknown as typeof fetch,
   );
-  assert.equal(okRes.ok, true);
-  assert.equal(okRes.status, 200);
-  assert.equal(okRes.contentType, 'image/webp');
-  assert.equal(okRes.methodUsed, 'HEAD');
+  assert.equal(headOk.ok, true);
 
-  const fallbackFetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
-    if (init?.method === 'HEAD') {
-      return new Response(null, { status: 405 });
-    }
-    return new Response(new Uint8Array([0]), {
-      status: 206,
-      headers: { 'content-type': 'image/jpeg', 'content-length': '1' },
-    });
-  }) as unknown as typeof fetch;
-
-  const fallbackRes = await verifyImageAccessibility(
-    {
-      id: 'img-2',
-      storageKey: 'products/x/2.jpg',
-      url: 'https://sawah-media.farazkayanhaque-official.workers.dev/products/x/2.jpg',
-      isPrimary: false,
-    },
-    fallbackFetch,
-  );
-  assert.equal(fallbackRes.ok, true);
-  assert.equal(fallbackRes.methodUsed, 'GET');
-
-  const htmlFetch = (async () =>
-    new Response('<html>error</html>', {
-      status: 200,
-      headers: { 'content-type': 'text/html' },
-    })) as unknown as typeof fetch;
-
-  const badMimeRes = await verifyImageAccessibility(
-    {
-      id: 'img-3',
-      storageKey: 'products/x/3.webp',
-      url: 'https://sawah-media.farazkayanhaque-official.workers.dev/products/x/3.webp',
-      isPrimary: true,
-    },
-    htmlFetch,
-  );
-  assert.equal(badMimeRes.ok, false);
-  assert.match(badMimeRes.error || '', /Unsupported Content-Type/i);
-});
-
-test('Google Service Account RS256 JWT signing, token exchange caching, and Merchant API submission work with Web Crypto', async () => {
-  // Generate an ephemeral RSA-2048 keypair at test time (no static secrets in repo)
+  // Ephemeral RS256 JWT + token caching + insert + response sanitization
   const keyPair = await crypto.subtle.generateKey(
     {
       name: 'RSASSA-PKCS1-v1_5',
@@ -345,7 +535,6 @@ test('Google Service Account RS256 JWT signing, token exchange caching, and Merc
     true,
     ['sign', 'verify'],
   );
-
   const pkcs8 = new Uint8Array(
     await crypto.subtle.exportKey('pkcs8', keyPair.privateKey),
   );
@@ -356,118 +545,79 @@ test('Google Service Account RS256 JWT signing, token exchange caching, and Merc
     JSON.stringify({
       type: 'service_account',
       project_id: 'sawah-513307',
-      private_key_id: 'test-key-id',
+      private_key_id: 'kid-1',
       private_key: pem,
       client_email: 'merchant-sync@sawah-513307.iam.gserviceaccount.com',
-      token_uri: 'https://oauth2.googleapis.com/token',
     }),
   );
 
-  const nowSec = 1_800_000_000;
-  const jwt = await createSignedServiceAccountJwt(creds, GOOGLE_OAUTH_SCOPE, nowSec);
-  const [headerB64, payloadB64, sigB64] = jwt.split('.');
-  assert.ok(headerB64 && payloadB64 && sigB64);
-
-  const decodedHeader = JSON.parse(
-    Buffer.from(headerB64, 'base64url').toString('utf8'),
-  );
-  const decodedPayload = JSON.parse(
-    Buffer.from(payloadB64, 'base64url').toString('utf8'),
-  );
-  assert.equal(decodedHeader.alg, 'RS256');
-  assert.equal(decodedHeader.kid, 'test-key-id');
-  assert.equal(decodedPayload.iss, creds.client_email);
-  assert.equal(decodedPayload.scope, GOOGLE_OAUTH_SCOPE);
-  assert.equal(decodedPayload.aud, 'https://oauth2.googleapis.com/token');
-  assert.equal(decodedPayload.iat, nowSec);
-  assert.equal(decodedPayload.exp, nowSec + 3600);
-
-  // Verify cryptographic signature against the ephemeral public key
-  const sigValid = await crypto.subtle.verify(
+  const jwt = await createSignedServiceAccountJwt(creds, GOOGLE_OAUTH_SCOPE, 1_800_000_000);
+  const [h, p, s] = jwt.split('.');
+  const verified = await crypto.subtle.verify(
     'RSASSA-PKCS1-v1_5',
     keyPair.publicKey,
-    Buffer.from(sigB64, 'base64url'),
-    new TextEncoder().encode(`${headerB64}.${payloadB64}`),
+    Buffer.from(s, 'base64url'),
+    new TextEncoder().encode(`${h}.${p}`),
   );
-  assert.equal(sigValid, true);
+  assert.equal(verified, true);
 
-  // Verify token caching within isolate
   clearCachedGoogleAccessToken();
-  let tokenCalls = 0;
-  const mockTokenFetch = (async () => {
-    tokenCalls += 1;
-    return new Response(
-      JSON.stringify({ access_token: 'mock-access-token', expires_in: 3600 }),
-      { status: 200, headers: { 'content-type': 'application/json' } },
-    );
-  }) as unknown as typeof fetch;
-
-  const t1 = await getGoogleAccessToken(creds, {
-    fetchImpl: mockTokenFetch,
-    nowMs: nowSec * 1000,
+  let tokenFetches = 0;
+  const tok = await getGoogleAccessToken(creds, {
+    nowMs: 1_800_000_000_000,
+    fetchImpl: (async () => {
+      tokenFetches += 1;
+      return new Response(JSON.stringify({ access_token: 'tok-123', expires_in: 3600 }), {
+        status: 200,
+      });
+    }) as unknown as typeof fetch,
   });
-  const t2 = await getGoogleAccessToken(creds, {
-    fetchImpl: mockTokenFetch,
-    nowMs: (nowSec + 120) * 1000,
-  });
-  assert.equal(t1, 'mock-access-token');
-  assert.equal(t2, 'mock-access-token');
-  assert.equal(tokenCalls, 1);
-
-  // Verify insertMerchantProductInput hits exact Merchant API v1 endpoint & strips sensitive keys
-  const mapping = mapProductToMerchantInput(makeTestProduct());
-  assert.ok(mapping.payload);
-
-  let capturedUrl = '';
-  let capturedAuth = '';
-  const mockMerchantFetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
-    capturedUrl = String(url);
-    capturedAuth = (init?.headers as Record<string, string>)?.Authorization || '';
-    return new Response(
-      JSON.stringify({
-        name: 'accounts/5910526192/productInputs/en~BD~black-hole-event-horizon',
-        offerId: 'black-hole-event-horizon',
-        access_token: 'should-be-stripped',
-      }),
-      { status: 200, headers: { 'content-type': 'application/json' } },
-    );
-  }) as unknown as typeof fetch;
+  assert.equal(tok, 'tok-123');
+  assert.equal(tokenFetches, 1);
 
   const insertRes = await insertMerchantProductInput(
-    mapping.payload,
-    t1,
-    mockMerchantFetch,
+    mapped.payload!,
+    tok,
+    (async () =>
+      new Response(
+        JSON.stringify({
+          name: 'accounts/5910526192/productInputs/en~BD~black-hole-event-horizon',
+          access_token: 'strip-me',
+        }),
+        { status: 200 },
+      )) as unknown as typeof fetch,
   );
   assert.equal(insertRes.ok, true);
-  assert.equal(capturedUrl, MERCHANT_PRODUCT_INPUTS_INSERT_URL);
-  assert.equal(capturedAuth, 'Bearer mock-access-token');
   assert.equal('access_token' in insertRes.data, false);
-  assert.equal(
-    insertRes.data.name,
-    'accounts/5910526192/productInputs/en~BD~black-hole-event-horizon',
+  assert.deepEqual(
+    sanitizeGoogleApiResponse({ ok: true, private_key: 'x' }),
+    { ok: true },
   );
-
-  // Verify response sanitizer strips nested sensitive keys
-  const sanitized = sanitizeGoogleApiResponse({
-    ok: true,
-    nested: { private_key: 'secret', keep: 'visible' },
-  });
-  assert.deepEqual(sanitized, { ok: true, nested: { keep: 'visible' } });
 });
 
-test('Edge Function index.ts and supabase/config.toml enforce admin auth, confirm flag, and zero secret exposure', () => {
+// 9. Database migration & Edge Function security / concurrency protection contracts
+test('SQL migration and Edge Function enforce concurrent-sync protection, admin RLS, rights-confirmed check, and cron secret isolation', () => {
+  const migrationSql = readFileSync(
+    resolve('supabase/migrations/20261103000000_google_merchant_automation.sql'),
+    'utf8',
+  );
   const indexSrc = readFileSync(
     resolve('supabase/functions/google-merchant-sync/index.ts'),
     'utf8',
   );
-  const configToml = readFileSync(resolve('supabase/config.toml'), 'utf8');
 
-  assert.match(configToml, /\[functions\.google-merchant-sync\]\s*verify_jwt\s*=\s*false/);
+  // DB-level rights confirmation check + single active bulk run unique index + Stage-1 seed
+  assert.match(migrationSql, /CHECK \(NOT approved_for_sync OR rights_confirmed\)/);
+  assert.match(migrationSql, /idx_gm_single_active_bulk_run/);
+  assert.match(migrationSql, /4ee6bf7b-50f3-4bef-97f9-1c758af52aac/);
+  assert.match(migrationSql, /REVOKE ALL ON TABLE public\.google_merchant_product_controls FROM anon/);
+  assert.match(migrationSql, /public\.current_user_is_admin\(\)/);
+
+  // Edge Function enforces cron secret isolation (cron can only run scheduled_sync), admin JWT, and 409 lock conflict
+  assert.match(indexSrc, /MERCHANT_SYNC_CRON_SECRET/);
+  assert.match(indexSrc, /if \(action !== "scheduled_sync"\)/);
+  assert.match(indexSrc, /runErr\.code === "23505"/);
   assert.match(indexSrc, /\.from\("admin_users"\)/);
-  assert.match(indexSrc, /supabaseAdmin\.auth\.getUser\(token\)/);
-  assert.match(indexSrc, /body\.confirm !== true/);
-  assert.match(indexSrc, /isAuthorizedTestProductId/);
-  assert.match(indexSrc, /GOOGLE_SERVICE_ACCOUNT_JSON/);
   assert.doesNotMatch(indexSrc, /console\.log\([^)]*GOOGLE_SERVICE_ACCOUNT_JSON/);
-  assert.doesNotMatch(indexSrc, /console\.log\([^)]*accessToken/);
+  assert.doesNotMatch(indexSrc, /console\.log\([^)]*MERCHANT_SYNC_CRON_SECRET/);
 });

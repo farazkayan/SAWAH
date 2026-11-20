@@ -1,5 +1,5 @@
 /**
- * SAWAH Google Merchant API v1 — Core Mapping, Validation & Auth Module
+ * SAWAH Google Merchant API v1 — Core Mapping, Validation, OAuth, Retry & Status Module
  *
  * Pure, runtime-agnostic TypeScript module (Web Crypto + Fetch API) shared between:
  *   - Deno Supabase Edge Function (`supabase/functions/google-merchant-sync/index.ts`)
@@ -15,10 +15,15 @@ export const MERCHANT_DATA_SOURCE_ID = "10796753105";
 export const MERCHANT_DATA_SOURCE_RESOURCE =
   `accounts/${MERCHANT_ACCOUNT_ID}/dataSources/${MERCHANT_DATA_SOURCE_ID}`;
 
+export const MERCHANT_API_BASE_URL =
+  `https://merchantapi.googleapis.com/products/v1/accounts/${MERCHANT_ACCOUNT_ID}`;
+
 export const MERCHANT_PRODUCT_INPUTS_INSERT_URL =
-  `https://merchantapi.googleapis.com/products/v1/accounts/${MERCHANT_ACCOUNT_ID}/productInputs:insert?dataSource=${
+  `${MERCHANT_API_BASE_URL}/productInputs:insert?dataSource=${
     encodeURIComponent(MERCHANT_DATA_SOURCE_RESOURCE)
   }`;
+
+export const MERCHANT_PRODUCTS_LIST_URL = `${MERCHANT_API_BASE_URL}/products`;
 
 export const GOOGLE_OAUTH_SCOPE = "https://www.googleapis.com/auth/content";
 export const DEFAULT_GOOGLE_TOKEN_URI = "https://oauth2.googleapis.com/token";
@@ -27,6 +32,9 @@ export const DEFAULT_STOREFRONT_SITE_URL = "https://sawah.farazkh.dev";
 export const DEFAULT_MEDIA_WORKER_URL =
   "https://sawah-media.farazkayanhaque-official.workers.dev";
 
+export const DEFAULT_CONTENT_LANGUAGE = "en" as const;
+export const DEFAULT_FEED_LABEL = "BD" as const;
+
 export const MAX_ADDITIONAL_IMAGES = 10;
 export const MAX_TITLE_LENGTH = 150;
 export const MAX_DESCRIPTION_LENGTH = 5000;
@@ -34,16 +42,14 @@ export const MIN_DESCRIPTION_LENGTH = 20;
 export const MIN_IMAGE_DIMENSION_PX = 100;
 export const RECOMMENDED_IMAGE_DIMENSION_PX = 800;
 
-/**
- * Stage-1 catalogue safeguard:
- * Only the explicitly authorized test product may be previewed/synced until
- * copyright, trademark, and licensing review of the full catalogue is completed.
- */
-export const AUTHORIZED_TEST_PRODUCT_ID =
+export const DEFAULT_REFRESH_WINDOW_DAYS = 25;
+export const EXPIRATION_LEAD_DAYS = 5;
+export const DEFAULT_BATCH_SIZE = 15;
+export const DEFAULT_MAX_CONCURRENCY = 3;
+export const STALE_RUN_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
+
+export const INITIAL_VERIFIED_PRODUCT_ID =
   "4ee6bf7b-50f3-4bef-97f9-1c758af52aac";
-export const AUTHORIZED_TEST_PRODUCT_IDS = new Set<string>([
-  AUTHORIZED_TEST_PRODUCT_ID,
-]);
 
 const ALLOWED_IMAGE_MIME_TYPES = new Set<string>([
   "image/webp",
@@ -57,6 +63,24 @@ const PLACEHOLDER_DESCRIPTION_PATTERNS: RegExp[] = [
   /\blorem\s+ipsum\b/i,
   /\b(?:todo|tbd|placeholder|coming\s+soon)\b/i,
   /^\s*(?:test|sample|demo|asdf|n\/a|none)\s*$/i,
+];
+
+/**
+ * Advisory IP/trademark keyword heuristics for admin review warnings.
+ * IMPORTANT: Matching or not matching these patterns NEVER determines legal safety.
+ * Final rights confirmation is always the responsibility of the SAWAH administrator.
+ */
+const ADVISORY_IP_PATTERNS: Array<{ category: string; pattern: RegExp }> = [
+  {
+    category: "Automotive / Motorsport Brand",
+    pattern:
+      /\b(porsche|ferrari|lamborghini|bugatti|mclaren|mercedes|amg|bmw|audi|nissan|gt-?r|skyline|supra|toyota|honda|nsx|mazda|rx-?7|subaru|mitsubishi|aston\s+martin|koenigsegg|pagani|ford\s+gt|mustang|corvette|chevrolet|dodge|viper|bentley|rolls[\s-]royce|maserati|alfa\s+romeo|lotus|f1|formula\s*1|red\s+bull\s+racing|scuderia|le\s+mans|martini\s+racing|gulf\s+racing)\b/i,
+  },
+  {
+    category: "Anime / Manga / Entertainment IP",
+    pattern:
+      /\b(naruto|one\s+piece|luffy|zoro|dragon\s+ball|goku|vegeta|attack\s+on\s+titan|aot|demon\s+slayer|jujutsu\s+kaisen|gojo|sukuna|bleach|ichigo|berserk|guts|evangelion|akira|ghibli|totoro|spirited\s+away|cowboy\s+bebop|death\s+note|chainsaw\s+man|pokemon|pikachu|marvel|spider[\s-]?man|batman|superman|star\s+wars|disney|pixar|nike|adidas|jordan|supreme|gucci|louis\s+vuitton|rolex|barcelona|real\s+madrid|manchester\s+united|arsenal|liverpool|chelsea|messi|ronaldo)\b/i,
+  },
 ];
 
 // ==============================================================================
@@ -90,6 +114,30 @@ export interface DbProduct {
   orientation?: string | null;
   attributes?: Record<string, unknown> | null;
   product_images?: DbProductImage[] | null;
+}
+
+export interface DbMerchantControl {
+  product_id: string;
+  approved_for_sync: boolean;
+  rights_confirmed: boolean;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  review_notes?: string | null;
+  last_synced_at?: string | null;
+  last_payload_hash?: string | null;
+  last_sync_status?: string | null;
+  last_sync_error?: string | null;
+  google_product_name?: string | null;
+  google_product_input_name?: string | null;
+  managed_offer_id?: string | null;
+  managed_by_integration: boolean;
+  google_status?: string | null;
+  google_destination_statuses?: unknown[];
+  google_item_level_issues?: unknown[];
+  google_creation_date?: string | null;
+  google_last_update_date?: string | null;
+  google_expiration_date?: string | null;
+  status_checked_at?: string | null;
 }
 
 export interface MerchantPrice {
@@ -172,8 +220,47 @@ export interface CachedAccessToken {
   clientEmail: string;
 }
 
+export type NormalizedGoogleStatus =
+  | "unknown"
+  | "pending"
+  | "approved"
+  | "disapproved"
+  | "limited";
+
+export interface ParsedDestinationStatus {
+  reportingContext: string;
+  approvedCountries: string[];
+  pendingCountries: string[];
+  disapprovedCountries: string[];
+}
+
+export interface ParsedItemLevelIssue {
+  code: string;
+  severity: string;
+  resolution: string;
+  attribute: string;
+  reportingContext: string;
+  description: string;
+  detail: string;
+  documentation: string;
+  applicableCountries: string[];
+}
+
+export interface ParsedGoogleProductStatus {
+  name: string;
+  offerId: string;
+  contentLanguage: string;
+  feedLabel: string;
+  normalizedStatus: NormalizedGoogleStatus;
+  destinationStatuses: ParsedDestinationStatus[];
+  itemLevelIssues: ParsedItemLevelIssue[];
+  creationDate: string | null;
+  lastUpdateDate: string | null;
+  googleExpirationDate: string | null;
+}
+
 // ==============================================================================
-// VALIDATION & GUARD HELPERS
+// VALIDATION, SECURITY & GUARD HELPERS
 // ==============================================================================
 
 export function isValidUUID(value: unknown): value is string {
@@ -184,8 +271,81 @@ export function isValidUUID(value: unknown): value is string {
   );
 }
 
-export function isAuthorizedTestProductId(productId: string): boolean {
-  return AUTHORIZED_TEST_PRODUCT_IDS.has(productId.toLowerCase());
+/**
+ * Constant-time string comparison for cron secret authentication.
+ */
+export function verifyCronSecret(
+  provided: string | null | undefined,
+  expected: string | null | undefined,
+): boolean {
+  if (!provided || !expected) return false;
+  const a = new TextEncoder().encode(provided.trim());
+  const b = new TextEncoder().encode(expected.trim());
+  if (a.length === 0 || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
+}
+
+/**
+ * Checks whether a product is explicitly approved and rights-confirmed for Merchant Center sync.
+ */
+export function isProductApprovedForSync(
+  control: Pick<DbMerchantControl, "approved_for_sync" | "rights_confirmed"> | null | undefined,
+): boolean {
+  return Boolean(control?.approved_for_sync && control?.rights_confirmed);
+}
+
+/**
+ * Checks whether a previously managed product is eligible for controlled deletion.
+ * Only products explicitly created/managed by this integration may ever be deleted.
+ */
+export function isEligibleForControlledDeletion(
+  product: Pick<DbProduct, "status"> | null | undefined,
+  control: Pick<
+    DbMerchantControl,
+    "approved_for_sync" | "rights_confirmed" | "managed_by_integration" | "managed_offer_id"
+  > | null | undefined,
+): boolean {
+  if (!control || !control.managed_by_integration || !control.managed_offer_id) {
+    return false;
+  }
+  if (!product) {
+    return true;
+  }
+  const isPublished = product.status === "published";
+  const isApproved = isProductApprovedForSync(control);
+  return !isPublished || !isApproved;
+}
+
+/**
+ * Advisory IP/trademark warning labels for admin review UI and preview output.
+ */
+export function detectIpReviewWarnings(
+  product: Pick<DbProduct, "name" | "slug" | "tagline" | "description">,
+): ValidationIssue[] {
+  const haystack = [
+    product.name || "",
+    product.slug || "",
+    product.tagline || "",
+    product.description || "",
+  ].join(" ");
+
+  const warnings: ValidationIssue[] = [];
+  for (const rule of ADVISORY_IP_PATTERNS) {
+    const match = haystack.match(rule.pattern);
+    if (match) {
+      warnings.push({
+        code: "IP_TRADEMARK_REVIEW_ADVISORY",
+        field: "rights_confirmed",
+        message:
+          `Advisory (${rule.category}): matched "${match[0]}". Verify commercial ownership or licensing before approving. Absence of a warning does not guarantee legal clearance.`,
+      });
+    }
+  }
+  return warnings;
 }
 
 /**
@@ -208,7 +368,6 @@ export function priceToAmountMicros(basePrice: number): string | null {
 
 /**
  * Build the canonical storefront product landing page URL.
- * Mirrors `src/data/seo-config.ts` (`getProductSchema`) and `src/App.tsx` (`/products/:slug`).
  */
 export function buildCanonicalProductLink(
   slug: string,
@@ -220,18 +379,127 @@ export function buildCanonicalProductLink(
 }
 
 /**
- * Strictly validate a `product_images.storage_key` and resolve it into a permanent
- * public Cloudflare Worker HTTPS URL.
- *
- * Explicitly rejects:
- *   - empty values
- *   - blob: and data: URLs
- *   - Backblaze B2 direct/presigned URLs
- *   - Supabase Storage URLs
- *   - path traversal segments
- *   - query strings or fragments (prevents expiring signed URLs)
- *   - arbitrary third-party hosts not matching the configured media worker
+ * Build the deterministic Merchant API v1 productInput resource ID (`en~BD~<offerId>`).
  */
+export function buildProductInputId(
+  offerId: string,
+  contentLanguage: string = DEFAULT_CONTENT_LANGUAGE,
+  feedLabel: string = DEFAULT_FEED_LABEL,
+): string {
+  return `${contentLanguage}~${feedLabel}~${offerId.trim()}`;
+}
+
+export function buildProductInputDeleteUrl(
+  offerId: string,
+  contentLanguage: string = DEFAULT_CONTENT_LANGUAGE,
+  feedLabel: string = DEFAULT_FEED_LABEL,
+): string {
+  const inputId = buildProductInputId(offerId, contentLanguage, feedLabel);
+  return `${MERCHANT_API_BASE_URL}/productInputs/${encodeURIComponent(inputId)}?dataSource=${
+    encodeURIComponent(MERCHANT_DATA_SOURCE_RESOURCE)
+  }`;
+}
+
+/**
+ * Compute a deterministic SHA-256 hex digest of a MerchantProductInput payload
+ * so unchanged products can be skipped during automated sync runs.
+ */
+function canonicalizeJson(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(canonicalizeJson);
+  }
+  if (value && typeof value === "object") {
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
+      const v = (value as Record<string, unknown>)[key];
+      if (v !== undefined) {
+        sorted[key] = canonicalizeJson(v);
+      }
+    }
+    return sorted;
+  }
+  return value;
+}
+
+export async function computePayloadHash(
+  payload: MerchantProductInput,
+): Promise<string> {
+  const canonical = JSON.stringify(canonicalizeJson(payload));
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(canonical),
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/**
+ * Determine whether an unchanged synced product still requires a refresh
+ * to avoid Merchant Center's 30-day product expiration.
+ */
+export function needsExpirationRefresh(
+  lastSyncedAt: string | null | undefined,
+  googleExpirationDate: string | null | undefined,
+  refreshWindowDays: number = DEFAULT_REFRESH_WINDOW_DAYS,
+  nowMs: number = Date.now(),
+): { refreshRequired: boolean; reason: string | null } {
+  if (!lastSyncedAt) {
+    return { refreshRequired: true, reason: "Never synced previously" };
+  }
+
+  const syncedMs = Date.parse(lastSyncedAt);
+  if (!Number.isFinite(syncedMs)) {
+    return { refreshRequired: true, reason: "Invalid last_synced_at timestamp" };
+  }
+
+  const windowMs = Math.max(1, refreshWindowDays) * 24 * 60 * 60 * 1000;
+  if (nowMs - syncedMs >= windowMs) {
+    return {
+      refreshRequired: true,
+      reason: `Approaching 30-day Merchant expiration (last synced >= ${refreshWindowDays} days ago)`,
+    };
+  }
+
+  if (googleExpirationDate) {
+    const expMs = Date.parse(googleExpirationDate);
+    if (Number.isFinite(expMs)) {
+      const leadMs = EXPIRATION_LEAD_DAYS * 24 * 60 * 60 * 1000;
+      if (expMs - nowMs <= leadMs) {
+        return {
+          refreshRequired: true,
+          reason: `Google expiration date (${googleExpirationDate}) is within ${EXPIRATION_LEAD_DAYS} days`,
+        };
+      }
+    }
+  }
+
+  return { refreshRequired: false, reason: null };
+}
+
+/**
+ * Compute the next 02:00 Asia/Dhaka (20:00 UTC) scheduled run ISO timestamp.
+ */
+export function getNextDhakaScheduledRun(now: Date = new Date()): string {
+  const next = new Date(Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+    20, // 20:00 UTC = 02:00 Asia/Dhaka (UTC+6, no DST)
+    0,
+    0,
+    0,
+  ));
+  if (next.getTime() <= now.getTime()) {
+    next.setUTCDate(next.getUTCDate() + 1);
+  }
+  return next.toISOString();
+}
+
+// ==============================================================================
+// IMAGE RESOLUTION & PRODUCT MAPPING
+// ==============================================================================
+
 export function resolvePermanentProductImageUrl(
   storageKey: string | null | undefined,
   mediaWorkerUrl: string = DEFAULT_MEDIA_WORKER_URL,
@@ -363,11 +631,6 @@ export function resolvePermanentProductImageUrl(
   };
 }
 
-/**
- * Sort product images identically to `src/services/product-service.ts` (`mapDbProduct`):
- *   1. `display_order` ascending (nullish -> 0)
- *   2. `created_at` ascending
- */
 export function sortProductImages(images: DbProductImage[]): DbProductImage[] {
   return [...images].sort((a, b) => {
     const orderA = a.display_order ?? 0;
@@ -380,11 +643,6 @@ export function sortProductImages(images: DbProductImage[]): DbProductImage[] {
   });
 }
 
-/**
- * Select the primary image identically to `src/services/product-service.ts` (`mapDbProduct`):
- *   1. Explicit `is_primary === true`
- *   2. Otherwise first image by `display_order`, then `created_at`
- */
 export function selectPrimaryAndAdditionalImages(
   rawImages: DbProductImage[],
 ): {
@@ -406,11 +664,6 @@ export function selectPrimaryAndAdditionalImages(
   return { primary, additional };
 }
 
-/**
- * Compose and validate the product description.
- * - Requires a real, non-empty, non-placeholder `description`.
- * - Appends `tagline` only as supplemental context when non-empty and not already present.
- */
 export function buildValidatedDescription(
   rawDescription: string | null | undefined,
   rawTagline: string | null | undefined,
@@ -479,9 +732,6 @@ export function buildValidatedDescription(
   return { ok: true, description: combined };
 }
 
-/**
- * Build and validate a Google Merchant API v1 ProductInput payload from a database product record.
- */
 export function mapProductToMerchantInput(
   product: DbProduct,
   options?: {
@@ -493,9 +743,8 @@ export function mapProductToMerchantInput(
   const mediaWorkerUrl = options?.mediaWorkerUrl || DEFAULT_MEDIA_WORKER_URL;
 
   const errors: ValidationIssue[] = [];
-  const warnings: ValidationIssue[] = [];
+  const warnings: ValidationIssue[] = [...detectIpReviewWarnings(product)];
 
-  // 1. Published status gate
   if (product.status !== "published") {
     errors.push({
       code: "PRODUCT_NOT_PUBLISHED",
@@ -505,7 +754,6 @@ export function mapProductToMerchantInput(
     });
   }
 
-  // 2. Offer ID (slug)
   const offerId = typeof product.slug === "string" ? product.slug.trim() : "";
   if (offerId.length === 0) {
     errors.push({
@@ -522,7 +770,6 @@ export function mapProductToMerchantInput(
     });
   }
 
-  // 3. Title
   const title = typeof product.name === "string"
     ? product.name.replace(/\s+/g, " ").trim()
     : "";
@@ -541,7 +788,6 @@ export function mapProductToMerchantInput(
     });
   }
 
-  // 4. Description
   const descResult = buildValidatedDescription(
     product.description,
     product.tagline,
@@ -553,7 +799,6 @@ export function mapProductToMerchantInput(
     errors.push(descResult.error);
   }
 
-  // 5. Price (BDT -> amountMicros)
   const amountMicros = priceToAmountMicros(product.base_price);
   if (!amountMicros) {
     errors.push({
@@ -564,7 +809,6 @@ export function mapProductToMerchantInput(
     });
   }
 
-  // 6. Images (storefront primary selection + max 10 additional)
   const rawImages = Array.isArray(product.product_images)
     ? product.product_images
     : [];
@@ -602,7 +846,6 @@ export function mapProductToMerchantInput(
         height: typeof primary.height === "number" ? primary.height : null,
       };
 
-      // Check stored pixel dimensions if available
       if (
         typeof primary.width === "number" &&
         typeof primary.height === "number"
@@ -672,24 +915,17 @@ export function mapProductToMerchantInput(
     });
   }
 
-  // 7. Storefront CSS Frame Overlay Mismatch Safeguard
-  // On SAWAH's storefront (`FramePreview.tsx` + `ProductDetailPage.tsx`), the primary
-  // `product_images` file is rendered inside a CSS-generated frame moulding, while
-  // subsequent gallery images are framed lifestyle mockups. Google Merchant Center
-  // displays the raw image file at `imageLink` WITHOUT the storefront's CSS border.
   if (selectedPrimaryImage) {
     const primaryAlt = selectedPrimaryImage.altText.toLowerCase();
     const mentionsFramedMockup =
       /\b(framed|mockup|mock-up|lifestyle|wall|in\s+frame)\b/i.test(primaryAlt);
-    const hasAdditionalMockups = validAdditionalImages.length > 0;
 
     if (!mentionsFramedMockup) {
       warnings.push({
         code: "PRIMARY_IMAGE_CSS_FRAME_MISMATCH_RISK",
         field: "productAttributes.imageLink",
-        message: hasAdditionalMockups
-          ? "Storefront renders the primary image inside a CSS frame overlay (FramePreview.tsx) that Google Merchant Center cannot see, while additional gallery images are typically framed mockups. Visually verify that `imageLink` depicts the actual framed product rather than raw unframed artwork before submitting."
-          : "Storefront renders the primary image inside a CSS frame overlay (FramePreview.tsx) that Google Merchant Center cannot see. Visually verify that `imageLink` depicts the actual framed product rather than raw unframed artwork before submitting.",
+        message:
+          "Storefront renders the primary image inside a CSS frame overlay (FramePreview.tsx) that Google Merchant Center cannot see. Visually verify that `imageLink` depicts the actual framed product rather than raw unframed artwork.",
       });
     }
   }
@@ -725,8 +961,8 @@ export function mapProductToMerchantInput(
 
   const payload: MerchantProductInput = {
     offerId,
-    contentLanguage: "en",
-    feedLabel: "BD",
+    contentLanguage: DEFAULT_CONTENT_LANGUAGE,
+    feedLabel: DEFAULT_FEED_LABEL,
     productAttributes,
   };
 
@@ -772,12 +1008,11 @@ export async function verifyImageAccessibility(
         redirect: "follow",
         signal: controller.signal,
       });
-      // Release body stream if GET returned a body
       if (method === "GET" && res.body) {
         try {
           await res.body.cancel();
         } catch {
-          // ignore stream cancel errors
+          // ignore cancel errors
         }
       }
       const rawContentType = res.headers.get("content-type");
@@ -869,6 +1104,111 @@ export async function verifyImageAccessibility(
       error: `Failed to reach image URL: ${message}`,
     };
   }
+}
+
+// ==============================================================================
+// RETRY WITH EXPONENTIAL BACKOFF & CONTROLLED CONCURRENCY
+// ==============================================================================
+
+export interface RetryOptions {
+  maxRetries?: number;
+  baseDelayMs?: number;
+  maxDelayMs?: number;
+  sleepImpl?: (ms: number) => Promise<void>;
+}
+
+const defaultSleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+function isRetryableStatus(status: number): boolean {
+  return status === 429 || status === 500 || status === 502 || status === 503 ||
+    status === 504;
+}
+
+export async function fetchWithRetry(
+  url: string,
+  init: RequestInit,
+  fetchImpl: typeof fetch = fetch,
+  options?: RetryOptions,
+): Promise<{ response: Response; attempts: number }> {
+  const maxRetries = options?.maxRetries ?? 3;
+  const baseDelayMs = options?.baseDelayMs ?? 400;
+  const maxDelayMs = options?.maxDelayMs ?? 8000;
+  const sleep = options?.sleepImpl ?? defaultSleep;
+
+  let attempts = 0;
+  let lastError: unknown = null;
+
+  while (attempts <= maxRetries) {
+    attempts += 1;
+    try {
+      const response = await fetchImpl(url, init);
+      if (!isRetryableStatus(response.status) || attempts > maxRetries) {
+        return { response, attempts };
+      }
+
+      // Respect Retry-After header when present
+      let delayMs = Math.min(
+        maxDelayMs,
+        baseDelayMs * Math.pow(2, attempts - 1),
+      );
+      const retryAfter = response.headers.get("retry-after");
+      if (retryAfter && /^\d+$/.test(retryAfter.trim())) {
+        delayMs = Math.min(maxDelayMs, Number(retryAfter.trim()) * 1000);
+      }
+
+      // Cancel unused response body before retrying
+      if (response.body) {
+        try {
+          await response.body.cancel();
+        } catch {
+          // ignore
+        }
+      }
+
+      await sleep(delayMs);
+    } catch (err) {
+      lastError = err;
+      if (attempts > maxRetries) {
+        throw err;
+      }
+      const delayMs = Math.min(
+        maxDelayMs,
+        baseDelayMs * Math.pow(2, attempts - 1),
+      );
+      await sleep(delayMs);
+    }
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Request failed after retries");
+}
+
+/**
+ * Process items with bounded concurrency, preserving order and isolating individual failures.
+ */
+export async function runWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  if (items.length === 0) return [];
+  const limit = Math.max(1, Math.min(concurrency, items.length));
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+
+  const runner = async () => {
+    while (true) {
+      const idx = cursor;
+      cursor += 1;
+      if (idx >= items.length) break;
+      results[idx] = await worker(items[idx], idx);
+    }
+  };
+
+  await Promise.all(Array.from({ length: limit }, () => runner()));
+  return results;
 }
 
 // ==============================================================================
@@ -1066,7 +1406,7 @@ export async function getGoogleAccessToken(
         errorCode = errJson.error;
       }
     } catch {
-      // ignore non-JSON body; never expose raw token endpoint payload
+      // never expose raw token endpoint payload
     }
     throw new Error(
       `Google OAuth token exchange failed (${errorCode}). Verify service account permissions and Merchant Center access.`,
@@ -1095,19 +1435,16 @@ export async function getGoogleAccessToken(
 }
 
 // ==============================================================================
-// GOOGLE MERCHANT API v1 CLIENT
+// GOOGLE MERCHANT API v1 CLIENT (INSERT, DELETE, LIST + STATUS PARSING)
 // ==============================================================================
 
-export interface MerchantInsertResult {
+export interface MerchantApiResult {
   ok: boolean;
   status: number;
+  attempts: number;
   data: Record<string, unknown>;
 }
 
-/**
- * Strip any potentially sensitive keys defensively before returning Google API
- * responses to the admin caller.
- */
 export function sanitizeGoogleApiResponse(
   raw: unknown,
 ): Record<string, unknown> {
@@ -1147,15 +1484,21 @@ export async function insertMerchantProductInput(
   payload: MerchantProductInput,
   accessToken: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<MerchantInsertResult> {
-  const res = await fetchImpl(MERCHANT_PRODUCT_INPUTS_INSERT_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json; charset=utf-8",
+  retryOptions?: RetryOptions,
+): Promise<MerchantApiResult> {
+  const { response: res, attempts } = await fetchWithRetry(
+    MERCHANT_PRODUCT_INPUTS_INSERT_URL,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json; charset=utf-8",
+      },
+      body: JSON.stringify(payload),
     },
-    body: JSON.stringify(payload),
-  });
+    fetchImpl,
+    retryOptions,
+  );
 
   let parsed: unknown = null;
   try {
@@ -1167,6 +1510,240 @@ export async function insertMerchantProductInput(
   return {
     ok: res.ok,
     status: res.status,
+    attempts,
     data: sanitizeGoogleApiResponse(parsed),
   };
+}
+
+export async function deleteMerchantProductInput(
+  offerId: string,
+  accessToken: string,
+  fetchImpl: typeof fetch = fetch,
+  retryOptions?: RetryOptions,
+): Promise<MerchantApiResult> {
+  const url = buildProductInputDeleteUrl(offerId);
+  const { response: res, attempts } = await fetchWithRetry(
+    url,
+    {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    },
+    fetchImpl,
+    retryOptions,
+  );
+
+  // 404 means the product input is already absent on Google's side
+  if (res.status === 404) {
+    return {
+      ok: true,
+      status: 404,
+      attempts,
+      data: { alreadyDeleted: true },
+    };
+  }
+
+  let parsed: unknown = {};
+  if (res.status !== 204) {
+    try {
+      parsed = await res.json();
+    } catch {
+      parsed = { statusText: res.statusText };
+    }
+  }
+
+  return {
+    ok: res.ok,
+    status: res.status,
+    attempts,
+    data: sanitizeGoogleApiResponse(parsed),
+  };
+}
+
+/**
+ * Parse a single Google Merchant API v1 Product resource into SAWAH's normalized status model.
+ */
+export function parseGoogleProductStatus(
+  raw: Record<string, unknown>,
+  targetCountry: string = DEFAULT_FEED_LABEL,
+): ParsedGoogleProductStatus {
+  const name = typeof raw.name === "string" ? raw.name : "";
+  const offerId = typeof raw.offerId === "string" ? raw.offerId : "";
+  const contentLanguage = typeof raw.contentLanguage === "string"
+    ? raw.contentLanguage
+    : DEFAULT_CONTENT_LANGUAGE;
+  const feedLabel = typeof raw.feedLabel === "string"
+    ? raw.feedLabel
+    : DEFAULT_FEED_LABEL;
+
+  const productStatus = (raw.productStatus &&
+      typeof raw.productStatus === "object" &&
+      !Array.isArray(raw.productStatus))
+    ? (raw.productStatus as Record<string, unknown>)
+    : {};
+
+  const rawDest = Array.isArray(productStatus.destinationStatuses)
+    ? productStatus.destinationStatuses
+    : [];
+  const destinationStatuses: ParsedDestinationStatus[] = rawDest
+    .filter((d): d is Record<string, unknown> =>
+      Boolean(d && typeof d === "object" && !Array.isArray(d))
+    )
+    .map((d) => ({
+      reportingContext: typeof d.reportingContext === "string"
+        ? d.reportingContext
+        : "UNKNOWN",
+      approvedCountries: Array.isArray(d.approvedCountries)
+        ? d.approvedCountries.filter((c): c is string => typeof c === "string")
+        : [],
+      pendingCountries: Array.isArray(d.pendingCountries)
+        ? d.pendingCountries.filter((c): c is string => typeof c === "string")
+        : [],
+      disapprovedCountries: Array.isArray(d.disapprovedCountries)
+        ? d.disapprovedCountries.filter((c): c is string =>
+          typeof c === "string"
+        )
+        : [],
+    }));
+
+  const rawIssues = Array.isArray(productStatus.itemLevelIssues)
+    ? productStatus.itemLevelIssues
+    : [];
+  const itemLevelIssues: ParsedItemLevelIssue[] = rawIssues
+    .filter((i): i is Record<string, unknown> =>
+      Boolean(i && typeof i === "object" && !Array.isArray(i))
+    )
+    .map((i) => ({
+      code: typeof i.code === "string" ? i.code : "",
+      severity: typeof i.severity === "string" ? i.severity : "UNKNOWN",
+      resolution: typeof i.resolution === "string" ? i.resolution : "",
+      attribute: typeof i.attribute === "string" ? i.attribute : "",
+      reportingContext: typeof i.reportingContext === "string"
+        ? i.reportingContext
+        : "",
+      description: typeof i.description === "string" ? i.description : "",
+      detail: typeof i.detail === "string" ? i.detail : "",
+      documentation: typeof i.documentation === "string" ? i.documentation : "",
+      applicableCountries: Array.isArray(i.applicableCountries)
+        ? i.applicableCountries.filter((c): c is string =>
+          typeof c === "string"
+        )
+        : [],
+    }));
+
+  const creationDate = typeof productStatus.creationDate === "string"
+    ? productStatus.creationDate
+    : null;
+  const lastUpdateDate = typeof productStatus.lastUpdateDate === "string"
+    ? productStatus.lastUpdateDate
+    : null;
+  const googleExpirationDate =
+    typeof productStatus.googleExpirationDate === "string"
+      ? productStatus.googleExpirationDate
+      : null;
+
+  // Derive normalized status from actual destinationStatuses + itemLevelIssues
+  const relevantDests = destinationStatuses.filter((d) =>
+    d.reportingContext === "FREE_LISTINGS" ||
+    d.reportingContext === "SHOPPING_ADS" ||
+    destinationStatuses.length > 0
+  );
+
+  let approvedCount = 0;
+  let pendingCount = 0;
+  let disapprovedCount = 0;
+
+  for (const d of relevantDests) {
+    if (d.approvedCountries.includes(targetCountry)) approvedCount += 1;
+    if (d.pendingCountries.includes(targetCountry)) pendingCount += 1;
+    if (d.disapprovedCountries.includes(targetCountry)) disapprovedCount += 1;
+  }
+
+  const hasDemotedIssue = itemLevelIssues.some(
+    (i) => i.severity.toUpperCase() === "DEMOTED",
+  );
+
+  let normalizedStatus: NormalizedGoogleStatus = "unknown";
+  if (disapprovedCount > 0 && approvedCount === 0) {
+    normalizedStatus = "disapproved";
+  } else if (approvedCount > 0 && (disapprovedCount > 0 || hasDemotedIssue)) {
+    normalizedStatus = "limited";
+  } else if (approvedCount > 0) {
+    normalizedStatus = "approved";
+  } else if (pendingCount > 0) {
+    normalizedStatus = "pending";
+  } else if (name) {
+    normalizedStatus = "pending";
+  }
+
+  return {
+    name,
+    offerId,
+    contentLanguage,
+    feedLabel,
+    normalizedStatus,
+    destinationStatuses,
+    itemLevelIssues,
+    creationDate,
+    lastUpdateDate,
+    googleExpirationDate,
+  };
+}
+
+/**
+ * Retrieve all processed products from Merchant API v1 `products.list` with full pagination.
+ */
+export async function listAllMerchantProducts(
+  accessToken: string,
+  fetchImpl: typeof fetch = fetch,
+  retryOptions?: RetryOptions,
+  maxPages = 50,
+): Promise<ParsedGoogleProductStatus[]> {
+  const results: ParsedGoogleProductStatus[] = [];
+  let pageToken: string | null = null;
+  let pagesFetched = 0;
+
+  while (pagesFetched < maxPages) {
+    pagesFetched += 1;
+    const url = new URL(MERCHANT_PRODUCTS_LIST_URL);
+    url.searchParams.set("pageSize", "250");
+    if (pageToken) {
+      url.searchParams.set("pageToken", pageToken);
+    }
+
+    const { response: res } = await fetchWithRetry(
+      url.toString(),
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+      fetchImpl,
+      retryOptions,
+    );
+
+    if (!res.ok) {
+      throw new Error(
+        `Google Merchant API products.list failed with HTTP ${res.status}.`,
+      );
+    }
+
+    const body = await res.json();
+    const products = Array.isArray(body?.products) ? body.products : [];
+    for (const item of products) {
+      if (item && typeof item === "object" && !Array.isArray(item)) {
+        results.push(parseGoogleProductStatus(item as Record<string, unknown>));
+      }
+    }
+
+    if (typeof body?.nextPageToken === "string" && body.nextPageToken.trim()) {
+      pageToken = body.nextPageToken.trim();
+    } else {
+      break;
+    }
+  }
+
+  return results;
 }

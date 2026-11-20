@@ -18,7 +18,8 @@ import {
   ChevronDown,
   ChevronRight,
   FolderTree,
-  ExternalLink
+  ExternalLink,
+  Store
 } from 'lucide-react';
 import { useAuth } from '../lib/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -179,6 +180,22 @@ export function Sidebar({ currentPage, onPageChange }: SidebarProps) {
                   </li>
                 </ul>
               )}
+            </li>
+
+            {/* Google Merchant Center */}
+            <li className="pt-1">
+              <button
+                onClick={() => handleNav('google-merchant')}
+                className={`
+                  w-full flex items-center gap-3 px-4 py-3 rounded-md transition-all text-sm font-medium
+                  ${currentPage === 'google-merchant'
+                    ? 'bg-sawah-cream text-sawah-bg shadow-lg'
+                    : 'text-sawah-muted hover:text-sawah-cream hover:bg-sawah-card'}
+                `}
+              >
+                <Store size={18} />
+                Google Merchant
+              </button>
             </li>
           </ul>
 

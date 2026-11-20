@@ -21,6 +21,7 @@ import { ProductsList } from './components/catalog/ProductsList';
 import { ProductEditor } from './components/catalog/ProductEditor';
 import { CollectionsList } from './components/catalog/CollectionsList';
 import { CollectionEditor } from './components/catalog/CollectionEditor';
+import { GoogleMerchant } from './components/GoogleMerchant';
 import { Order, AdminSettings } from './types';
 import { subscribeToOrders } from './lib/orders';
 import { subscribeToSettings } from './lib/settings';
@@ -42,7 +43,8 @@ type Page =
   | 'product-edit'
   | 'collections'
   | 'collection-new'
-  | 'collection-edit';
+  | 'collection-edit'
+  | 'google-merchant';
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -247,6 +249,7 @@ function AppContent() {
                   onSaved={() => setCurrentPage('collections')}
                 />
               )}
+              {currentPage === 'google-merchant' && <GoogleMerchant />}
             </motion.div>
           </AnimatePresence>
         </ErrorBoundary>
