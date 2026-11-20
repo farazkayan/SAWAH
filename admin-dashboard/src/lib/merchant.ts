@@ -339,6 +339,31 @@ export async function approveProductForMerchant(
   if (error) throw error;
 }
 
+export interface MerchantBulkApproveResponse {
+  success: boolean;
+  action: 'approve_all_published';
+  approvedCount: number;
+  alreadyApprovedCount: number;
+  skippedNonPublishedCount: number;
+  failedCount: number;
+  failures: Array<{
+    productId: string;
+    slug: string;
+    error: string;
+  }>;
+}
+
+export async function approveAllPublishedForMerchant(
+  reviewNotes: string
+): Promise<MerchantBulkApproveResponse> {
+  return invokeMerchantFunction<MerchantBulkApproveResponse>({
+    action: 'approve_all_published',
+    confirm: true,
+    rightsConfirmed: true,
+    reviewNotes: reviewNotes.trim(),
+  });
+}
+
 export async function revokeProductMerchantApproval(
   productId: string,
   reviewNotes?: string

@@ -33,6 +33,7 @@ import {
   runWithConcurrency,
   sanitizeGoogleApiResponse,
   selectPrimaryAndAdditionalImages,
+  selectProductsForBulkApproval,
   verifyCronSecret,
   verifyImageAccessibility,
 } from '../supabase/functions/google-merchant-sync/merchant.ts';
@@ -621,3 +622,101 @@ test('SQL migration and Edge Function enforce concurrent-sync protection, admin 
   assert.doesNotMatch(indexSrc, /console\.log\([^)]*GOOGLE_SERVICE_ACCOUNT_JSON/);
   assert.doesNotMatch(indexSrc, /console\.log\([^)]*MERCHANT_SYNC_CRON_SECRET/);
 });
+
+// 10. Bulk approval selection & Edge Function approve_all_published contract
+test('selectProductsForBulkApproval selects only unapproved published products, skips draft/archived/already-approved, and does not block IP-advisory items', () => {
+  const products: DbProduct[] = [
+    makeTestProduct({
+      id: 'pub-unapproved-1',
+      slug: 'original-cosmos',
+      name: 'Original Cosmos Frame',
+      status: 'published',
+    }),
+    makeTestProduct({
+      id: 'pub-unapproved-ip-warning',
+      slug: 'porsche-911-gt3',
+      name: 'Porsche 911 GT3 RS Wall Frame',
+      status: 'published',
+    }),
+    makeTestProduct({
+      id: 'pub-partial-rights-only',
+      slug: 'partial-rights',
+      name: 'Partial Rights Only',
+      status: 'published',
+    }),
+    makeTestProduct({
+      id: 'pub-already-approved',
+      slug: 'black-hole-event-horizon',
+      name: 'BLACK HOLE // Event Horizon',
+      status: 'published',
+    }),
+    makeTestProduct({
+      id: 'draft-1',
+      slug: 'draft-poster',
+      name: 'Draft Poster',
+      status: 'draft',
+    }),
+    makeTestProduct({
+      id: 'archived-1',
+      slug: 'archived-poster',
+      name: 'Archived Poster',
+      status: 'archived',
+    }),
+  ];
+
+  const controls = new Map<string, DbMerchantControl>([
+    [
+      'pub-already-approved',
+      {
+        product_id: 'pub-already-approved',
+        approved_for_sync: true,
+        rights_confirmed: true,
+      },
+    ],
+    [
+      'pub-partial-rights-only',
+      {
+        product_id: 'pub-partial-rights-only',
+        approved_for_sync: false,
+        rights_confirmed: true,
+      },
+    ],
+  ]);
+
+  // Confirm the IP-advisory item genuinely triggers an advisory warning, yet is NOT blocked
+  const ipWarnings = detectIpReviewWarnings(products[1]);
+  assert.ok(ipWarnings.length > 0);
+
+  const result = selectProductsForBulkApproval(products, controls);
+  assert.deepEqual(
+    result.toApprove.map((p) => p.id),
+    ['pub-unapproved-1', 'pub-unapproved-ip-warning', 'pub-partial-rights-only'],
+  );
+  assert.equal(result.alreadyApprovedCount, 1);
+  assert.equal(result.skippedNonPublishedCount, 2);
+});
+
+test('Edge Function approve_all_published requires explicit confirmation + rights acknowledgement and never triggers Merchant API upload', () => {
+  const indexSrc = readFileSync(
+    resolve('supabase/functions/google-merchant-sync/index.ts'),
+    'utf8',
+  );
+
+  assert.match(indexSrc, /"approve_all_published"/);
+
+  const branchStart = indexSrc.indexOf('if (action === "approve_all_published")');
+  assert.ok(branchStart > -1, 'approve_all_published handler must exist');
+  const nextActionIdx = indexSrc.indexOf('if (action ===', branchStart + 1);
+  const approveBranch =
+    nextActionIdx > branchStart
+      ? indexSrc.slice(branchStart, nextActionIdx)
+      : indexSrc.slice(branchStart);
+
+  assert.match(approveBranch, /body\.confirm !== true \|\| body\.rightsConfirmed !== true/);
+  assert.match(approveBranch, /approved_for_sync:\s*true/);
+  assert.match(approveBranch, /rights_confirmed:\s*true/);
+  assert.doesNotMatch(approveBranch, /insertMerchantProductInput/);
+  assert.doesNotMatch(approveBranch, /deleteMerchantProductInput/);
+  assert.doesNotMatch(approveBranch, /google_merchant_sync_runs/);
+});
+

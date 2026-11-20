@@ -28,6 +28,7 @@ import {
   needsExpirationRefresh,
   parseServiceAccountJson,
   runWithConcurrency,
+  selectProductsForBulkApproval,
   verifyCronSecret,
   verifyImageAccessibility,
 } from "./merchant.ts";
@@ -1179,6 +1180,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       "scheduled_sync",
       "refresh_statuses",
       "delete_managed",
+      "approve_all_published",
     ]);
 
     if (typeof action !== "string" || !validActions.has(action)) {
@@ -1186,7 +1188,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         req,
         {
           error:
-            `Invalid action "${String(action ?? "")}". Supported actions: preview, sync_one, sync_all, scheduled_sync, refresh_statuses, delete_managed.`,
+            `Invalid action "${String(action ?? "")}". Supported actions: preview, sync_one, sync_all, scheduled_sync, refresh_statuses, delete_managed, approve_all_published.`,
         },
         400,
       );
@@ -1851,6 +1853,107 @@ Deno.serve(async (req: Request): Promise<Response> => {
         success: true,
         action: "refresh_statuses",
         ...result,
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // ACTION: approve_all_published (admin-only bulk approval, zero Google sync)
+    // --------------------------------------------------------------------------
+    if (action === "approve_all_published") {
+      if (body.confirm !== true || body.rightsConfirmed !== true) {
+        return jsonResponse(
+          req,
+          {
+            error:
+              'Explicit confirmation and rights acknowledgement required. Pass "confirm": true and "rightsConfirmed": true.',
+          },
+          400,
+        );
+      }
+
+      const rawNotes = typeof body.reviewNotes === "string"
+        ? body.reviewNotes.trim().slice(0, 500)
+        : "";
+      const reviewNotes = rawNotes ||
+        "Bulk approved by administrator after catalogue rights review.";
+
+      const [products, controls] = await Promise.all([
+        fetchAllProductsWithImages(supabaseAdmin),
+        fetchAllMerchantControls(supabaseAdmin),
+      ]);
+
+      const controlsByProductId = new Map<string, DbMerchantControl>();
+      for (const c of controls) {
+        controlsByProductId.set(c.product_id, c);
+      }
+
+      const { toApprove, alreadyApprovedCount, skippedNonPublishedCount } =
+        selectProductsForBulkApproval(products, controlsByProductId);
+
+      const nowIso = new Date().toISOString();
+      let approvedCount = 0;
+      const failures: Array<{
+        productId: string;
+        slug: string;
+        error: string;
+      }> = [];
+
+      // Upsert in chunks of 100; fall back to per-row upsert on chunk failure so
+      // individual errors are reported accurately without aborting the entire batch.
+      const chunkSize = 100;
+      for (let i = 0; i < toApprove.length; i += chunkSize) {
+        const chunk = toApprove.slice(i, i + chunkSize);
+        const rows = chunk.map((p) => ({
+          product_id: p.id,
+          approved_for_sync: true,
+          rights_confirmed: true,
+          reviewed_by: adminUserId,
+          reviewed_at: nowIso,
+          review_notes: reviewNotes,
+        }));
+
+        const { error: chunkErr } = await supabaseAdmin
+          .from("google_merchant_product_controls")
+          .upsert(rows, { onConflict: "product_id" });
+
+        if (!chunkErr) {
+          approvedCount += chunk.length;
+        } else {
+          for (const p of chunk) {
+            const { error: rowErr } = await supabaseAdmin
+              .from("google_merchant_product_controls")
+              .upsert(
+                {
+                  product_id: p.id,
+                  approved_for_sync: true,
+                  rights_confirmed: true,
+                  reviewed_by: adminUserId,
+                  reviewed_at: nowIso,
+                  review_notes: reviewNotes,
+                },
+                { onConflict: "product_id" },
+              );
+            if (rowErr) {
+              failures.push({
+                productId: p.id,
+                slug: p.slug,
+                error: rowErr.message,
+              });
+            } else {
+              approvedCount += 1;
+            }
+          }
+        }
+      }
+
+      return jsonResponse(req, {
+        success: failures.length === 0,
+        action: "approve_all_published",
+        approvedCount,
+        alreadyApprovedCount,
+        skippedNonPublishedCount,
+        failedCount: failures.length,
+        failures,
       });
     }
 

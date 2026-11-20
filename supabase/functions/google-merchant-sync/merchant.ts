@@ -299,6 +299,47 @@ export function isProductApprovedForSync(
 }
 
 /**
+ * Partition products for the admin-only `approve_all_published` action:
+ *   - Selects ONLY `status === 'published'` products not already approved & rights-confirmed.
+ *   - Explicitly skips `draft`, `archived`, and already-approved products.
+ *   - Advisory IP warnings never block selection.
+ */
+export function selectProductsForBulkApproval(
+  products: Array<Pick<DbProduct, "id" | "slug" | "status">>,
+  controlsByProductId: Map<
+    string,
+    Pick<DbMerchantControl, "approved_for_sync" | "rights_confirmed">
+  >,
+): {
+  toApprove: Array<Pick<DbProduct, "id" | "slug" | "status">>;
+  alreadyApprovedCount: number;
+  skippedNonPublishedCount: number;
+} {
+  const toApprove: Array<Pick<DbProduct, "id" | "slug" | "status">> = [];
+  let alreadyApprovedCount = 0;
+  let skippedNonPublishedCount = 0;
+
+  for (const product of products) {
+    if (product.status !== "published") {
+      skippedNonPublishedCount += 1;
+      continue;
+    }
+    const control = controlsByProductId.get(product.id);
+    if (isProductApprovedForSync(control)) {
+      alreadyApprovedCount += 1;
+      continue;
+    }
+    toApprove.push(product);
+  }
+
+  return {
+    toApprove,
+    alreadyApprovedCount,
+    skippedNonPublishedCount,
+  };
+}
+
+/**
  * Checks whether a previously managed product is eligible for controlled deletion.
  * Only products explicitly created/managed by this integration may ever be deleted.
  */

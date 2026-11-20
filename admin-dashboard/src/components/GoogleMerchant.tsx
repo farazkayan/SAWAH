@@ -25,6 +25,7 @@ import {
   type MerchantPreviewResponse,
   type MerchantSettings,
   type MerchantSyncRun,
+  approveAllPublishedForMerchant,
   approveProductForMerchant,
   deleteManagedMerchantProduct,
   fetchMerchantDashboardData,
@@ -142,10 +143,16 @@ export function GoogleMerchant() {
   const [bulkProgress, setBulkProgress] = useState<MerchantBulkBatchResponse | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
 
-  // Approval modal state
+  // Approval modal state (individual)
   const [approvingItem, setApprovingItem] = useState<MerchantCatalogItem | null>(null);
   const [rightsChecked, setRightsChecked] = useState(false);
   const [reviewNotes, setReviewNotes] = useState('');
+
+  // Bulk approval modal state (Approve All)
+  const [approveAllModalOpen, setApproveAllModalOpen] = useState(false);
+  const [bulkRightsChecked, setBulkRightsChecked] = useState(false);
+  const [bulkReviewNotes, setBulkReviewNotes] = useState('');
+  const [bulkApproving, setBulkApproving] = useState(false);
 
   // Preview modal state
   const [previewData, setPreviewData] = useState<MerchantPreviewResponse | null>(null);
@@ -252,6 +259,47 @@ export function GoogleMerchant() {
       toast.error('Approval failed', err?.message);
     } finally {
       setBusyProductId(null);
+    }
+  };
+
+  const pendingApprovalItems = useMemo(() => {
+    return items.filter(
+      (item) => !(item.control?.approved_for_sync && item.control?.rights_confirmed)
+    );
+  }, [items]);
+
+  const pendingWithIpWarningsCount = useMemo(() => {
+    return pendingApprovalItems.filter((item) => item.ipAdvisoryLabels.length > 0).length;
+  }, [pendingApprovalItems]);
+
+  const handleOpenApproveAllModal = () => {
+    setBulkRightsChecked(false);
+    setBulkReviewNotes('');
+    setApproveAllModalOpen(true);
+  };
+
+  const handleConfirmApproveAll = async () => {
+    if (!bulkRightsChecked || bulkApproving) return;
+    setBulkApproving(true);
+    try {
+      const res = await approveAllPublishedForMerchant(bulkReviewNotes);
+      if (res.failedCount > 0) {
+        toast.error(
+          `Approved ${res.approvedCount} product${res.approvedCount === 1 ? '' : 's'} with ${res.failedCount} failure${res.failedCount === 1 ? '' : 's'}`,
+          res.failures.slice(0, 3).map((f) => `${f.slug}: ${f.error}`).join(' | ')
+        );
+      } else {
+        toast.success(
+          `Approved ${res.approvedCount} published product${res.approvedCount === 1 ? '' : 's'}`,
+          'Products are now eligible for synchronization. Click "Sync All Approved" when ready to upload.'
+        );
+      }
+      setApproveAllModalOpen(false);
+      await loadData();
+    } catch (err: any) {
+      toast.error('Bulk approval failed', err?.message);
+    } finally {
+      setBulkApproving(false);
     }
   };
 
@@ -418,7 +466,7 @@ export function GoogleMerchant() {
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={handleRefreshStatuses}
-            disabled={refreshingStatuses || bulkSyncing}
+            disabled={refreshingStatuses || bulkSyncing || bulkApproving}
             className="btn-secondary flex items-center gap-2 text-sm cursor-pointer"
           >
             <RefreshCw size={15} className={refreshingStatuses ? 'animate-spin' : ''} />
@@ -426,8 +474,28 @@ export function GoogleMerchant() {
           </button>
 
           <button
+            onClick={handleOpenApproveAllModal}
+            disabled={bulkApproving || bulkSyncing || stats.waiting === 0}
+            className="btn-secondary flex items-center gap-2 text-sm cursor-pointer"
+            title={
+              stats.waiting === 0
+                ? 'All published products are already approved'
+                : `Approve all ${stats.waiting} unapproved published products`
+            }
+          >
+            <ShieldCheck size={15} />
+            <span>
+              {bulkApproving
+                ? 'Approving...'
+                : stats.waiting > 0
+                ? `Approve All (${stats.waiting})`
+                : 'Approve All'}
+            </span>
+          </button>
+
+          <button
             onClick={handleSyncAll}
-            disabled={bulkSyncing || refreshingStatuses}
+            disabled={bulkSyncing || refreshingStatuses || bulkApproving}
             className="btn-primary flex items-center gap-2 text-sm cursor-pointer"
           >
             <UploadCloud size={15} className={bulkSyncing ? 'animate-bounce' : ''} />
@@ -1022,6 +1090,92 @@ export function GoogleMerchant() {
                 className="btn-primary text-xs cursor-pointer"
               >
                 Confirm Rights & Approve
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* BULK APPROVAL CONFIRMATION MODAL (APPROVE ALL PUBLISHED) */}
+      {approveAllModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className="bg-sawah-card border border-sawah-border rounded-lg max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-xl font-serif text-sawah-cream">
+                  Approve All Published Products
+                </h3>
+                <p className="text-xs text-sawah-muted mt-1">
+                  This will approve{' '}
+                  <strong className="text-sawah-cream">{stats.waiting}</strong> unapproved
+                  published product{stats.waiting === 1 ? '' : 's'} for Google Merchant Center.
+                  Draft and archived products are skipped, and no products will be uploaded until
+                  you run Sync All Approved.
+                </p>
+              </div>
+              <button
+                onClick={() => !bulkApproving && setApproveAllModalOpen(false)}
+                className="text-sawah-muted hover:text-sawah-cream cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {pendingWithIpWarningsCount > 0 && (
+              <div className="p-3 rounded bg-sawah-warning/15 border border-sawah-warning/40 text-xs text-sawah-warning space-y-1">
+                <p className="font-semibold flex items-center gap-1.5">
+                  <AlertTriangle size={14} />
+                  Advisory IP/Trademark Notice ({pendingWithIpWarningsCount} product
+                  {pendingWithIpWarningsCount === 1 ? '' : 's'})
+                </p>
+                <p>
+                  {pendingWithIpWarningsCount} of these products matched advisory brand/character
+                  keywords. These warnings are advisory only and do not block bulk approval.
+                </p>
+              </div>
+            )}
+
+            <label className="flex items-start gap-3 p-3 rounded bg-sawah-sidebar border border-sawah-border cursor-pointer">
+              <input
+                type="checkbox"
+                checked={bulkRightsChecked}
+                onChange={(e) => setBulkRightsChecked(e.target.checked)}
+                className="mt-0.5 accent-sawah-cream"
+              />
+              <span className="text-xs text-sawah-cream leading-relaxed">
+                I have reviewed the published catalogue and take responsibility for ensuring SAWAH
+                holds the commercial rights or licenses needed for all included artwork, characters,
+                trademarks, and logos.
+              </span>
+            </label>
+
+            <div>
+              <label className="label">Review Notes (Optional)</label>
+              <textarea
+                rows={2}
+                value={bulkReviewNotes}
+                onChange={(e) => setBulkReviewNotes(e.target.value)}
+                placeholder="e.g., Catalogue rights reviewed by admin before Merchant sync..."
+                className="input-field"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                onClick={() => setApproveAllModalOpen(false)}
+                disabled={bulkApproving}
+                className="btn-secondary text-xs cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmApproveAll}
+                disabled={!bulkRightsChecked || bulkApproving || stats.waiting === 0}
+                className="btn-primary text-xs cursor-pointer"
+              >
+                {bulkApproving
+                  ? 'Approving...'
+                  : `Approve ${stats.waiting} Product${stats.waiting === 1 ? '' : 's'}`}
               </button>
             </div>
           </div>
