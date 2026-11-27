@@ -214,17 +214,27 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
 
   const count = eligibleProducts.length;
 
-  // Preload collection images so transitions render immediately without delay
+  const preloadedUrlsRef = useRef<Set<string>>(new Set());
+
+  // Preload active and immediately adjacent slide images only once the carousel nears viewport
   useEffect(() => {
-    if (typeof window === 'undefined' || eligibleProducts.length <= 1) return;
-    eligibleProducts.forEach((p) => {
+    if (typeof window === 'undefined' || !isVisible || count <= 1) return;
+    const indicesToPreload = [
+      currentIndex,
+      (currentIndex + 1) % count,
+      (currentIndex - 1 + count) % count,
+    ];
+    indicesToPreload.forEach((idx) => {
+      const p = eligibleProducts[idx];
+      if (!p) return;
       const url = getProductMediaUrl(p.imagePath);
-      if (url) {
+      if (url && !preloadedUrlsRef.current.has(url)) {
+        preloadedUrlsRef.current.add(url);
         const img = new Image();
         img.src = url;
       }
     });
-  }, [eligibleProducts]);
+  }, [isVisible, currentIndex, count, eligibleProducts]);
 
   // Gestures and timers refs
   const dragStartXRef = useRef(0);

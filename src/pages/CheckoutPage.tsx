@@ -11,7 +11,8 @@ import {
 import { CityZone, DeliverySpeed } from '../types';
 import { submitOrder } from '../services/order-service';
 import { ProductMedia } from '../components/ui/ProductMedia';
-import { ArrowLeft, AlertCircle, Bookmark, Check, User as UserIcon, AlertTriangle, MapPin } from 'lucide-react';
+import { validateCheckoutFields } from '../utils/mobile-studio';
+import { ArrowLeft, AlertCircle, Bookmark, Check, User as UserIcon, AlertTriangle, MapPin, ChevronDown } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
 
 export const CheckoutPage: React.FC = () => {
@@ -28,9 +29,12 @@ export const CheckoutPage: React.FC = () => {
   const [deliverySpeed] = useState<DeliverySpeed>('standard');
   const [paymentMethod] = useState<'cash_on_delivery'>('cash_on_delivery');
 
+  const [fullNameError, setFullNameError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [addressError, setAddressError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
 
   // Verification resend feedback & timer
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -82,7 +86,9 @@ export const CheckoutPage: React.FC = () => {
     setCityZone('dhaka');
     setPostalCode(addr.postalCode || '');
     setSpecialNotes(addr.specialNotes || '');
+    setFullNameError(null);
     setPhoneError(null);
+    setAddressError(null);
   };
 
   const handleResendVerification = async () => {
@@ -151,8 +157,18 @@ export const CheckoutPage: React.FC = () => {
       return;
     }
 
-    if (!fullName.trim()) {
-      setFormError('Please enter recipient full name.');
+    const fieldValidation = validateCheckoutFields({ fullName, phoneNumber, addressLine });
+    setFullNameError(fieldValidation.fullNameError);
+    setPhoneError(fieldValidation.phoneError);
+    setAddressError(fieldValidation.addressError);
+
+    if (!fieldValidation.valid) {
+      setFormError(
+        fieldValidation.fullNameError ||
+          fieldValidation.phoneError ||
+          fieldValidation.addressError ||
+          'Please check the highlighted delivery details.'
+      );
       return;
     }
 
@@ -160,11 +176,6 @@ export const CheckoutPage: React.FC = () => {
     if (!phoneCheck.valid) {
       setPhoneError(phoneCheck.error || 'Please enter a valid Bangladeshi mobile number.');
       setFormError('Please provide a valid contact number.');
-      return;
-    }
-
-    if (!addressLine.trim()) {
-      setFormError('Please enter delivery street address.');
       return;
     }
 
@@ -213,7 +224,7 @@ export const CheckoutPage: React.FC = () => {
   };
 
   return (
-    <div className="pb-28 pt-8 max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+    <div className="pb-24 sm:pb-28 pt-6 sm:pt-8 max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
       <SEOHead
         title="Checkout · Secure Delivery in Dhaka | SAWAH"
         description="Complete your order for handcrafted contemporary A4 picture frames."
@@ -222,23 +233,23 @@ export const CheckoutPage: React.FC = () => {
       />
 
       {/* Back link */}
-      <div className="mb-6">
+      <div className="mb-4 sm:mb-6">
         <Link
           href="/shop"
-          className="inline-flex items-center gap-1.5 text-xs text-[#77766C] hover:text-[#1F211D] transition-colors"
+          className="inline-flex items-center gap-1.5 min-h-[40px] text-xs text-[#77766C] hover:text-[#1F211D] transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Return to shop</span>
         </Link>
       </div>
 
-      <div className="border-b border-[#DED8CC] pb-6 mb-10">
+      <div className="border-b border-[#DED8CC] pb-5 sm:pb-6 mb-6 sm:mb-10">
         <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-1">
           <span>SAWAH</span>
           <span>/</span>
           <span>CHECKOUT</span>
         </div>
-        <h1 className="font-serif text-4xl sm:text-5xl font-normal text-[#1F211D] tracking-tight">
+        <h1 className="font-serif text-3xl sm:text-5xl font-normal text-[#1F211D] tracking-tight">
           Complete Your Order
         </h1>
         <p className="text-xs text-[#77766C] mt-1.5">
@@ -246,10 +257,66 @@ export const CheckoutPage: React.FC = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
+      {/* Collapsible Mobile Order Summary Accordion */}
+      <div className="lg:hidden mb-6 border border-[#DED8CC] bg-[#FAF8F5] rounded-[2px]">
+        <button
+          type="button"
+          onClick={() => setMobileSummaryOpen(!mobileSummaryOpen)}
+          aria-expanded={mobileSummaryOpen}
+          className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between text-left cursor-pointer"
+        >
+          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#1F211D]">
+            <span>{mobileSummaryOpen ? 'Hide Order Summary' : 'Order Summary'}</span>
+            <span className="text-[#77766C]">({totalFrames} {totalFrames === 1 ? 'frame' : 'frames'})</span>
+            <ChevronDown className={`w-3.5 h-3.5 text-[#77766C] transition-transform ${mobileSummaryOpen ? 'rotate-180' : ''}`} />
+          </div>
+          <span className="font-serif text-xl text-[#1F211D] tabular-nums">
+            {formatPrice(finalTotal)}
+          </span>
+        </button>
+
+        {mobileSummaryOpen && (
+          <div className="px-4 pb-4 pt-2 border-t border-[#DED8CC] space-y-3 text-xs">
+            <div className="divide-y divide-[#DED8CC]">
+              {items.map((item) => (
+                <div key={item.id} className="py-2.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium text-[#1F211D] truncate">{item.name}</p>
+                    <p className="text-[11px] font-mono text-[#77766C]">
+                      {item.frameFinish === 'white' ? 'Studio White' : 'Matte Black'} · Qty {item.quantity}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="border-t border-[#DED8CC] pt-2.5 space-y-1.5 text-[#77766C]">
+              <div className="flex justify-between">
+                <span>Frames ({totalFrames} {totalFrames === 1 ? 'piece' : 'pieces'})</span>
+                <span className="font-mono text-[#1F211D]">{formatPrice(subtotal)}</span>
+              </div>
+              {pricing.savings > 0 && (
+                <div className="flex justify-between text-[#F15B3B]">
+                  <span>Bundle Savings</span>
+                  <span className="font-mono font-semibold">−{formatPrice(pricing.savings)}</span>
+                </div>
+              )}
+              <div className="flex justify-between">
+                <span>Delivery (Dhaka)</span>
+                <span className="font-mono text-[#1F211D]">{formatPrice(deliveryFee)}</span>
+              </div>
+              <div className="flex justify-between pt-1.5 border-t border-[#DED8CC] text-[#1F211D] font-semibold">
+                <span>Total Due (COD)</span>
+                <span className="font-mono">{formatPrice(finalTotal)}</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
         {/* Left: Form */}
         <div className="lg:col-span-7">
-          <form onSubmit={handleSubmitOrder} className="space-y-8">
+          <form onSubmit={handleSubmitOrder} noValidate className="space-y-8">
             {formError && (
               <div
                 role="alert"
@@ -325,12 +392,19 @@ export const CheckoutPage: React.FC = () => {
                   <input
                     id="fullName"
                     type="text"
+                    autoComplete="name"
                     required
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      if (fullNameError) setFullNameError(null);
+                    }}
                     placeholder="e.g. Faraz Rahman"
-                    className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
+                    className={`w-full bg-white border px-3.5 min-h-[44px] py-2.5 text-base sm:text-xs text-[#1F211D] rounded-[2px] focus:outline-hidden ${
+                      fullNameError ? 'border-red-500' : 'border-[#DED8CC] focus:border-[#1F211D]'
+                    }`}
                   />
+                  {fullNameError && <p className="text-[11px] text-red-600 mt-1">{fullNameError}</p>}
                 </div>
 
                 <div>
@@ -340,6 +414,8 @@ export const CheckoutPage: React.FC = () => {
                   <input
                     id="phoneNumber"
                     type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
                     required
                     value={phoneNumber}
                     onChange={(e) => {
@@ -348,7 +424,7 @@ export const CheckoutPage: React.FC = () => {
                     }}
                     onBlur={handlePhoneBlur}
                     placeholder="01712-345678"
-                    className={`w-full bg-white border px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden ${
+                    className={`w-full bg-white border px-3.5 min-h-[44px] py-2.5 text-base sm:text-xs text-[#1F211D] rounded-[2px] focus:outline-hidden ${
                       phoneError ? 'border-red-500' : 'border-[#DED8CC] focus:border-[#1F211D]'
                     }`}
                   />
@@ -359,12 +435,12 @@ export const CheckoutPage: React.FC = () => {
 
             {/* Delivery Destination */}
             <div className="space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b border-[#DED8CC]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#DED8CC]">
                 <h2 className="index-label text-[#1F211D]">
                   2. DELIVERY DESTINATION
                 </h2>
                 {user && (
-                  <span className="text-[11px] text-[#77766C]">
+                  <span className="text-[11px] text-[#77766C] truncate max-w-full">
                     Logged in as {user.email}
                   </span>
                 )}
@@ -381,7 +457,7 @@ export const CheckoutPage: React.FC = () => {
                         key={addr.id}
                         type="button"
                         onClick={() => handleSelectSavedAddress(addr)}
-                        className={`p-2.5 text-left border rounded-[2px] transition-colors cursor-pointer ${
+                        className={`p-3 min-h-[48px] text-left border rounded-[2px] transition-colors cursor-pointer ${
                           addressLine === addr.addressLine
                             ? 'border-[#1F211D] bg-[#FAF8F5]'
                             : 'border-[#DED8CC] bg-white hover:border-[#1F211D]'
@@ -408,12 +484,19 @@ export const CheckoutPage: React.FC = () => {
                   <input
                     id="addressLine"
                     type="text"
+                    autoComplete="street-address"
                     required
                     value={addressLine}
-                    onChange={(e) => setAddressLine(e.target.value)}
+                    onChange={(e) => {
+                      setAddressLine(e.target.value);
+                      if (addressError) setAddressError(null);
+                    }}
                     placeholder="House 14, Road 7, Banani"
-                    className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
+                    className={`w-full bg-white border px-3.5 min-h-[44px] py-2.5 text-base sm:text-xs text-[#1F211D] rounded-[2px] focus:outline-hidden ${
+                      addressError ? 'border-red-500' : 'border-[#DED8CC] focus:border-[#1F211D]'
+                    }`}
                   />
+                  {addressError && <p className="text-[11px] text-red-600 mt-1">{addressError}</p>}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -424,7 +507,7 @@ export const CheckoutPage: React.FC = () => {
                     <select
                       value={cityZone}
                       onChange={(e) => setCityZone(e.target.value as CityZone)}
-                      className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D] cursor-pointer"
+                      className="w-full bg-white border border-[#DED8CC] px-3.5 min-h-[44px] py-2.5 text-base sm:text-xs text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D] cursor-pointer"
                     >
                       <option value="dhaka">Dhaka Metropolitan Area (Dhaka Only)</option>
                     </select>
@@ -440,10 +523,12 @@ export const CheckoutPage: React.FC = () => {
                     <input
                       id="postalCode"
                       type="text"
+                      inputMode="numeric"
+                      autoComplete="postal-code"
                       value={postalCode}
                       onChange={(e) => setPostalCode(e.target.value)}
                       placeholder="e.g. 1213"
-                      className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
+                      className="w-full bg-white border border-[#DED8CC] px-3.5 min-h-[44px] py-2.5 text-base sm:text-xs text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
                     />
                   </div>
                 </div>
@@ -458,7 +543,7 @@ export const CheckoutPage: React.FC = () => {
                     value={specialNotes}
                     onChange={(e) => setSpecialNotes(e.target.value)}
                     placeholder="e.g. Call upon arrival; leave with concierge"
-                    className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
+                    className="w-full bg-white border border-[#DED8CC] px-3.5 min-h-[44px] py-2.5 text-base sm:text-xs text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
                   />
                 </div>
               </div>
@@ -500,11 +585,22 @@ export const CheckoutPage: React.FC = () => {
               </div>
             </div>
 
+            {/* Concise Pre-Submit Recap on Mobile */}
+            <div className="p-3.5 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] text-xs space-y-1.5">
+              <div className="flex items-center justify-between text-[#77766C]">
+                <span>Frames ({totalFrames} {totalFrames === 1 ? 'piece' : 'pieces'}) · Dhaka Delivery ({formatPrice(deliveryFee)})</span>
+                <span className="font-mono font-semibold text-[#1F211D]">{formatPrice(finalTotal)}</span>
+              </div>
+              <p className="text-[11px] text-[#77766C]">
+                Pay via Cash on Delivery in 3–5 calendar days.
+              </p>
+            </div>
+
             {!user ? (
               <button
                 type="button"
                 onClick={() => openAuthModal('sign-in', '/checkout')}
-                className="w-full py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all cursor-pointer shadow-xs flex items-center justify-center gap-2"
+                className="w-full min-h-[48px] py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all cursor-pointer shadow-xs flex items-center justify-center gap-2"
               >
                 Sign In to Complete Order · {formatPrice(finalTotal)}
               </button>
@@ -513,7 +609,7 @@ export const CheckoutPage: React.FC = () => {
                 <button
                   type="button"
                   disabled
-                  className="w-full py-4 bg-[#DED8CC] text-[#77766C] text-xs font-semibold tracking-wider uppercase rounded-[2px] cursor-not-allowed flex items-center justify-center gap-2 select-none"
+                  className="w-full min-h-[48px] py-4 bg-[#DED8CC] text-[#77766C] text-xs font-semibold tracking-wider uppercase rounded-[2px] cursor-not-allowed flex items-center justify-center gap-2 select-none"
                 >
                   Verify Email to Place Order · {formatPrice(finalTotal)}
                 </button>
@@ -525,7 +621,7 @@ export const CheckoutPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all disabled:opacity-50 cursor-pointer shadow-xs disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="w-full min-h-[48px] py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all disabled:opacity-50 cursor-pointer shadow-xs disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {submitting ? (
                   <>

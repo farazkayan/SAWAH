@@ -23,6 +23,7 @@ import {
   Mail,
   RefreshCw,
   LogOut,
+  X,
   XCircle,
   Copy,
   Check,
@@ -478,7 +479,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
             setSelectedOrderId(null);
             if (path !== '/account') navigate('/account', { preserveScroll: true });
           }}
-          className={`py-3 relative cursor-pointer whitespace-nowrap ${
+          className={`min-h-[44px] py-3 relative cursor-pointer whitespace-nowrap ${
             activeTab === 'overview' && !selectedOrderId
               ? 'text-[#1F211D] border-b-2 border-[#1F211D]'
               : 'text-[#77766C] hover:text-[#1F211D]'
@@ -493,7 +494,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
             setSelectedOrderId(null);
             if (path !== '/account') navigate('/account', { preserveScroll: true });
           }}
-          className={`py-3 relative cursor-pointer whitespace-nowrap ${
+          className={`min-h-[44px] py-3 relative cursor-pointer whitespace-nowrap ${
             activeTab === 'orders' || selectedOrderId
               ? 'text-[#1F211D] border-b-2 border-[#1F211D]'
               : 'text-[#77766C] hover:text-[#1F211D]'
@@ -508,7 +509,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
             setSelectedOrderId(null);
             if (path !== '/account') navigate('/account', { preserveScroll: true });
           }}
-          className={`py-3 relative cursor-pointer whitespace-nowrap ${
+          className={`min-h-[44px] py-3 relative cursor-pointer whitespace-nowrap ${
             activeTab === 'addresses' && !selectedOrderId
               ? 'text-[#1F211D] border-b-2 border-[#1F211D]'
               : 'text-[#77766C] hover:text-[#1F211D]'
@@ -523,7 +524,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
             setSelectedOrderId(null);
             if (path !== '/account') navigate('/account', { preserveScroll: true });
           }}
-          className={`py-3 relative cursor-pointer whitespace-nowrap ${
+          className={`min-h-[44px] py-3 relative cursor-pointer whitespace-nowrap ${
             activeTab === 'security' && !selectedOrderId
               ? 'text-[#1F211D] border-b-2 border-[#1F211D]'
               : 'text-[#77766C] hover:text-[#1F211D]'
@@ -1095,10 +1096,11 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                 </label>
                 <input
                   type="text"
+                  autoComplete="name"
                   required
                   value={profileName}
                   onChange={(e) => setProfileName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white border border-[#DED8CC] text-xs text-[#1F211D] rounded-[2px] focus:outline-none focus:border-[#1F211D]"
+                  className="w-full px-3.5 min-h-[44px] py-2.5 bg-white border border-[#DED8CC] text-base sm:text-xs text-[#1F211D] rounded-[2px] focus:outline-none focus:border-[#1F211D]"
                 />
               </div>
 
@@ -1108,16 +1110,18 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                 </label>
                 <input
                   type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
                   value={profilePhone}
                   onChange={(e) => setProfilePhone(e.target.value)}
                   placeholder="01XXXXXXXXX"
-                  className="w-full px-3.5 py-2.5 bg-white border border-[#DED8CC] text-xs text-[#1F211D] rounded-[2px] focus:outline-none focus:border-[#1F211D]"
+                  className="w-full px-3.5 min-h-[44px] py-2.5 bg-white border border-[#DED8CC] text-base sm:text-xs text-[#1F211D] rounded-[2px] focus:outline-none focus:border-[#1F211D]"
                 />
               </div>
 
               <button
                 type="submit"
-                className="px-5 py-2.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold uppercase tracking-wider rounded-[2px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
+                className="min-h-[44px] px-5 py-2.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold uppercase tracking-wider rounded-[2px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
               >
                 Save Profile
               </button>
@@ -1147,11 +1151,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                 </label>
                 <input
                   type="password"
+                  autoComplete="new-password"
                   required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full px-3.5 py-2.5 bg-white border border-[#DED8CC] text-xs text-[#1F211D] rounded-[2px] focus:outline-none focus:border-[#1F211D]"
+                  className="w-full px-3.5 min-h-[44px] py-2.5 bg-white border border-[#DED8CC] text-base sm:text-xs text-[#1F211D] rounded-[2px] focus:outline-none focus:border-[#1F211D]"
                 />
               </div>
 
@@ -1161,17 +1166,18 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                 </label>
                 <input
                   type="password"
+                  autoComplete="new-password"
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full px-3.5 py-2.5 bg-white border border-[#DED8CC] text-xs text-[#1F211D] rounded-[2px] focus:outline-none focus:border-[#1F211D]"
+                  className="w-full px-3.5 min-h-[44px] py-2.5 bg-white border border-[#DED8CC] text-base sm:text-xs text-[#1F211D] rounded-[2px] focus:outline-none focus:border-[#1F211D]"
                 />
               </div>
 
               <button
                 type="submit"
-                className="px-5 py-2.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold uppercase tracking-wider rounded-[2px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
+                className="min-h-[44px] px-5 py-2.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold uppercase tracking-wider rounded-[2px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
               >
                 Update Password
               </button>
@@ -1191,9 +1197,17 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-[#FAF8F5] border border-[#DED8CC] p-6 rounded-[2px] shadow-2xl"
+            className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#FAF8F5] border border-[#DED8CC] p-5 sm:p-6 pb-safe rounded-[2px] shadow-2xl"
           >
-            <h3 id="address-modal-title" className="font-serif text-2xl font-normal text-[#1F211D] mb-1">
+            <button
+              type="button"
+              onClick={() => setIsAddressModalOpen(false)}
+              aria-label="Close address dialog"
+              className="absolute top-3 right-3 w-11 h-11 flex items-center justify-center text-[#77766C] hover:text-[#1F211D] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <h3 id="address-modal-title" className="font-serif text-2xl font-normal text-[#1F211D] mb-1 pr-10">
               {editingAddressId ? 'Edit Address' : 'Add New Address'}
             </h3>
             <p className="text-xs text-[#77766C] mb-4">Complete Bangladeshi shipping details.</p>
@@ -1211,11 +1225,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                 </label>
                 <input
                   type="text"
+                  autoComplete="name"
                   required
                   value={addrFullName}
                   onChange={(e) => setAddrFullName(e.target.value)}
                   placeholder="Faraz Kayan"
-                  className="w-full px-3 py-2 bg-white border border-[#DED8CC] text-xs text-[#1F211D] rounded-[2px]"
+                  className="w-full px-3 min-h-[44px] py-2 bg-white border border-[#DED8CC] text-base sm:text-xs text-[#1F211D] rounded-[2px]"
                 />
               </div>
 
@@ -1225,11 +1240,13 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                 </label>
                 <input
                   type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
                   required
                   value={addrPhone}
                   onChange={(e) => setAddrPhone(e.target.value)}
                   placeholder="017XXXXXXXX"
-                  className="w-full px-3 py-2 bg-white border border-[#DED8CC] text-xs text-[#1F211D] rounded-[2px]"
+                  className="w-full px-3 min-h-[44px] py-2 bg-white border border-[#DED8CC] text-base sm:text-xs text-[#1F211D] rounded-[2px]"
                 />
               </div>
 
@@ -1240,14 +1257,15 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                 <textarea
                   required
                   rows={2}
+                  autoComplete="street-address"
                   value={addrLine}
                   onChange={(e) => setAddrLine(e.target.value)}
                   placeholder="House 12, Road 4, Sector 3, Uttara"
-                  className="w-full px-3 py-2 bg-white border border-[#DED8CC] text-xs text-[#1F211D] rounded-[2px]"
+                  className="w-full px-3 py-2 bg-white border border-[#DED8CC] text-base sm:text-xs text-[#1F211D] rounded-[2px]"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1F211D] mb-1">
                     City Zone
@@ -1255,7 +1273,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                   <select
                     value={addrCityZone}
                     onChange={(e) => setAddrCityZone(e.target.value as any)}
-                    className="w-full px-3 py-2 bg-white border border-[#DED8CC] text-xs text-[#1F211D] rounded-[2px]"
+                    className="w-full px-3 min-h-[44px] py-2 bg-white border border-[#DED8CC] text-base sm:text-xs text-[#1F211D] rounded-[2px]"
                   >
                     <option value="dhaka">Dhaka Metropolitan (৳70)</option>
                     <option value="outside">Outside Dhaka (৳220)</option>
@@ -1267,21 +1285,23 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                   </label>
                   <input
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="postal-code"
                     value={addrPostalCode}
                     onChange={(e) => setAddrPostalCode(e.target.value)}
                     placeholder="1230"
-                    className="w-full px-3 py-2 bg-white border border-[#DED8CC] text-xs text-[#1F211D] rounded-[2px]"
+                    className="w-full px-3 min-h-[44px] py-2 bg-white border border-[#DED8CC] text-base sm:text-xs text-[#1F211D] rounded-[2px]"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 pt-2">
+              <div className="flex items-center gap-2.5 pt-2 min-h-[40px]">
                 <input
                   type="checkbox"
                   id="isDefCheckbox"
                   checked={addrIsDefault}
                   onChange={(e) => setAddrIsDefault(e.target.checked)}
-                  className="rounded-[1px] accent-[#1F211D]"
+                  className="w-4 h-4 rounded-[1px] accent-[#1F211D]"
                 />
                 <label htmlFor="isDefCheckbox" className="text-xs text-[#1F211D] cursor-pointer">
                   Set as default shipping address
@@ -1292,13 +1312,13 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                 <button
                   type="button"
                   onClick={() => setIsAddressModalOpen(false)}
-                  className="px-4 py-2 border border-[#DED8CC] text-xs text-[#77766C] hover:text-[#1F211D] rounded-[2px] cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 border border-[#DED8CC] text-xs text-[#77766C] hover:text-[#1F211D] rounded-[2px] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold uppercase tracking-wider rounded-[2px] hover:bg-[#1F211D]/90 cursor-pointer"
+                  className="min-h-[44px] px-5 py-2 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold uppercase tracking-wider rounded-[2px] hover:bg-[#1F211D]/90 cursor-pointer"
                 >
                   Save Address
                 </button>

@@ -1,0 +1,999 @@
+# SAWAH — Complete Homepage Reimagination
+## Creative Direction, Experience Design & Production Implementation Brief
+
+You are acting as a world-class multidisciplinary digital studio consisting of:
+
+- An award-winning creative director.
+- A senior editorial and art-direction designer.
+- An expert e-commerce UX designer.
+- A senior React engineer.
+- A motion designer specializing in cinematic, scroll-driven experiences.
+- A performance engineer responsible for production-quality websites.
+
+Your task is to completely reimagine and implement the **SAWAH homepage** inside the existing repository.
+
+This is not a request for a generic redesign, a landing-page template, or a collection of attractive UI components.
+
+I want an exceptionally art-directed, visually distinctive, emotionally engaging, premium digital experience that could credibly belong to an established independent design and photography brand.
+
+The result must feel intentionally designed by humans with excellent taste.
+
+**The most important requirement: DO NOT PRODUCE AI SLOP.**
+
+Every visual decision must demonstrate restraint, originality, visual hierarchy, and a clear understanding of the brand.
+
+---
+
+# 1. UNDERSTAND THE PROJECT BEFORE TOUCHING ANYTHING
+
+You have access to the existing SAWAH codebase.
+
+Before implementing anything, inspect the actual repository.
+
+Read and understand:
+
+1. `package.json` and the existing dependencies.
+2. The application's entry point and routing system.
+3. The existing homepage and all its child components.
+4. Existing global styles, design tokens, CSS variables and typography.
+5. The Supabase client and existing data-fetching services.
+6. Product, collection and artwork data structures.
+7. Existing image assets and their intended usage.
+8. The custom-frame ordering functionality.
+9. Navigation, shopping cart and other shared components.
+10. Existing responsive layouts and accessibility features.
+
+Do not assume a component works a certain way without inspecting its implementation.
+
+### Existing architecture
+
+The project is an existing React 19 + Vite application with Supabase integration.
+
+It already uses Motion for React. Prefer the existing animation stack rather than introducing unnecessary dependencies.
+
+Existing homepage features include implementations of:
+
+- `HeroShowcase`
+- `PictureRailGallery`
+- `EditorialMarquee`
+- Curated collections
+- A custom framing experience
+- Brand/founder storytelling
+
+Verify the actual paths and implementation before changing them.
+
+### Critical instruction
+
+This is an existing production-oriented ecommerce website.
+
+You are redesigning its homepage, NOT rebuilding its entire application.
+
+Preserve:
+
+- Existing routing.
+- Supabase integration.
+- Product and collection fetching.
+- Existing product IDs and data relationships.
+- Product detail navigation.
+- Shopping cart functionality.
+- Custom image upload and framing workflow.
+- Existing ordering and checkout functionality.
+- Existing business logic.
+- Existing authentication or session handling, wherever applicable.
+
+Do not replace real data with hardcoded demonstration content.
+
+Do not introduce a separate mock application.
+
+Do not remove working functionality simply because a new visual design is easier to implement without it.
+
+You may refactor existing homepage components when necessary, but understand their dependencies first.
+
+---
+
+# 2. THE BRAND: SAWAH
+
+SAWAH is an online custom picture-framing brand based in Dhaka, Bangladesh.
+
+Its central proposition is simple:
+
+People have photographs, memories and moments that deserve to become physical objects rather than remain forgotten in their camera rolls.
+
+Customers can upload their own photographs, select frame colours, preview their artwork and place an order.
+
+SAWAH sells framing as an emotional product, not simply as a rectangular object.
+
+### Brand positioning
+
+Think:
+
+- Independent art gallery.
+- Contemporary photography publication.
+- Premium interior design studio.
+- Curated art print marketplace.
+- Thoughtful editorial commerce.
+
+Do NOT think:
+
+- Generic ecommerce storefront.
+- Corporate furniture website.
+- Dropshipping template.
+- Technology startup.
+- Luxury fashion clone.
+- AI-generated portfolio template.
+
+SAWAH needs its own visual identity.
+
+### Existing brand character
+
+Preserve the established warm, earthy, understated identity.
+
+Use the existing colour tokens and design system as your starting point. The current visual direction includes:
+
+- Warm cream and paper-like backgrounds.
+- Deep olive and muted earthy tones.
+- Dark ink typography.
+- Restrained terracotta accents.
+- Warm neutral surfaces.
+
+Do not introduce arbitrary bright colours or a completely unrelated colour scheme.
+
+### Typography
+
+Inspect the existing fonts and typography system.
+
+The current visual direction uses Instrument Serif and Manrope.
+
+Use serif typography for expressive editorial headlines and sans-serif typography for navigation, labels, descriptions and functional elements.
+
+Build a deliberate typographic hierarchy.
+
+Avoid excessive font weights, random font sizes and inconsistent letter spacing.
+
+Typography should look like it belongs in a sophisticated photography magazine.
+
+---
+
+# 3. THE CREATIVE CONCEPT: THE LIVING GALLERY
+
+The new SAWAH homepage should feel like entering a carefully curated physical photography gallery.
+
+The website must have a distinct atmosphere.
+
+Imagine visiting a beautiful gallery with warm plaster walls, sunlight falling across framed artwork, subtle shadows, beautiful photographs and carefully positioned objects.
+
+The interface should not compete with the artwork.
+
+The photographs are the product.
+
+The website is the gallery.
+
+The experience should progressively reveal the brand and its products through composition, motion, photography and storytelling.
+
+### The visual language
+
+Use:
+
+- Generous negative space.
+- Asymmetrical editorial compositions.
+- Large expressive typography.
+- Carefully controlled image proportions.
+- Beautiful photography.
+- Natural shadows.
+- Subtle dimensionality.
+- Deliberate colour blocking.
+- Thin, understated separators.
+- Magazine-inspired layouts.
+- Elegant, restrained transitions.
+
+A premium website does not need every element to be animated.
+
+A single extraordinary visual composition is more valuable than twenty unrelated animations.
+
+---
+
+# 4. HOMEPAGE EXPERIENCE — SECTION BY SECTION
+
+The following is the intended creative direction.
+
+You have artistic freedom to improve it, but do not abandon its core vision.
+
+## SECTION 01 — THE OPENING EXPERIENCE
+
+This is the most important first impression.
+
+When someone opens SAWAH, the website should immediately feel different.
+
+### Composition
+
+Create a beautifully composed editorial hero.
+
+It should occupy a substantial portion of the initial viewport, with carefully balanced typography and artwork.
+
+Use an asymmetrical layout rather than blindly following the conventional ecommerce two-column template.
+
+Include:
+
+- SAWAH wordmark.
+- Refined navigation.
+- A large editorial headline.
+- A beautiful framed photograph as the primary visual.
+- A concise supporting description.
+- Two clearly differentiated calls to action.
+
+Suggested headline:
+
+"Your photos.
+Given a place."
+
+The second line may use italic serif typography for visual contrast.
+
+Suggested supporting copy:
+
+"Turn the moments worth keeping into something you can live with."
+
+Primary action:
+
+CREATE YOUR FRAME
+
+Secondary action:
+
+EXPLORE COLLECTIONS
+
+A small editorial identifier may introduce the section, such as:
+
+THE SAWAH STUDIO / 01
+
+### The artwork
+
+The hero photograph should feel like a physical framed object hanging in a beautifully lit interior.
+
+Pay careful attention to:
+
+- Frame thickness.
+- Matting and photograph proportions.
+- Physical depth.
+- Natural-looking shadows.
+- Perspective.
+- Acrylic reflections, where appropriate.
+- The relationship between the artwork and the surrounding wall.
+
+Do not create a fake 3D-looking rectangle using an excessive shadow and call it product rendering.
+
+Build a convincing composition using available real assets and CSS where possible.
+
+The artwork must remain the visual focus.
+
+### Hero movement
+
+Use subtle motion:
+
+- The framed artwork can gradually settle into position.
+- The image can have a very restrained parallax effect.
+- Typography may reveal itself elegantly.
+- Hovering over the primary CTA should feel tactile.
+- Small decorative elements may move subtly.
+
+No exaggerated entrance animation.
+
+The visitor should not have to wait for the homepage to become usable.
+
+---
+
+## SECTION 02 — THE SIGNATURE EXPERIENCE: FROM PHOTO TO FRAME
+
+This is the defining feature of the entire redesign.
+
+Build a beautiful scroll-driven visual narrative that demonstrates what SAWAH actually does.
+
+The experience:
+
+A photograph becomes a framed piece of artwork.
+
+I want this to feel like a premium product commercial that the visitor controls through scrolling.
+
+### Storyboard
+
+**SCENE A — THE IMAGE**
+
+Display a beautiful photograph against a warm, understated background.
+
+The image should appear as a physical photographic print.
+
+Use restrained perspective and subtle depth.
+
+Possible accompanying text:
+
+"Every great frame starts somewhere."
+
+**SCENE B — THE STRUCTURE**
+
+As the visitor scrolls, the frame gradually assembles around the photograph.
+
+The top, bottom and side frame edges should animate into position.
+
+The artwork should remain visually aligned throughout the animation.
+
+Where possible, represent the frame using separate DOM elements rather than a pre-rendered video.
+
+The visitor should feel that the object is physically being constructed.
+
+**SCENE C — THE FINISH**
+
+Introduce the acrylic front with a subtle reflection or light sweep.
+
+Use realistic restraint.
+
+Do not cover the artwork with a giant white gradient or an unrealistic glossy overlay.
+
+**SCENE D — THE REVEAL**
+
+The completed frame becomes the hero object.
+
+It transitions into an elegant interior/gallery composition.
+
+The final photograph should feel complete, balanced and tangible.
+
+Supporting copy:
+
+"Some moments deserve a place of their own."
+
+CTA:
+
+CREATE YOUR FRAME →
+
+### Animation implementation
+
+Use Motion for React and its scroll-linked animation capabilities where suitable.
+
+Possible APIs include:
+
+- `useScroll`
+- `useTransform`
+- `useSpring`
+- `useInView`
+- Motion values
+- CSS transforms and perspective
+- Sticky positioning
+
+You may use CSS 3D transforms to create additional depth.
+
+The section should have a deliberate beginning, progression and conclusion.
+
+The animation must:
+
+1. Respond to actual scroll position.
+2. Reverse naturally when scrolling backwards.
+3. Avoid uncontrolled or random motion.
+4. Keep objects properly aligned.
+5. Maintain a coherent focal point.
+6. Work on different viewport sizes.
+7. Avoid disrupting the page's natural scrolling.
+
+A pinned desktop sequence is acceptable if executed properly.
+
+On mobile, adapt the experience into a simpler, shorter sequence rather than forcing an enormous pinned animation.
+
+Do not implement a technically impressive animation that makes the website difficult to use.
+
+---
+
+## SECTION 03 — THE GALLERY / SELECTED WORKS
+
+Reimagine the existing picture gallery.
+
+The gallery should resemble a curated photography exhibition.
+
+Avoid ordinary ecommerce product cards here.
+
+Think of a physical art exhibition translated into a digital environment.
+
+### Layout
+
+Use an editorial composition with varied artwork sizes.
+
+Possible arrangement:
+
+- One large statement artwork.
+- Two smaller accompanying works.
+- A horizontally navigable selection.
+- Deliberate differences in composition and image proportions.
+
+Every photograph should have enough space to breathe.
+
+### Interactions
+
+Explore the following:
+
+- Artwork subtly moving with pointer position.
+- A small increase in scale on hover.
+- Gentle changes in perspective.
+- Smooth movement between gallery positions.
+- Refined transitions when opening a product.
+
+Hover states must feel intentional, not gimmicky.
+
+Clicking an artwork must navigate to its actual corresponding product or collection.
+
+Use the real product data and existing routes.
+
+No fake products.
+
+No fabricated product prices.
+
+No decorative cards that look clickable but do nothing.
+
+---
+
+## SECTION 04 — CURATED COLLECTIONS
+
+Reimagine the current collections section.
+
+Collections should look like editorial photography features rather than a conventional ecommerce category grid.
+
+Each collection deserves a visual identity.
+
+Consider:
+
+- Asymmetric layouts.
+- Large image-led collection features.
+- Smaller supporting collections.
+- Elegant collection titles.
+- Subtle image transitions.
+- Well-positioned descriptions.
+- Carefully designed hover states.
+
+Use the actual collections provided by the existing Supabase integration.
+
+Collection names and descriptions must remain accurate.
+
+Do not invent collections or fabricate artwork.
+
+A visitor should immediately understand that these are curated collections of framed artwork.
+
+Provide an appropriate route to view each collection.
+
+---
+
+## SECTION 05 — CUSTOM FRAMING
+
+This is one of SAWAH's most important selling propositions.
+
+Give it a much stronger visual presentation.
+
+Create a section that communicates:
+
+"Make something personal."
+
+Show an example of an unframed photograph transforming into a completed framed photograph.
+
+Include a short explanation of the custom framing process.
+
+The CTA must connect to the EXISTING custom-frame workflow.
+
+Do not create a new, disconnected mock configurator.
+
+Do not change or replace the existing:
+
+- Image upload implementation.
+- Image cropping functionality.
+- Frame colour selection.
+- Portrait and landscape handling.
+- Artwork preview.
+- Existing storage flow.
+- Pricing calculation.
+- Order submission.
+
+The custom framing interface itself is outside the main scope of this implementation.
+
+We are improving how the homepage introduces the experience.
+
+---
+
+## SECTION 06 — BRAND STORY
+
+The homepage should communicate what makes SAWAH meaningful.
+
+Create an understated editorial brand-story section.
+
+It should feel authentic, not like corporate About Us copy.
+
+Use genuine existing founder or brand assets if available.
+
+Do not invent:
+
+- Awards.
+- Manufacturing certifications.
+- Customer statistics.
+- Years of experience.
+- Sustainability claims.
+- Testimonials.
+- Press coverage.
+- Customer numbers.
+
+Use the actual brand information already present in the repository.
+
+If there is insufficient material, keep the section concise rather than fabricating a story.
+
+---
+
+## SECTION 07 — FINAL CONVERSION
+
+End the experience with a strong visual conclusion.
+
+Use a full-width, carefully art-directed composition.
+
+Possible headline:
+
+"Give your memories somewhere to live."
+
+A compelling image of framed artwork should accompany it.
+
+Include an unmistakable CREATE YOUR FRAME action.
+
+The section should feel like the final page of a beautiful editorial publication.
+
+---
+
+## SECTION 08 — FOOTER
+
+Build a refined, distinctive footer.
+
+It should feel like part of the design, not an afterthought.
+
+Include the actual existing links for:
+
+- Shop.
+- Collections.
+- Custom framing.
+- About.
+- Contact.
+- Social media.
+- Relevant policies.
+
+Use the existing navigation destinations and business information.
+
+Do not invent links or social accounts.
+
+The SAWAH wordmark can appear at a larger scale.
+
+Keep the footer visually strong but functionally straightforward.
+
+---
+
+# 5. DESIGN RULES — HOW TO AVOID AI SLOP
+
+This section is extremely important.
+
+I do not want the visual language commonly produced by generic AI website generators.
+
+STRICTLY AVOID:
+
+1. Generic purple, blue or pink gradient backgrounds.
+2. Random floating gradient blobs.
+3. Excessive glassmorphism.
+4. Giant rounded cards everywhere.
+5. Identical cards repeated in every section.
+6. The familiar startup template with a headline, three cards and a logo strip.
+7. Arbitrary decorative circles and geometric shapes.
+8. Excessive pill-shaped buttons.
+9. Random icons used purely to fill space.
+10. Excessive blur and glowing effects.
+11. Overly complicated navigation.
+12. Generic stock photography.
+13. Fake testimonials and fabricated statistics.
+14. Meaningless marketing copy.
+15. Random animations without a clear purpose.
+16. Excessively large empty spaces that make the page feel unfinished.
+17. Artificially rounded images when square or rectangular compositions would be more appropriate.
+18. Inconsistent typography and arbitrary font combinations.
+19. Fake 3D effects that look like cheap CSS mockups.
+20. Excessive entrance animations that delay access to content.
+
+### Design principle
+
+Every section must have a distinct compositional idea.
+
+Do not repeat the same layout with different content.
+
+Do not use the same image treatment everywhere.
+
+Do not give every section a rounded rectangular container.
+
+A gallery, a product feature, a brand story and a call-to-action should each have a different visual rhythm.
+
+The website should be sophisticated because of its composition, not because of the number of effects applied to it.
+
+**When in doubt, remove the effect.**
+
+---
+
+# 6. MOTION DESIGN SYSTEM
+
+Motion must be designed as a consistent system.
+
+It should make the website feel physical, responsive and intentional.
+
+### General motion
+
+Use:
+
+- Smooth image reveals.
+- Subtle parallax.
+- Carefully timed typography transitions.
+- Restrained staggered reveals.
+- Subtle hover movement.
+- Natural easing.
+- Consistent transition durations.
+
+### Scroll-linked movement
+
+Use scroll progress for the signature photo-to-frame narrative.
+
+Use viewport entry for ordinary sections.
+
+Avoid forcing every section to animate independently.
+
+### Hover interactions
+
+Buttons, artwork and links should respond naturally to user interaction.
+
+Consider:
+
+- Slight directional movement.
+- Restrained scale changes.
+- Image zoom within controlled boundaries.
+- Animated underline transitions.
+- Subtle colour transitions.
+
+### Motion restrictions
+
+Do not:
+
+- Hijack normal page scrolling.
+- Add forced scroll snapping.
+- Create excessively long pinned sections.
+- Introduce unnecessary cursor followers.
+- Animate every single text element.
+- Use large layout shifts.
+- Make important content invisible until an animation completes.
+
+Support `prefers-reduced-motion`.
+
+Ensure touch devices have meaningful alternatives to hover interactions.
+
+Avoid adding a smooth-scroll library unless the existing implementation genuinely requires one.
+
+---
+
+# 7. REAL CONTENT AND IMAGE ART DIRECTION
+
+Photography will determine whether this website looks premium or generic.
+
+Treat image selection as an art-direction task.
+
+### Image requirements
+
+Prioritize:
+
+- Genuine existing SAWAH product imagery.
+- Actual framed artwork.
+- Real photographs suitable for displaying in frames.
+- Warm interior environments.
+- Architectural details.
+- Natural materials and lighting.
+- Editorial still-life compositions.
+
+Images should feel like they belong to the same visual world.
+
+Avoid mixing unrelated image styles.
+
+Do not use random images from Unsplash or arbitrary remote image URLs as a substitute for understanding the actual product catalogue.
+
+Do not invent SAWAH products.
+
+Do not replace real product images with unrelated AI-generated artwork.
+
+When existing assets are insufficient, identify the missing asset and create a reusable, visually appropriate fallback where technically necessary.
+
+Do not make the website depend on a third-party image URL that can suddenly disappear.
+
+---
+
+# 8. RESPONSIVE DESIGN
+
+The experience must be designed for desktop and mobile, not merely shrunk to fit smaller screens.
+
+### Desktop
+
+Take advantage of:
+
+- Large editorial typography.
+- Asymmetric compositions.
+- Wide artwork.
+- Horizontal galleries.
+- Scroll-linked storytelling.
+- Carefully controlled perspective.
+
+### Tablet
+
+Adjust:
+
+- Grid relationships.
+- Typography scaling.
+- Artwork proportions.
+- Spacing.
+- Navigation behaviour.
+
+### Mobile
+
+Mobile deserves its own considered composition.
+
+Use:
+
+- Appropriate image proportions.
+- Excellent text readability.
+- Well-sized interactive targets.
+- Simplified motion sequences.
+- Natural scrolling.
+- Properly positioned CTAs.
+- Compact but elegant navigation.
+
+No horizontal page overflow.
+
+No broken image crops.
+
+No tiny text.
+
+No desktop-only hover functionality.
+
+Avoid pinning lengthy scenes on mobile.
+
+The website must feel just as considered on a phone as it does on a desktop.
+
+---
+
+# 9. PERFORMANCE AND ENGINEERING REQUIREMENTS
+
+The visual experience must not come at the expense of usability.
+
+### Technical constraints
+
+- Continue using the existing React + Vite architecture.
+- Continue using the existing Supabase integration.
+- Prefer the already-installed Motion library.
+- Avoid introducing unnecessary npm dependencies.
+- Avoid adding Three.js simply for decorative effects.
+- Use CSS transforms and opacity for appropriate animations.
+- Avoid expensive continuous JavaScript animation loops.
+- Lazy-load below-the-fold images.
+- Prioritize the hero's important image.
+- Specify image dimensions to prevent layout shifts.
+- Use responsive image sizes where supported.
+- Prevent unnecessary component re-renders.
+- Avoid loading every image immediately.
+- Clean up animation subscriptions and event listeners.
+- Ensure animations do not break during React component unmounting.
+- Avoid duplicating application-wide styling.
+- Reuse existing design tokens.
+
+Do not introduce a completely separate styling system.
+
+Do not rewrite the entire application configuration.
+
+Do not downgrade dependencies.
+
+Do not silently change package versions.
+
+### Accessibility
+
+Support:
+
+- Semantic HTML.
+- Keyboard navigation.
+- Visible focus states.
+- Meaningful image alt text.
+- Appropriate colour contrast.
+- Reduced-motion preferences.
+- Accessible buttons and links.
+- Screen-reader-friendly navigation.
+
+---
+
+# 10. E-COMMERCE AND BUSINESS INTEGRITY
+
+SAWAH is a functioning business, not a design experiment.
+
+All existing business functionality must remain operational.
+
+Never fabricate:
+
+- Product prices.
+- Discounts.
+- Shipping promises.
+- Customer reviews.
+- Payment methods.
+- Stock availability.
+- Delivery guarantees.
+- Product specifications.
+
+Preserve real information and existing data sources.
+
+Make sure all CTAs lead somewhere meaningful.
+
+The homepage must guide visitors towards purchasing without making the experience feel aggressively sales-driven.
+
+The primary commercial objective is to help people discover SAWAH's artwork and understand the custom framing experience.
+
+---
+
+# 11. IMPLEMENTATION PROCESS
+
+Do not immediately start replacing random files.
+
+Follow this sequence.
+
+### STEP 1 — AUDIT
+
+Inspect the existing project.
+
+Identify:
+
+- The homepage entry point.
+- Components that can be reused.
+- Components that should be redesigned.
+- Existing data dependencies.
+- Navigation destinations.
+- Relevant design tokens.
+- Existing responsive behaviour.
+
+### STEP 2 — DESIGN ARCHITECTURE
+
+Establish the new homepage component structure.
+
+Make components reusable and maintainable.
+
+Do not create one enormous homepage component containing hundreds of lines of markup and animation logic.
+
+Keep animation code organized and scoped.
+
+### STEP 3 — IMPLEMENT THE DESIGN
+
+Implement the complete homepage.
+
+Do not stop after producing an attractive hero section.
+
+Every planned section should have a coherent design and functional implementation.
+
+The homepage should feel like a complete experience from the moment the visitor arrives until they reach the footer.
+
+### STEP 4 — IMPLEMENT MOTION
+
+Build the signature scroll experience.
+
+Integrate ordinary section animations and hover interactions carefully.
+
+Make sure the motion works when scrolling in both directions.
+
+### STEP 5 — CONNECT REAL DATA
+
+Verify that products, collections and other dynamic information are coming from the application's existing data services.
+
+Preserve loading, empty and error states.
+
+Never silently replace missing live data with hardcoded fake content.
+
+### STEP 6 — TEST
+
+Inspect the result at multiple viewport sizes.
+
+Test:
+
+- Desktop.
+- Tablet.
+- Mobile.
+- Navigation.
+- Collection links.
+- Product links.
+- Custom framing CTA.
+- Cart access.
+- Image loading.
+- Scroll interactions.
+- Reduced-motion behaviour.
+- Browser console errors.
+- Layout overflow.
+- Existing homepage functionality.
+
+Fix problems rather than simply reporting them.
+
+---
+
+# 12. QUALITY BAR — WHAT SUCCESS LOOKS LIKE
+
+The final result should satisfy all of the following.
+
+**Visual quality**
+
+- Looks like a professionally art-directed independent design brand.
+- Has a memorable and cohesive visual identity.
+- Uses beautiful typography and composition.
+- Makes artwork the centre of attention.
+- Does not resemble a generic AI-generated template.
+
+**Experience quality**
+
+- The first viewport is genuinely impressive.
+- The signature scroll experience feels intentional and polished.
+- The page has a strong visual rhythm.
+- Every section contributes to the story.
+- Interactions are discoverable and useful.
+
+**Business quality**
+
+- Visitors understand what SAWAH sells.
+- Custom framing is prominently presented.
+- Products and collections use real data.
+- All purchasing pathways work.
+
+**Technical quality**
+
+- Existing architecture remains intact.
+- No unnecessary dependencies.
+- Mobile experience is properly designed.
+- Animations are performant.
+- Accessibility is respected.
+- No broken links or console errors.
+
+---
+
+# 13. YOUR CREATIVE AUTONOMY
+
+You have freedom to make professional design decisions.
+
+You do not need to reproduce every detail of the suggested sections literally.
+
+Improve the composition whenever your expertise suggests a better solution.
+
+However, your creative autonomy does not extend to:
+
+- Changing the brand into something unrelated.
+- Inventing business claims.
+- Removing business functionality.
+- Replacing the existing architecture unnecessarily.
+- Creating generic layouts.
+- Introducing decorative effects without purpose.
+
+I would rather have six exceptionally executed sections than twelve mediocre ones.
+
+I would rather have one unforgettable animation than twenty forgettable ones.
+
+I would rather have a beautiful, restrained website than an overloaded one.
+
+**Act like a creative director, not a component generator.**
+
+---
+
+# FINAL INSTRUCTION
+
+Now inspect the actual codebase and implement the complete SAWAH homepage reimagination.
+
+Do not just return a concept, design explanation, wireframe or implementation plan.
+
+Actually build it into the existing project.
+
+Before finishing, perform the checks described above and fix any issues you find.
+
+When complete, provide a concise implementation report containing:
+
+1. What changed.
+2. Which files were created, modified or removed.
+3. Which animations and interactions were implemented.
+4. Which existing business systems were preserved.
+5. What was tested.
+6. Any remaining limitations or missing assets.
+
+The final website should feel like a real creative studio spent weeks art-directing it.
+
+**SAWAH is not supposed to look like another ecommerce website.**
+
+It is supposed to feel like stepping into a gallery where every photograph has a place.

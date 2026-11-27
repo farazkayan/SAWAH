@@ -143,26 +143,26 @@ export const DeliveryPage: React.FC = () => {
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
-            <div className="p-6 border border-[#DED8CC] bg-[#FAF8F5] space-y-2 rounded-[2px]">
+            <div className="p-6 border border-[#DED8CC] bg-sage/50 space-y-2 rounded-[2px]">
               <ShieldCheck className="w-5 h-5 text-[#F15B3B]" />
               <h3 className="font-semibold text-[#1F211D] text-sm">Safe in Transit</h3>
-              <p className="text-[#77766C] leading-relaxed">
+              <p className="text-[#1F211D]/75 leading-relaxed">
                 Unlike fragile sheet glass which can shatter in courier handling, shatterproof acrylic front protection is impact-resistant and travels safely.
               </p>
             </div>
 
-            <div className="p-6 border border-[#DED8CC] bg-[#FAF8F5] space-y-2 rounded-[2px]">
+            <div className="p-6 border border-[#DED8CC] bg-sage/50 space-y-2 rounded-[2px]">
               <Package className="w-5 h-5 text-[#F15B3B]" />
               <h3 className="font-semibold text-[#1F211D] text-sm">Protective Cushioning</h3>
-              <p className="text-[#77766C] leading-relaxed">
+              <p className="text-[#1F211D]/75 leading-relaxed">
                 Individually wrapped in shock-absorbing foam with corner protection to ensure your frame arrives in pristine condition.
               </p>
             </div>
 
-            <div className="p-6 border border-[#DED8CC] bg-[#FAF8F5] space-y-2 rounded-[2px]">
+            <div className="p-6 border border-[#DED8CC] bg-sage/50 space-y-2 rounded-[2px]">
               <ShieldCheck className="w-5 h-5 text-[#F15B3B]" />
               <h3 className="font-semibold text-[#1F211D] text-sm">Standard Feature</h3>
-              <p className="text-[#77766C] leading-relaxed">
+              <p className="text-[#1F211D]/75 leading-relaxed">
                 Every frame includes shatterproof acrylic front protection as a standard feature, at no extra charge.
               </p>
             </div>

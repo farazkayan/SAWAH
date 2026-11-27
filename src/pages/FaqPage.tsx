@@ -184,22 +184,22 @@ export const FaqPage: React.FC = () => {
         ))}
 
         {/* Quiet Contact Box */}
-        <div className="border border-[#DED8CC] bg-[#FAF8F5] p-8 sm:p-10 flex flex-col sm:flex-row items-baseline justify-between gap-6 rounded-[2px]">
+        <div className="border border-[#DED8CC] bg-sage/50 p-5 sm:p-10 flex flex-col sm:flex-row sm:items-baseline justify-between gap-5 sm:gap-6 rounded-[2px]">
           <div className="space-y-1">
             <h3 className="font-serif text-2xl font-normal text-[#1F211D]">
               Have a question that isn&rsquo;t answered here?
             </h3>
-            <p className="text-xs text-[#77766C] max-w-md">
+            <p className="text-xs text-[#1F211D]/75 max-w-md">
               We are two founders running this business directly. Call or message us at <strong>{SITE_CONFIG.phone}</strong> and we will respond promptly.
             </p>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto sm:shrink-0">
             <a
               href={SITE_CONFIG.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-5 py-3 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] hover:bg-[#1F211D] hover:text-white rounded-[2px] text-xs font-semibold uppercase tracking-wider transition-all inline-flex items-center gap-1.5"
+              className="flex-1 sm:flex-initial min-h-[44px] px-4 sm:px-5 py-3 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] hover:bg-[#1F211D] hover:text-white rounded-[2px] text-xs font-semibold uppercase tracking-wider transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <MessageCircle className="w-3.5 h-3.5 text-[#F15B3B]" />
               <span>WhatsApp</span>
@@ -207,7 +207,7 @@ export const FaqPage: React.FC = () => {
 
             <Link
               href="/contact"
-              className="px-6 py-3.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors inline-flex items-center gap-2"
+              className="flex-1 sm:flex-initial min-h-[44px] px-5 sm:px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
             >
               <span>Contact Page</span>
               <ArrowRight className="w-3.5 h-3.5" />

@@ -165,7 +165,7 @@ function layoutFor(shapes: ItemShape[], drops: number[], width: number): RailLay
   const isMobile = width < 640;
   const isTablet = width >= 640 && width < 1024;
   const unit = isMobile
-    ? clamp(width * 0.42, 145, 175)
+    ? clamp(width * 0.56, 175, 225)
     : isTablet
     ? clamp(width * 0.20, 145, 175)
     : clamp(width * 0.15, 160, 190);
@@ -941,7 +941,7 @@ function DetailModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-6 text-[#1F211D]"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto px-4 pt-16 pb-6 sm:p-6 text-[#1F211D]"
     >
       {/* Backdrop */}
       <div
@@ -958,7 +958,7 @@ function DetailModal({
         type="button"
         onClick={handleClose}
         aria-label={labels.close}
-        className={`absolute right-6 top-6 z-10 inline-flex items-center gap-2 rounded-full border border-[#DED8CC] bg-[#FAF8F5] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#1F211D] shadow-xs outline-none transition-[opacity,transform,background-color] duration-300 hover:bg-white hover:border-[#1F211D] focus-visible:ring-2 focus-visible:ring-[#F15B3B] motion-reduce:transition-none cursor-pointer ${
+        className={`min-h-[44px] absolute right-4 top-4 sm:right-6 sm:top-6 z-10 inline-flex items-center gap-2 rounded-full border border-[#DED8CC] bg-[#FAF8F5] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#1F211D] shadow-xs outline-none transition-[opacity,transform,background-color] duration-300 hover:bg-white hover:border-[#1F211D] focus-visible:ring-2 focus-visible:ring-[#F15B3B] motion-reduce:transition-none cursor-pointer ${
           activeAnim ? 'opacity-100' : 'opacity-0'
         }`}
       >
@@ -967,7 +967,7 @@ function DetailModal({
       </button>
 
       {/* Modal Content Stage */}
-      <div className="relative grid w-full max-w-5xl items-center justify-items-center gap-8 pt-12 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:gap-14">
+      <div className="relative my-auto grid w-full max-w-5xl items-center justify-items-center gap-6 sm:gap-8 pt-6 sm:pt-12 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:gap-14">
         {/* 3D Spin Stage for Hanging Frame */}
         <div
           ref={figureRef}
@@ -1058,12 +1058,44 @@ function DetailModal({
 
 
 
+          {/* Explicit Front / Back View Toggle for effortless mobile touch inspection */}
+          <div
+            className="inline-flex items-center self-center md:self-start rounded-[2px] border border-[#DED8CC] bg-[#FAF8F5] p-1 gap-1"
+            role="group"
+            aria-label="Inspect frame side"
+          >
+            <button
+              type="button"
+              onClick={() => setTargetFace('front')}
+              aria-pressed={face === 'front'}
+              className={`min-h-[40px] px-4 py-2 text-[11px] font-mono tracking-[0.14em] uppercase rounded-[1px] transition-colors cursor-pointer ${
+                face === 'front'
+                  ? 'bg-[#1F211D] text-[#F4F0E8]'
+                  : 'text-[#77766C] hover:text-[#1F211D]'
+              }`}
+            >
+              {labels.front} View
+            </button>
+            <button
+              type="button"
+              onClick={() => setTargetFace('back')}
+              aria-pressed={face === 'back'}
+              className={`min-h-[40px] px-4 py-2 text-[11px] font-mono tracking-[0.14em] uppercase rounded-[1px] transition-colors cursor-pointer ${
+                face === 'back'
+                  ? 'bg-[#1F211D] text-[#F4F0E8]'
+                  : 'text-[#77766C] hover:text-[#1F211D]'
+              }`}
+            >
+              {labels.back} &amp; Specs
+            </button>
+          </div>
+
           {/* Explore Product in Store Link */}
-          <div className="pt-4 border-t border-[#DED8CC] flex flex-col sm:flex-row gap-3 items-stretch justify-start">
+          <div className="pt-3 border-t border-[#DED8CC] flex flex-col sm:flex-row gap-3 items-stretch justify-start">
             <Link
               href={`/products/${item.slug || item.productId || item.id}`}
               onClick={handleClose}
-              className="inline-flex items-center justify-center gap-2 rounded-[2px] bg-[#1F211D] px-6 py-3.5 text-xs font-semibold tracking-wider uppercase text-[#F4F0E8] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all cursor-pointer shadow-xs"
+              className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-[2px] bg-[#1F211D] px-6 py-3.5 text-xs font-semibold tracking-wider uppercase text-[#F4F0E8] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all cursor-pointer shadow-xs"
             >
               <span>Explore Frame</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -1100,6 +1132,9 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
   const isControlled = active !== undefined;
 
   const stageRef = useRef<HTMLDivElement>(null);
+  const mobileTrackRef = useRef<HTMLDivElement>(null);
+  const mobileCardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const mobileScrollRafRef = useRef<number>(0);
   const hangRefs = useRef<(HTMLDivElement | null)[]>([]);
   const shadowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const swingRefs = useRef<(HTMLSpanElement | null)[]>([]);
@@ -1116,6 +1151,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
   const drops = useMemo(() => items.map((item) => item.drop ?? 0), [items]);
 
   const [containerWidth, setContainerWidth] = useState(0);
+  const isMobileRail = containerWidth > 0 && containerWidth < 640;
   const layout = useMemo(() => layoutFor(shapes, drops, containerWidth), [shapes, drops, containerWidth]);
 
   const [internalActive, setInternalActive] = useState<number | null>(null);
@@ -1163,7 +1199,11 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
     openIndex: modalIndex,
   };
 
-  const carouselActiveIndex = layout.carousel ? validActive ?? stateRef.current.carouselIndex : null;
+  const carouselActiveIndex = isMobileRail
+    ? validActive ?? focusIndex
+    : layout.carousel
+    ? validActive ?? stateRef.current.carouselIndex
+    : null;
 
   // Media query prefers-reduced-motion
   useEffect(() => {
@@ -1191,6 +1231,14 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
     });
     ro.observe(stage);
     return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (mobileScrollRafRef.current) {
+        cancelAnimationFrame(mobileScrollRafRef.current);
+      }
+    };
   }, []);
 
   // Compute resting target X positions
@@ -1367,6 +1415,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
   );
 
   const startPhysics = useCallback(() => {
+    if (isMobileRail) return;
     const sim = simRef.current;
     if (stateRef.current.reduced) {
       for (let i = 0; i < stateRef.current.count; i++) {
@@ -1388,11 +1437,11 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       sim.last = 0;
       sim.raf = requestAnimationFrame(stepPhysics);
     }
-  }, [applyDOM, stepPhysics]);
+  }, [applyDOM, stepPhysics, isMobileRail]);
 
-  // Sync positions when layout or active changes
+  // Sync positions when layout or active changes (desktop/tablet rail only)
   useLayoutEffect(() => {
-    if (!layout.width) return;
+    if (!layout.width || isMobileRail) return;
     const sim = simRef.current;
     const targets = computeTargets(layout, validActive, stateRef.current.carouselIndex);
     const lengthChanged = sim.x.length !== count;
@@ -1424,7 +1473,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
 
     for (let i = 0; i < count; i++) applyDOM(i);
     startPhysics();
-  }, [layout, validActive, count, reducedMotion, computeTargets, applyDOM, startPhysics]);
+  }, [layout, validActive, count, reducedMotion, computeTargets, applyDOM, startPhysics, isMobileRail]);
 
   // Keep carouselIndex in sync with active changes
   const prevActiveRef = useRef<number | null>(null);
@@ -1610,7 +1659,74 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
     [validActive, focusIndex, count, stopAutoplay, setActive]
   );
 
-  const activeItem = validActive === null ? null : items[validActive];
+  const scrollToMobileIndex = useCallback(
+    (idx: number) => {
+      const next = clamp(idx, 0, Math.max(0, count - 1));
+      setFocusIndex(next);
+      setActive(next);
+      stateRef.current.carouselIndex = next;
+      const card = mobileCardRefs.current[next];
+      if (card) {
+        card.scrollIntoView({
+          behavior: reducedMotion ? 'auto' : 'smooth',
+          inline: 'center',
+          block: 'nearest',
+        });
+      }
+    },
+    [count, reducedMotion, setActive]
+  );
+
+  const handleMobileScroll = useCallback(() => {
+    if (!isMobileRail || mobileScrollRafRef.current) return;
+    mobileScrollRafRef.current = requestAnimationFrame(() => {
+      mobileScrollRafRef.current = 0;
+      const track = mobileTrackRef.current;
+      if (!track) return;
+      const trackCenter = track.scrollLeft + track.clientWidth / 2;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < count; i++) {
+        const card = mobileCardRefs.current[i];
+        if (!card) continue;
+        const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+        const dist = Math.abs(cardCenter - trackCenter);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx !== focusIndex) {
+        setFocusIndex(bestIdx);
+        stateRef.current.carouselIndex = bestIdx;
+        setActive(bestIdx);
+      }
+    });
+  }, [isMobileRail, count, focusIndex, setActive]);
+
+  const selectIndex = useCallback(
+    (idx: number) => {
+      stopAutoplay();
+      const clamped = clamp(idx, 0, Math.max(0, count - 1));
+      if (isMobileRail) {
+        scrollToMobileIndex(clamped);
+        return;
+      }
+      stateRef.current.carouselIndex = clamped;
+      setFocusIndex(clamped);
+      setActive(clamped);
+      const targets = computeTargets(layout, clamped, clamped);
+      for (let i = 0; i < count; i++) simRef.current.tx[i] = targets[i] ?? 0;
+      startPhysics();
+    },
+    [stopAutoplay, count, isMobileRail, scrollToMobileIndex, setActive, computeTargets, layout, startPhysics]
+  );
+
+  const activeItem = isMobileRail
+    ? items[carouselActiveIndex ?? 0] ?? null
+    : validActive === null
+    ? null
+    : items[validActive];
   const activeSubtitle = activeItem
     ? [[activeItem.artist, activeItem.year].filter(Boolean).join(' · '), activeItem.tag].filter(Boolean).join(' · ')
     : '';
@@ -1619,15 +1735,15 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
     <section
       {...restProps}
       data-slot="picture-rail-gallery"
-      data-mode={layout.carousel ? 'carousel' : 'rail'}
-      data-active={validActive ?? ''}
+      data-mode={isMobileRail ? 'mobile-snap' : layout.carousel ? 'carousel' : 'rail'}
+      data-active={isMobileRail ? carouselActiveIndex ?? 0 : validActive ?? ''}
       aria-roledescription="picture rail gallery"
       className={`relative isolate w-full overflow-hidden bg-[#EFE9DF] text-[#1F211D] ${className}`}
     >
 
       {/* Editorial Header */}
       {(eyebrow || heading) && (
-        <header className="relative z-10 flex flex-col items-center gap-2 px-6 pt-10 text-center">
+        <header className="relative z-10 flex flex-col items-center gap-2 px-5 sm:px-6 pt-8 sm:pt-10 text-center">
           {eyebrow && (
             <div className="flex items-center gap-2 text-xs font-mono tracking-[0.24em] uppercase text-[#77766C]">
               <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
@@ -1648,17 +1764,23 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
         data-stage
         role="group"
         aria-label={typeof heading === 'string' ? heading : 'Picture rail'}
-        className="relative mt-8 w-full touch-pan-y select-none cursor-grab active:cursor-grabbing bg-gradient-to-b from-transparent via-[#E8E1D5]/35 to-transparent dark:from-transparent dark:via-[#262B21]/90 dark:to-transparent before:pointer-events-none before:absolute before:inset-0 before:bg-[radial-gradient(ellipse_85%_70%_at_50%_40%,rgba(255,255,255,0.4)_0%,rgba(239,233,223,0)_70%)] dark:before:bg-[radial-gradient(ellipse_85%_70%_at_50%_40%,rgba(82,92,72,0.45)_0%,rgba(48,55,42,0.3)_45%,rgba(23,25,22,0)_80%)]"
-        style={{ height: layout.stageH, overflowX: 'clip' }}
-        onPointerMove={onPointerMove}
-        onPointerDown={onPointerDown}
-        onPointerUp={(e) => onPointerUp(e, false)}
-        onPointerCancel={(e) => onPointerUp(e, true)}
-        onPointerLeave={(e) => {
-          if (e.pointerType !== 'mouse' || pointerState.current.id >= 0) return;
-          for (let i = 0; i < count; i++) simRef.current.tty[i] = 0;
-          startPhysics();
-        }}
+        className={`relative mt-6 sm:mt-8 w-full select-none bg-gradient-to-b from-transparent via-[#E8E1D5]/35 to-transparent dark:from-transparent dark:via-[#262B21]/90 dark:to-transparent before:pointer-events-none before:absolute before:inset-0 before:bg-[radial-gradient(ellipse_85%_70%_at_50%_40%,rgba(255,255,255,0.4)_0%,rgba(239,233,223,0)_70%)] dark:before:bg-[radial-gradient(ellipse_85%_70%_at_50%_40%,rgba(82,92,72,0.45)_0%,rgba(48,55,42,0.3)_45%,rgba(23,25,22,0)_80%)] ${
+          isMobileRail ? '' : 'touch-pan-y cursor-grab active:cursor-grabbing'
+        }`}
+        style={isMobileRail ? undefined : { height: layout.stageH, overflowX: 'clip' }}
+        onPointerMove={isMobileRail ? undefined : onPointerMove}
+        onPointerDown={isMobileRail ? undefined : onPointerDown}
+        onPointerUp={isMobileRail ? undefined : (e) => onPointerUp(e, false)}
+        onPointerCancel={isMobileRail ? undefined : (e) => onPointerUp(e, true)}
+        onPointerLeave={
+          isMobileRail
+            ? undefined
+            : (e) => {
+                if (e.pointerType !== 'mouse' || pointerState.current.id >= 0) return;
+                for (let i = 0; i < count; i++) simRef.current.tty[i] = 0;
+                startPhysics();
+              }
+        }
         onKeyDown={onKeyDown}
       >
         {/* Overhead Picture Rail Bar */}
@@ -1683,260 +1805,363 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
           <div className="absolute inset-x-0 top-0 h-px bg-white/70" />
         </div>
 
-        {/* Ambient Warm Downlight Wash and Wall Drop Shadow Layer */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2]">
-          {items.map((item, idx) => {
-            const shape = shapes[idx];
-            if (!shape) return null;
-            const frameW = shape.w * layout.unit;
-            const frameH = shape.h * layout.unit;
-            const topY = layout.tops[idx] ?? 0;
-            return (
-              <div
-                key={item.id}
-                ref={(el) => {
-                  shadowRefs.current[idx] = el;
-                }}
-                className="absolute left-0 top-0"
-                style={{
-                  width: frameW,
-                  height: 0,
-                  transformOrigin: `${frameW / 2}px ${layout.pivotY + 1}px`,
-                  visibility: liftedIndex === idx ? 'hidden' : undefined,
-                }}
-              >
-                {/* Natural Soft Ambient Wall Shadow cast by Hanging Frame */}
-                <span
-                  className="absolute pointer-events-none"
-                  style={{
-                    left: 0,
-                    top: topY,
-                    width: frameW,
-                    height: frameH,
-                    filter: `blur(${Math.max(4, layout.unit * 0.045).toFixed(1)}px)`,
-                  }}
-                >
-                  <span
-                    ref={(el) => {
-                      blurRefs.current[idx] = el;
-                    }}
-                    className={`absolute inset-0 rounded-[2px] ${
-                      item.frame === 'white' ? 'bg-[#141412]/35 scale-[1.03]' : 'bg-[#141412]/20'
-                    }`}
-                  />
-                </span>
-              </div>
-            );
-          })}
-        </div>
+        {/* Mobile Native CSS Scroll-Snap Rail vs. Desktop Physics Hanging Stage */}
+        {isMobileRail ? (
+          <div
+            ref={mobileTrackRef}
+            onScroll={handleMobileScroll}
+            className="relative z-10 flex items-start gap-5 overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth"
+            style={{
+              paddingLeft: 'max(16px, calc(50% - 92px))',
+              paddingRight: 'max(16px, calc(50% - 92px))',
+            }}
+          >
+            {items.map((item, idx) => {
+              const shape = shapes[idx];
+              if (!shape) return null;
+              const frameW = shape.w * layout.unit;
+              const frameH = shape.h * layout.unit;
+              const topY = layout.tops[idx] ?? 52;
+              const isCurrent = (carouselActiveIndex ?? 0) === idx;
+              const wireTargetY = topY + frameH * 0.07;
 
-        {/* Hanging Frames and Suspension Wires */}
-        {items.map((item, idx) => {
-          const shape = shapes[idx];
-          if (!shape) return null;
-          const frameW = shape.w * layout.unit;
-          const frameH = shape.h * layout.unit;
-          const topY = layout.tops[idx] ?? 0;
-          const isCurrent = validActive === idx;
-          const wireTargetY = topY + frameH * 0.07;
-
-          return (
-            <div
-              key={item.id}
-              ref={(el) => {
-                hangRefs.current[idx] = el;
-              }}
-              data-hang={idx}
-              className="pointer-events-none absolute left-0 top-0"
-              style={{ width: frameW, height: 0, zIndex: isCurrent ? 30 : 10 + idx }}
-            >
-              {/* Rail Hook */}
-              <Hook x={frameW / 2} railTop={layout.railTop} railT={layout.railT} pivotY={layout.pivotY} />
-
-              {/* Price Tag Badge */}
-              {item.tag && (
-                <span
-                  data-label
-                  className={`absolute whitespace-nowrap rounded-[2px] border border-[#DED8CC] bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-mono leading-none tabular-nums shadow-xs transition-colors ${
-                    isCurrent ? 'text-[#F15B3B] border-[#1F211D]' : 'text-[#77766C]'
-                  }`}
-                  style={{ top: topY + frameH + 12, right: 0 }}
-                >
-                  {isCurrent && <span aria-hidden="true" className="mr-1 inline-block size-1.5 rounded-full bg-[#F15B3B] align-middle" />}
-                  {item.tag}
-                </span>
-              )}
-
-              {/* Hanging Wire and Frame with Pendulum Swing */}
-              <span
-                ref={(el) => {
-                  swingRefs.current[idx] = el;
-                }}
-                data-swing
-                className="absolute left-0 top-0"
-                style={{
-                  width: frameW,
-                  height: 0,
-                  transformOrigin: `${frameW / 2}px ${layout.pivotY + 1}px`,
-                  visibility: liftedIndex === idx ? 'hidden' : undefined,
-                }}
-              >
-                {/* Dual Steel Hanging Wires */}
-                <svg
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-0 top-0 overflow-visible text-[#1F211D] dark:text-[#DED8CC]"
-                  width={Math.max(1, frameW)}
-                  height={Math.max(1, wireTargetY)}
-                >
-                  {[frameW * 0.2, frameW * 0.8].map((wireX) => (
-                    <g key={wireX}>
-                      {/* Wire Drop Shadow */}
-                      <line
-                        x1={frameW / 2 + 0.7}
-                        y1={layout.pivotY + 1.8}
-                        x2={wireX + 0.7}
-                        y2={wireTargetY + 0.8}
-                        stroke="black"
-                        strokeOpacity="0.16"
-                        strokeWidth="1.4"
-                      />
-                      {/* Core Steel Wire */}
-                      <line
-                        x1={frameW / 2}
-                        y1={layout.pivotY + 1}
-                        x2={wireX}
-                        y2={wireTargetY}
-                        stroke="currentColor"
-                        strokeOpacity="0.65"
-                        strokeWidth="1"
-                      />
-                      {/* Metallic Highlight Line */}
-                      <line
-                        x1={frameW / 2 - 0.3}
-                        y1={layout.pivotY + 1}
-                        x2={wireX - 0.3}
-                        y2={wireTargetY}
-                        stroke="white"
-                        strokeOpacity="0.4"
-                        strokeWidth="0.4"
-                      />
-                    </g>
-                  ))}
-                </svg>
-
-                {/* Interactive Clickable Frame Button */}
-                <button
+              return (
+                <div
+                  key={item.id}
                   ref={(el) => {
-                    btnRefs.current[idx] = el;
+                    mobileCardRefs.current[idx] = el;
                   }}
-                  type="button"
-                  data-frame={idx}
-                  data-lit={isCurrent || undefined}
-                  tabIndex={idx === (validActive ?? focusIndex) ? 0 : -1}
-                  aria-label={`${item.title} — Inspect artwork and frame in 3D`}
-                  aria-describedby={`${uid}-caption`}
-                  aria-pressed={isCurrent}
-                  className="pointer-events-auto absolute cursor-pointer rounded-[2px] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-[#F15B3B]"
-                  style={{ left: 0, top: topY, width: frameW, height: frameH }}
-                  onFocus={() => {
-                    setFocusIndex(idx);
-                    if (pointerState.current.id < 0) {
-                      stopAutoplay();
-                      setActive(idx);
-                    }
-                  }}
-                  onClick={(e) => {
-                    if (pointerState.current.moved) {
-                      e.stopPropagation();
-                      return;
-                    }
-                    e.stopPropagation();
-                    stopAutoplay();
-                    const curActive = stateRef.current.carouselIndex;
-                    if (validActive === idx || curActive === idx) {
-                      openItemModal(idx);
-                    } else {
-                      setActive(idx);
-                      stateRef.current.carouselIndex = idx;
-                      const targets = computeTargets(layout, idx, idx);
-                      for (let i = 0; i < count; i++) simRef.current.tx[i] = targets[i] ?? 0;
-                      startPhysics();
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      stopAutoplay();
-                      setActive(idx);
-                      openItemModal(idx);
-                    }
-                  }}
+                  data-hang={idx}
+                  className="snap-center shrink-0 relative flex flex-col items-center"
+                  style={{ width: frameW }}
                 >
+                  {/* Brass Hook + Steel Hanging Wires aligned with Overhead Rail */}
+                  <div className="relative w-full pointer-events-none" style={{ height: topY }}>
+                    <Hook x={frameW / 2} railTop={layout.railTop} railT={layout.railT} pivotY={layout.pivotY} />
+                    <svg
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-0 top-0 overflow-visible text-[#1F211D] dark:text-[#DED8CC]"
+                      width={Math.max(1, frameW)}
+                      height={Math.max(1, wireTargetY)}
+                    >
+                      {[frameW * 0.2, frameW * 0.8].map((wireX) => (
+                        <g key={wireX}>
+                          <line
+                            x1={frameW / 2 + 0.7}
+                            y1={layout.pivotY + 1.8}
+                            x2={wireX + 0.7}
+                            y2={wireTargetY + 0.8}
+                            stroke="black"
+                            strokeOpacity="0.16"
+                            strokeWidth="1.4"
+                          />
+                          <line
+                            x1={frameW / 2}
+                            y1={layout.pivotY + 1}
+                            x2={wireX}
+                            y2={wireTargetY}
+                            stroke="currentColor"
+                            strokeOpacity="0.65"
+                            strokeWidth="1"
+                          />
+                        </g>
+                      ))}
+                    </svg>
+                  </div>
+
+                  {/* Interactive Framed Print */}
+                  <button
+                    ref={(el) => {
+                      btnRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    data-frame={idx}
+                    data-lit={isCurrent || undefined}
+                    aria-label={`${item.title} — Inspect artwork and frame`}
+                    aria-pressed={isCurrent}
+                    onClick={() => {
+                      if (isCurrent) {
+                        openItemModal(idx);
+                      } else {
+                        scrollToMobileIndex(idx);
+                      }
+                    }}
+                    className={`relative block cursor-pointer rounded-[2px] outline-none transition-transform duration-300 focus-visible:ring-2 focus-visible:ring-[#F15B3B] ${
+                      isCurrent ? 'scale-[1.03]' : 'scale-95 opacity-85'
+                    }`}
+                    style={{
+                      width: frameW,
+                      height: frameH,
+                      visibility: liftedIndex === idx ? 'hidden' : undefined,
+                    }}
+                  >
+                    <FrameArt item={item} shape={shape} unit={layout.unit} />
+                  </button>
+
+                  {/* Price Tag Badge */}
+                  {item.tag && (
+                    <div className="mt-3 mb-4 flex justify-end w-full">
+                      <span
+                        data-label
+                        className={`whitespace-nowrap rounded-[2px] border border-[#DED8CC] bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-mono leading-none tabular-nums shadow-xs ${
+                          isCurrent ? 'text-[#F15B3B] border-[#1F211D]' : 'text-[#77766C]'
+                        }`}
+                      >
+                        {isCurrent && (
+                          <span aria-hidden="true" className="mr-1 inline-block size-1.5 rounded-full bg-[#F15B3B] align-middle" />
+                        )}
+                        {item.tag}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <>
+            {/* Ambient Warm Downlight Wash and Wall Drop Shadow Layer */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2]">
+              {items.map((item, idx) => {
+                const shape = shapes[idx];
+                if (!shape) return null;
+                const frameW = shape.w * layout.unit;
+                const frameH = shape.h * layout.unit;
+                const topY = layout.tops[idx] ?? 0;
+                return (
+                  <div
+                    key={item.id}
+                    ref={(el) => {
+                      shadowRefs.current[idx] = el;
+                    }}
+                    className="absolute left-0 top-0"
+                    style={{
+                      width: frameW,
+                      height: 0,
+                      transformOrigin: `${frameW / 2}px ${layout.pivotY + 1}px`,
+                      visibility: liftedIndex === idx ? 'hidden' : undefined,
+                    }}
+                  >
+                    {/* Natural Soft Ambient Wall Shadow cast by Hanging Frame */}
+                    <span
+                      className="absolute pointer-events-none"
+                      style={{
+                        left: 0,
+                        top: topY,
+                        width: frameW,
+                        height: frameH,
+                        filter: `blur(${Math.max(4, layout.unit * 0.045).toFixed(1)}px)`,
+                      }}
+                    >
+                      <span
+                        ref={(el) => {
+                          blurRefs.current[idx] = el;
+                        }}
+                        className={`absolute inset-0 rounded-[2px] ${
+                          item.frame === 'white' ? 'bg-[#141412]/35 scale-[1.03]' : 'bg-[#141412]/20'
+                        }`}
+                      />
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Hanging Frames and Suspension Wires */}
+            {items.map((item, idx) => {
+              const shape = shapes[idx];
+              if (!shape) return null;
+              const frameW = shape.w * layout.unit;
+              const frameH = shape.h * layout.unit;
+              const topY = layout.tops[idx] ?? 0;
+              const isCurrent = validActive === idx;
+              const wireTargetY = topY + frameH * 0.07;
+
+              return (
+                <div
+                  key={item.id}
+                  ref={(el) => {
+                    hangRefs.current[idx] = el;
+                  }}
+                  data-hang={idx}
+                  className="pointer-events-none absolute left-0 top-0"
+                  style={{ width: frameW, height: 0, zIndex: isCurrent ? 30 : 10 + idx }}
+                >
+                  {/* Rail Hook */}
+                  <Hook x={frameW / 2} railTop={layout.railTop} railT={layout.railT} pivotY={layout.pivotY} />
+
+                  {/* Price Tag Badge */}
+                  {item.tag && (
+                    <span
+                      data-label
+                      className={`absolute whitespace-nowrap rounded-[2px] border border-[#DED8CC] bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-mono leading-none tabular-nums shadow-xs transition-colors ${
+                        isCurrent ? 'text-[#F15B3B] border-[#1F211D]' : 'text-[#77766C]'
+                      }`}
+                      style={{ top: topY + frameH + 12, right: 0 }}
+                    >
+                      {isCurrent && <span aria-hidden="true" className="mr-1 inline-block size-1.5 rounded-full bg-[#F15B3B] align-middle" />}
+                      {item.tag}
+                    </span>
+                  )}
+
+                  {/* Hanging Wire and Frame with Pendulum Swing */}
                   <span
                     ref={(el) => {
-                      tiltRefs.current[idx] = el;
+                      swingRefs.current[idx] = el;
                     }}
-                    data-tilt
-                    className="absolute inset-0 block rounded-[2px]"
-                    style={{ transformOrigin: 'center center' }}
+                    data-swing
+                    className="absolute left-0 top-0"
+                    style={{
+                      width: frameW,
+                      height: 0,
+                      transformOrigin: `${frameW / 2}px ${layout.pivotY + 1}px`,
+                      visibility: liftedIndex === idx ? 'hidden' : undefined,
+                    }}
                   >
-                    <FrameArt
-                      item={item}
-                      shape={shape}
-                      unit={layout.unit}
-                      dimRef={(el) => {
-                        dimRefs.current[idx] = el;
-                      }}
-                    />
-                  </span>
-                </button>
-              </span>
-            </div>
-          );
-        })}
-        {/* Floating Side Arrow Controls for Desktop Viewports */}
-        {count > 1 && (
-          <>
-            <button
-              type="button"
-              aria-label="Previous frame"
-              onClick={(e) => {
-                e.stopPropagation();
-                stopAutoplay();
-                const cur = carouselActiveIndex ?? 0;
-                const prev = clamp(cur - 1, 0, count - 1);
-                stateRef.current.carouselIndex = prev;
-                setActive(prev);
-                const targets = computeTargets(layout, prev, prev);
-                for (let i = 0; i < count; i++) simRef.current.tx[i] = targets[i] ?? 0;
-                startPhysics();
-              }}
-              disabled={(carouselActiveIndex ?? 0) <= 0}
-              className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 z-40 w-9 h-9 items-center justify-center rounded-full bg-[#FAF8F5]/90 border border-[#DED8CC] text-[#1F211D] shadow-xs hover:bg-white hover:border-[#1F211D] disabled:opacity-0 disabled:pointer-events-none transition-all cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
+                    {/* Dual Steel Hanging Wires */}
+                    <svg
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-0 top-0 overflow-visible text-[#1F211D] dark:text-[#DED8CC]"
+                      width={Math.max(1, frameW)}
+                      height={Math.max(1, wireTargetY)}
+                    >
+                      {[frameW * 0.2, frameW * 0.8].map((wireX) => (
+                        <g key={wireX}>
+                          {/* Wire Drop Shadow */}
+                          <line
+                            x1={frameW / 2 + 0.7}
+                            y1={layout.pivotY + 1.8}
+                            x2={wireX + 0.7}
+                            y2={wireTargetY + 0.8}
+                            stroke="black"
+                            strokeOpacity="0.16"
+                            strokeWidth="1.4"
+                          />
+                          {/* Core Steel Wire */}
+                          <line
+                            x1={frameW / 2}
+                            y1={layout.pivotY + 1}
+                            x2={wireX}
+                            y2={wireTargetY}
+                            stroke="currentColor"
+                            strokeOpacity="0.65"
+                            strokeWidth="1"
+                          />
+                          {/* Metallic Highlight Line */}
+                          <line
+                            x1={frameW / 2 - 0.3}
+                            y1={layout.pivotY + 1}
+                            x2={wireX - 0.3}
+                            y2={wireTargetY}
+                            stroke="white"
+                            strokeOpacity="0.4"
+                            strokeWidth="0.4"
+                          />
+                        </g>
+                      ))}
+                    </svg>
 
-            <button
-              type="button"
-              aria-label="Next frame"
-              onClick={(e) => {
-                e.stopPropagation();
-                stopAutoplay();
-                const cur = carouselActiveIndex ?? 0;
-                const next = clamp(cur + 1, 0, count - 1);
-                stateRef.current.carouselIndex = next;
-                setActive(next);
-                const targets = computeTargets(layout, next, next);
-                for (let i = 0; i < count; i++) simRef.current.tx[i] = targets[i] ?? 0;
-                startPhysics();
-              }}
-              disabled={(carouselActiveIndex ?? 0) >= count - 1}
-              className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 z-40 w-9 h-9 items-center justify-center rounded-full bg-[#FAF8F5]/90 border border-[#DED8CC] text-[#1F211D] shadow-xs hover:bg-white hover:border-[#1F211D] disabled:opacity-0 disabled:pointer-events-none transition-all cursor-pointer"
-            >
-              <ArrowRight className="w-4 h-4" />
-            </button>
+                    {/* Interactive Clickable Frame Button */}
+                    <button
+                      ref={(el) => {
+                        btnRefs.current[idx] = el;
+                      }}
+                      type="button"
+                      data-frame={idx}
+                      data-lit={isCurrent || undefined}
+                      tabIndex={idx === (validActive ?? focusIndex) ? 0 : -1}
+                      aria-label={`${item.title} — Inspect artwork and frame in 3D`}
+                      aria-describedby={`${uid}-caption`}
+                      aria-pressed={isCurrent}
+                      className="pointer-events-auto absolute cursor-pointer rounded-[2px] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-[#F15B3B]"
+                      style={{ left: 0, top: topY, width: frameW, height: frameH }}
+                      onFocus={() => {
+                        setFocusIndex(idx);
+                        if (pointerState.current.id < 0) {
+                          stopAutoplay();
+                          setActive(idx);
+                        }
+                      }}
+                      onClick={(e) => {
+                        if (pointerState.current.moved) {
+                          e.stopPropagation();
+                          return;
+                        }
+                        e.stopPropagation();
+                        stopAutoplay();
+                        const curActive = stateRef.current.carouselIndex;
+                        if (validActive === idx || curActive === idx) {
+                          openItemModal(idx);
+                        } else {
+                          setActive(idx);
+                          stateRef.current.carouselIndex = idx;
+                          const targets = computeTargets(layout, idx, idx);
+                          for (let i = 0; i < count; i++) simRef.current.tx[i] = targets[i] ?? 0;
+                          startPhysics();
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          stopAutoplay();
+                          setActive(idx);
+                          openItemModal(idx);
+                        }
+                      }}
+                    >
+                      <span
+                        ref={(el) => {
+                          tiltRefs.current[idx] = el;
+                        }}
+                        data-tilt
+                        className="absolute inset-0 block rounded-[2px]"
+                        style={{ transformOrigin: 'center center' }}
+                      >
+                        <FrameArt
+                          item={item}
+                          shape={shape}
+                          unit={layout.unit}
+                          dimRef={(el) => {
+                            dimRefs.current[idx] = el;
+                          }}
+                        />
+                      </span>
+                    </button>
+                  </span>
+                </div>
+              );
+            })}
+            {/* Floating Side Arrow Controls for Desktop Viewports */}
+            {count > 1 && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Previous frame"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    selectIndex((carouselActiveIndex ?? 0) - 1);
+                  }}
+                  disabled={(carouselActiveIndex ?? 0) <= 0}
+                  className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 z-40 w-9 h-9 items-center justify-center rounded-full bg-[#FAF8F5]/90 border border-[#DED8CC] text-[#1F211D] shadow-xs hover:bg-white hover:border-[#1F211D] disabled:opacity-0 disabled:pointer-events-none transition-all cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="Next frame"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    selectIndex((carouselActiveIndex ?? 0) + 1);
+                  }}
+                  disabled={(carouselActiveIndex ?? 0) >= count - 1}
+                  className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 z-40 w-9 h-9 items-center justify-center rounded-full bg-[#FAF8F5]/90 border border-[#DED8CC] text-[#1F211D] shadow-xs hover:bg-white hover:border-[#1F211D] disabled:opacity-0 disabled:pointer-events-none transition-all cursor-pointer"
+                >
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </>
+            )}
           </>
         )}
       </div>
@@ -1944,7 +2169,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       {/* Carousel Navigation Controls (Arrows & Active Indicator Dots for All Viewports) */}
       {count > 1 && (
         <div
-          className="relative z-10 mt-3 flex items-center justify-center gap-2"
+          className="relative z-10 mt-2 sm:mt-3 flex items-center justify-center gap-1.5 sm:gap-2 px-4"
           role="group"
           aria-label={typeof heading === 'string' ? heading : 'Frames'}
         >
@@ -1952,39 +2177,28 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
             type="button"
             aria-label="Previous frame"
             disabled={(carouselActiveIndex ?? 0) <= 0}
-            onClick={() => {
-              stopAutoplay();
-              const prev = clamp((carouselActiveIndex ?? 0) - 1, 0, count - 1);
-              stateRef.current.carouselIndex = prev;
-              setActive(prev);
-              const targets = computeTargets(layout, prev, prev);
-              for (let i = 0; i < count; i++) simRef.current.tx[i] = targets[i] ?? 0;
-              startPhysics();
-            }}
-            className="p-1 text-[#77766C] hover:text-[#1F211D] disabled:opacity-20 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            onClick={() => selectIndex((carouselActiveIndex ?? 0) - 1)}
+            className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] inline-flex items-center justify-center text-[#77766C] hover:text-[#1F211D] disabled:opacity-20 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-0.5 sm:gap-1 flex-wrap justify-center">
             {items.map((item, idx) => (
               <button
                 key={item.id}
                 type="button"
                 aria-label={item.title}
                 aria-current={carouselActiveIndex === idx}
-                onClick={() => {
-                  stopAutoplay();
-                  stateRef.current.carouselIndex = idx;
-                  setActive(idx);
-                  const targets = computeTargets(layout, idx, idx);
-                  for (let i = 0; i < count; i++) simRef.current.tx[i] = targets[i] ?? 0;
-                  startPhysics();
-                }}
-                className={`h-1.5 rounded-full outline-none transition-[width,background-color] duration-300 focus-visible:ring-2 focus-visible:ring-[#F15B3B] motion-reduce:transition-none cursor-pointer ${
-                  carouselActiveIndex === idx ? 'w-6 bg-[#1F211D]' : 'w-1.5 bg-[#1F211D]/25 hover:bg-[#1F211D]/45'
-                }`}
-              />
+                onClick={() => selectIndex(idx)}
+                className="min-h-[32px] px-1 flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-[#F15B3B] cursor-pointer"
+              >
+                <span
+                  className={`h-1.5 rounded-full block transition-[width,background-color] duration-300 motion-reduce:transition-none ${
+                    carouselActiveIndex === idx ? 'w-6 bg-[#1F211D]' : 'w-1.5 bg-[#1F211D]/25 hover:bg-[#1F211D]/45'
+                  }`}
+                />
+              </button>
             ))}
           </div>
 
@@ -1992,16 +2206,8 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
             type="button"
             aria-label="Next frame"
             disabled={(carouselActiveIndex ?? 0) >= count - 1}
-            onClick={() => {
-              stopAutoplay();
-              const next = clamp((carouselActiveIndex ?? 0) + 1, 0, count - 1);
-              stateRef.current.carouselIndex = next;
-              setActive(next);
-              const targets = computeTargets(layout, next, next);
-              for (let i = 0; i < count; i++) simRef.current.tx[i] = targets[i] ?? 0;
-              startPhysics();
-            }}
-            className="p-1 text-[#77766C] hover:text-[#1F211D] disabled:opacity-20 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            onClick={() => selectIndex((carouselActiveIndex ?? 0) + 1)}
+            className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] inline-flex items-center justify-center text-[#77766C] hover:text-[#1F211D] disabled:opacity-20 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -2009,27 +2215,26 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       )}
 
       {/* Editorial Caption & Call-to-Action Bar */}
-      <div className="relative z-10 flex flex-col items-center gap-3 px-6 pb-12 pt-4 text-center">
+      <div className="relative z-10 flex flex-col items-center gap-3 px-5 sm:px-6 pb-10 sm:pb-12 pt-3 sm:pt-4 text-center">
         <div id={`${uid}-caption`} aria-live="polite" className="min-h-[2.5rem]">
           <p className="font-serif text-lg sm:text-xl font-normal text-[#1F211D]">
             {activeItem ? activeItem.title : caption}
           </p>
           {activeItem && (
-            <p className="mt-0.5 text-xs font-mono text-[#77766C]">
-              {activeSubtitle}
-              {activeSubtitle ? ' · ' : ''}
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-mono text-[#77766C]">
+              {activeSubtitle && <span>{activeSubtitle}</span>}
               <button
                 type="button"
-                onClick={() => openItemModal(validActive!)}
-                className="text-[#1F211D] font-semibold underline underline-offset-2 hover:text-[#F15B3B] transition-colors cursor-pointer"
+                onClick={() => openItemModal(carouselActiveIndex ?? validActive ?? 0)}
+                className="min-h-[36px] px-2 text-[#1F211D] font-semibold underline underline-offset-2 hover:text-[#F15B3B] transition-colors cursor-pointer inline-flex items-center"
               >
                 {labels.open}
               </button>
-            </p>
+            </div>
           )}
         </div>
 
-        {action && <div className="mt-2">{action}</div>}
+        {action && <div className="mt-1 sm:mt-2">{action}</div>}
       </div>
 
       {/* 3D Lift-Off Inspector Modal */}

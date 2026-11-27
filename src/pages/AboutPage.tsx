@@ -20,25 +20,25 @@ export const AboutPage: React.FC = () => {
       />
 
       {/* Editorial Header */}
-      <section className="pt-16 sm:pt-24 pb-14 border-b border-[#DED8CC]">
-        <div className="max-w-4xl mx-auto px-5 sm:px-8">
+      <section className="pt-10 sm:pt-24 pb-10 sm:pb-14 border-b border-[#DED8CC]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-8">
           <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-3">
             <span>ABOUT SAWAH</span>
             <span>/</span>
             <span>OUR STORY</span>
           </div>
-          <h1 className="font-serif text-4xl sm:text-6xl text-[#1F211D] leading-[1.05] tracking-tight font-normal max-w-3xl">
+          <h1 className="font-serif text-3xl sm:text-6xl text-[#1F211D] leading-[1.05] tracking-tight font-normal max-w-3xl">
             Helping people give their favourite photos a place in everyday life.
           </h1>
-          <p className="mt-6 text-base sm:text-lg text-[#1F211D]/80 leading-relaxed max-w-2xl">
+          <p className="mt-4 sm:mt-6 text-sm sm:text-lg text-[#1F211D]/80 leading-relaxed max-w-2xl">
             Sawah began with two founders, a simple idea, and bigger ambitions: to help people give their favourite photos a place in everyday life.
           </p>
         </div>
       </section>
 
       {/* Narrative Section */}
-      <section className="max-w-4xl mx-auto px-5 sm:px-8 py-16 sm:py-20 space-y-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-14 text-sm sm:text-base text-[#1F211D]/80 leading-relaxed">
+      <section className="max-w-4xl mx-auto px-4 sm:px-8 py-10 sm:py-20 space-y-10 sm:space-y-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-14 text-sm sm:text-base text-[#1F211D]/80 leading-relaxed">
           <div>
             <span className="index-label text-[#77766C] block mb-2">
               WHERE WE ARE STARTING
@@ -59,14 +59,14 @@ export const AboutPage: React.FC = () => {
         </div>
 
         {/* 3 Core Principles */}
-        <div className="border border-[#DED8CC] bg-[#FAF8F5] p-8 sm:p-12 space-y-8 rounded-[2px]">
+        <div className="border border-[#DED8CC] bg-[#FAF8F5] p-6 sm:p-12 space-y-6 sm:space-y-8 rounded-[2px]">
           <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C]">
             <span>THE FRAME INDEX</span>
             <span>/</span>
             <span>OUR PRODUCT TRUTH</span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 text-xs">
             <div className="space-y-2">
               <span className="font-mono text-[#F15B3B] text-[11px] font-semibold">01</span>
               <h3 className="font-serif text-lg font-normal text-[#1F211D]">
@@ -98,10 +98,10 @@ export const AboutPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[#DED8CC] flex flex-wrap items-center gap-5">
+          <div className="pt-4 border-t border-[#DED8CC] flex flex-wrap items-center gap-3 sm:gap-5">
             <Link
               href="/shop"
-              className="px-6 py-3.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-all inline-flex items-center gap-2"
+              className="min-h-[44px] px-6 py-3.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-all inline-flex items-center gap-2"
             >
               <span>Explore The Frames</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -109,7 +109,7 @@ export const AboutPage: React.FC = () => {
 
             <Link
               href="/custom-frame"
-              className="px-5 py-3.5 border border-[#1F211D] text-[#1F211D] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-white hover:text-[#F15B3B] transition-all inline-flex items-center gap-2"
+              className="min-h-[44px] px-5 py-3.5 border border-[#1F211D] text-[#1F211D] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-white hover:text-[#F15B3B] transition-all inline-flex items-center gap-2"
             >
               <Sparkles className="w-3.5 h-3.5 text-[#F15B3B]" />
               <span>Create a Frame</span>
@@ -120,10 +120,10 @@ export const AboutPage: React.FC = () => {
         {/* Frame Care Guide */}
         <section
           aria-labelledby="frame-care-guide-heading"
-          className="border border-[#DED8CC] bg-[#FAF8F5] p-5 sm:p-10 space-y-6 rounded-[2px]"
+          className="border border-[#DED8CC] bg-sage/50 p-4 sm:p-10 space-y-5 sm:space-y-6 rounded-[2px]"
         >
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono tracking-[0.14em] uppercase text-[#1F211D]/75">
               <span>FRAME CARE GUIDE</span>
               <span aria-hidden="true">/</span>
               <span>MAINTENANCE &amp; HANDLING</span>
@@ -134,19 +134,27 @@ export const AboutPage: React.FC = () => {
             >
               Caring for Your Sawah Frame
             </h2>
-            <p className="text-xs sm:text-sm text-[#77766C] leading-relaxed max-w-2xl">
+            <p className="text-xs sm:text-sm text-[#1F211D]/75 leading-relaxed max-w-2xl">
               Each frame uses shatterproof acrylic glazing and a matte handcrafted border. Keep this care guide handy to preserve optical clarity and finish.
             </p>
           </div>
 
-          <div className="border border-[#DED8CC] bg-[#FFFFFF] p-3 sm:p-6 rounded-[2px] shadow-sm overflow-hidden">
+          <div className="border border-[#DED8CC] bg-[#FFFFFF] p-2.5 sm:p-6 rounded-[2px] shadow-sm overflow-hidden">
             <div className="relative w-full aspect-[2000/1414] overflow-hidden bg-[#FFFFFF]">
-              <img
-                src="/assets/aistudio/Do_not_use_water__alcohol__oranycleaningagents_on_the_frame_or_acrylic_surface._Clean_only_with_a_soft__dry_microfiber_cloth._Keep_away_from_direct_sunlight__heat__and_moisture_to_prevent_damage_o_874347ff.png"
-                alt="SAWAH Frame Care Guide: Do not use water, alcohol, or any cleaning agents on the frame or acrylic surface. Clean only with a soft, dry microfiber cloth. Keep away from direct sunlight, heat, and moisture to prevent damage or fading. Avoid touching the acrylic surface directly; handle the frame by its edges. Store in a cool, dry place and avoid rough handling or pressure."
-                decoding="async"
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90 w-[70.7%] h-auto max-w-none select-none"
-              />
+              <picture>
+                <source
+                  type="image/webp"
+                  srcSet="/images/editorial/care-guide-480.webp 480w, /images/editorial/care-guide-960.webp 960w"
+                  sizes="(max-width: 640px) 92vw, 820px"
+                />
+                <img
+                  src="/assets/aistudio/Do_not_use_water__alcohol__oranycleaningagents_on_the_frame_or_acrylic_surface._Clean_only_with_a_soft__dry_microfiber_cloth._Keep_away_from_direct_sunlight__heat__and_moisture_to_prevent_damage_o_874347ff.png"
+                  alt="SAWAH Frame Care Guide: Do not use water, alcohol, or any cleaning agents on the frame or acrylic surface. Clean only with a soft, dry microfiber cloth. Keep away from direct sunlight, heat, and moisture to prevent damage or fading. Avoid touching the acrylic surface directly; handle the frame by its edges. Store in a cool, dry place and avoid rough handling or pressure."
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90 w-[70.7%] h-auto max-w-none select-none"
+                />
+              </picture>
             </div>
           </div>
         </section>

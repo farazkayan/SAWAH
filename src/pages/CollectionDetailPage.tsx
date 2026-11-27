@@ -194,29 +194,29 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
       />
 
       {/* 1. Breadcrumbs */}
-      <section className="pt-6 sm:pt-8 pb-4 border-b border-[#DED8CC]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-          <nav className="flex items-center gap-2 text-xs font-mono text-[#77766C]" aria-label="Breadcrumb">
-            <Link href="/" className="hover:text-[#1F211D] transition-colors">
+      <section className="pt-4 sm:pt-8 pb-3 sm:pb-4 border-b border-[#DED8CC]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
+          <nav className="flex items-center gap-2 text-xs font-mono text-[#77766C] min-w-0" aria-label="Breadcrumb">
+            <Link href="/" className="hover:text-[#1F211D] transition-colors shrink-0">
               Home
             </Link>
-            <span>/</span>
-            <Link href="/collections" className="hover:text-[#1F211D] transition-colors">
+            <span className="shrink-0">/</span>
+            <Link href="/collections" className="hover:text-[#1F211D] transition-colors shrink-0">
               Collections
             </Link>
-            <span>/</span>
+            <span className="shrink-0">/</span>
             <span className="text-[#1F211D] font-medium truncate">{collection.title}</span>
           </nav>
         </div>
       </section>
 
       {/* 2. Collection Hero Stage */}
-      <section className="pt-10 sm:pt-14 pb-16">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+      <section className="pt-6 sm:pt-14 pb-10 sm:pb-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-10 lg:gap-14 items-start">
             {/* Visual Diptych Gallery View */}
-            <div className="lg:col-span-7 bg-[#EFE9DF] border border-[#DED8CC] rounded-[2px] shadow-sm overflow-hidden flex flex-col">
-              <div className="w-full aspect-[4/3] sm:aspect-[16/10] min-h-[300px] sm:min-h-[380px] flex items-center justify-center overflow-hidden">
+            <div className="lg:col-span-7 bg-sage/70 border border-[#DED8CC] rounded-[2px] shadow-sm overflow-hidden flex flex-col">
+              <div className="w-full aspect-[4/3] sm:aspect-[16/10] min-h-[240px] sm:min-h-[380px] flex items-center justify-center overflow-hidden">
                 <CollectionCoverMedia
                   collectionId={collection.id}
                   imagePath={collection.imagePath}
@@ -228,7 +228,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               </div>
 
               {/* Gallery wall metadata strip */}
-              <div className="px-6 py-3.5 bg-[#FAF8F5] border-t border-[#DED8CC] flex flex-wrap items-center justify-between text-xs font-mono text-[#77766C] gap-2">
+              <div className="px-4 sm:px-6 py-3 bg-[#FAF8F5] border-t border-[#DED8CC] flex flex-wrap items-center justify-between text-[11px] sm:text-xs font-mono text-[#77766C] gap-2">
                 <span>COORDINATED CURATED SET</span>
                 <span>ISO A4 STANDARD · 210 × 297 MM EACH</span>
               </div>
@@ -332,13 +332,13 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   <div className="space-y-3 pt-2">
                     <div className="flex items-center gap-3">
                       <span className="text-xs font-mono uppercase text-[#77766C]">Set Quantity:</span>
-                      <div className="flex items-center border border-[#DED8CC] bg-white rounded-[1px]">
+                      <div className="flex items-center border border-[#DED8CC] bg-white rounded-[2px] h-10">
                         <button
                           type="button"
                           onClick={() => setSetQuantity((prev) => clampFrameQuantity(prev - 1, 1, 999))}
                           disabled={setQuantity <= 1}
                           aria-label="Decrease set quantity"
-                          className="px-2.5 py-1.5 text-[#1F211D] hover:bg-[#FAF8F5] disabled:opacity-30 cursor-pointer"
+                          className="w-10 h-full flex items-center justify-center text-[#1F211D] hover:bg-[#FAF8F5] disabled:opacity-30 cursor-pointer"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
@@ -350,7 +350,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                           onClick={() => setSetQuantity((prev) => clampFrameQuantity(prev + 1, 1, 999))}
                           disabled={setQuantity >= 999}
                           aria-label="Increase set quantity"
-                          className="px-2.5 py-1.5 text-[#1F211D] hover:bg-[#FAF8F5] disabled:opacity-30 cursor-pointer"
+                          className="w-10 h-full flex items-center justify-center text-[#1F211D] hover:bg-[#FAF8F5] disabled:opacity-30 cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
@@ -360,7 +360,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                     <button
                       type="button"
                       onClick={handlePurchaseCompleteCollection}
-                      className={`w-full py-4 text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs ${
+                      className={`w-full min-h-[48px] py-3.5 text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs ${
                         isPurchased
                           ? 'bg-emerald-800 text-white'
                           : 'bg-[#1F211D] text-[#F4F0E8] hover:bg-[#1F211D]/90 active:translate-y-[1px]'
@@ -400,16 +400,16 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
       </section>
 
       {/* 3. Included Individual Designs Section */}
-      <section className="bg-white border-t border-b border-[#DED8CC] py-16">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4 border-b border-[#DED8CC] pb-6 mb-10">
+      <section className="bg-white border-t border-b border-[#DED8CC] py-12 sm:py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 sm:gap-4 border-b border-[#DED8CC] pb-5 sm:pb-6 mb-7 sm:mb-10">
             <div>
               <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-1">
                 <span>INDIVIDUAL DESIGNS</span>
                 <span>/</span>
                 <span>EXPLORE OR ORDER SEPARATELY</span>
               </div>
-              <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#1F211D]">
+              <h2 className="font-serif text-2xl sm:text-4xl font-normal text-[#1F211D]">
                 Individual Designs in This Collection
               </h2>
             </div>
@@ -418,7 +418,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-8 max-w-4xl">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-5 sm:gap-8 max-w-4xl">
             {(isDetailedGridExpanded || includedProducts.length <= 4
               ? includedProducts
               : includedProducts.slice(0, 4)
@@ -428,12 +428,12 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               return (
                 <div
                   key={product.id}
-                  className="border border-[#DED8CC] bg-[#FAF8F5] rounded-[2px] p-6 flex flex-col justify-between space-y-6 hover:border-[#1F211D] transition-all"
+                  className="border border-[#DED8CC] bg-[#FAF8F5] rounded-[2px] p-4 sm:p-6 flex flex-col justify-between space-y-5 sm:space-y-6 hover:border-[#1F211D] transition-all"
                 >
                   <div className="space-y-4">
                     <Link
                       href={`/products/${product.slug}`}
-                      className="block aspect-square bg-[#F2EDE4] border border-[#DED8CC] overflow-hidden rounded-[1px] relative cursor-pointer group"
+                      className="block aspect-square bg-sage/50 border border-[#DED8CC] overflow-hidden rounded-[1px] relative cursor-pointer group"
                     >
                       <ProductMedia
                         src={product.imagePath}
@@ -488,7 +488,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
                     <button
                       onClick={() => handleAddIndividualProduct(product)}
-                      className={`w-full py-3 text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      className={`w-full min-h-[44px] py-3 text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all flex items-center justify-center gap-2 cursor-pointer ${
                         isAddedThis
                           ? 'bg-emerald-800 text-white'
                           : 'bg-[#FAF8F5] border border-[#1F211D] text-[#1F211D] hover:bg-[#1F211D] hover:text-white'
@@ -517,7 +517,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               <button
                 type="button"
                 onClick={() => setIsDetailedGridExpanded((prev) => !prev)}
-                className="px-6 py-3 border border-[#1F211D] bg-[#FAF8F5] hover:bg-[#1F211D] text-[#1F211D] hover:text-white text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                className="px-6 min-h-[44px] py-3 border border-[#1F211D] bg-[#FAF8F5] hover:bg-[#1F211D] text-[#1F211D] hover:text-white text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all inline-flex items-center gap-2 cursor-pointer shadow-xs"
                 aria-expanded={isDetailedGridExpanded}
               >
                 {isDetailedGridExpanded ? (
@@ -539,35 +539,35 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
       {/* 4. Explore Other Collections Strip */}
       {otherCollections.length > 0 && (
-        <section className="pt-16 max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-          <div className="border-b border-[#DED8CC] pb-4 mb-8 flex items-baseline justify-between">
+        <section className="pt-12 sm:pt-16 max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
+          <div className="border-b border-[#DED8CC] pb-4 mb-6 sm:mb-8 flex items-baseline justify-between gap-2">
             <div>
               <span className="text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] block">
                 EXPLORE FURTHER
               </span>
-              <h2 className="font-serif text-3xl font-normal text-[#1F211D]">
+              <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#1F211D]">
                 Other Curated Collections
               </h2>
             </div>
             <Link
               href="/collections"
-              className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1"
+              className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1 shrink-0"
             >
               <span>View All Collections</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-6">
             {otherCollections.slice(0, 3).map((col) => {
               const pricing = getCollectionPricing(col);
               return (
                 <Link
                   key={col.id}
                   href={`/collections/${col.slug}`}
-                  className="group block border border-[#DED8CC] bg-[#FAF8F5] p-5 rounded-[2px] hover:border-[#1F211D] transition-all"
+                  className="group block border border-[#DED8CC] bg-[#FAF8F5] p-3 sm:p-5 rounded-[2px] hover:border-[#1F211D] transition-all"
                 >
-                  <div className="aspect-[4/3] bg-[#EFE9DF] border border-[#DED8CC] overflow-hidden rounded-[1px] mb-4">
+                  <div className="aspect-[4/3] bg-sage/50 border border-[#DED8CC] overflow-hidden rounded-[1px] mb-3 sm:mb-4">
                     <CollectionCoverMedia
                       collectionId={col.id}
                       imagePath={col.imagePath}
@@ -575,12 +575,12 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       className="w-full h-full object-cover transition-opacity duration-300"
                     />
                   </div>
-                  <h3 className="font-serif text-xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors mt-0.5">
+                  <h3 className="font-serif text-base sm:text-xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors mt-0.5 leading-snug">
                     {col.title}
                   </h3>
-                  <p className="text-xs font-mono text-[#1F211D] font-semibold mt-2">
+                  <p className="text-xs font-mono text-[#1F211D] font-semibold mt-1.5 sm:mt-2">
                     {formatPrice(pricing.basePrice)}
-                    <span className="text-[10px] text-[#F15B3B] ml-2">
+                    <span className="hidden sm:inline text-[10px] text-[#F15B3B] ml-2">
                       Save {formatPrice(pricing.savings)}
                     </span>
                   </p>

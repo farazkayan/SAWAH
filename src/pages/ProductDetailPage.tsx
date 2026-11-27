@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter, Link } from '../context/RouterContext';
 import { Product } from '../types';
 import { getProductBySlug, getRelatedProducts, getProducts } from '../services/product-service';
@@ -15,6 +15,7 @@ import { getProductSchema } from '../data/seo-config';
 export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const { navigate } = useRouter();
   const { addItem } = useCart();
+  const primaryCtaRef = useRef<HTMLDivElement | null>(null);
 
   const [product, setProduct] = useState<Product | null>(null);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
@@ -28,6 +29,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const [addedFeedback, setAddedFeedback] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [expandedRawView, setExpandedRawView] = useState(false);
+  const [showMobileStickyCta, setShowMobileStickyCta] = useState(false);
 
   // Progressive disclosure accordions
   const [openSection, setOpenSection] = useState<'specs' | 'dimensions' | 'delivery' | 'care' | null>('specs');
@@ -104,6 +106,21 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
       document.body.style.overflow = '';
     };
   }, [isExpanded, product, activeImage]);
+
+  // Show contextual mobile sticky Add to Bag bar when main CTA scrolls out of viewport
+  useEffect(() => {
+    const el = primaryCtaRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        setShowMobileStickyCta(!entry.isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [product, loading]);
 
   if (loading) {
     return (
@@ -214,7 +231,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   };
 
   return (
-    <div className="pb-24">
+    <div className="pb-28 md:pb-24">
       <SEOHead
         title={`${product.name} (${product.dimensions}) | SAWAH Dhaka`}
         description={
@@ -233,36 +250,36 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
       />
 
       {/* Editorial Breadcrumb */}
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-6 pb-4">
-        <nav className="flex items-center gap-2 text-xs font-mono text-[#77766C]">
-          <Link href="/" className="hover:text-[#1F211D] transition-colors">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-4 sm:pt-6 pb-3 sm:pb-4">
+        <nav className="flex items-center gap-2 text-xs font-mono text-[#77766C] min-w-0">
+          <Link href="/" className="hover:text-[#1F211D] transition-colors shrink-0">
             Home
           </Link>
-          <span>/</span>
-          <Link href="/shop" className="hover:text-[#1F211D] transition-colors">
+          <span className="shrink-0">/</span>
+          <Link href="/shop" className="hover:text-[#1F211D] transition-colors shrink-0">
             Frames
           </Link>
-          <span>/</span>
-          <span className="text-[#1F211D] font-medium">{displayTitle}</span>
+          <span className="shrink-0">/</span>
+          <span className="text-[#1F211D] font-medium truncate">{displayTitle}</span>
         </nav>
       </div>
 
       {/* Main Two-Column Balanced Layout */}
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-2">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-1 sm:pt-2">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-10 lg:gap-16 items-start">
           
           {/* ======================================================== */}
           {/* LEFT: Product Presentation Column (7 cols)               */}
           {/* ======================================================== */}
-          <div className="lg:col-span-7 space-y-4">
+          <div className="lg:col-span-7 space-y-3 sm:space-y-4">
             {/* The Framing Stage: Automatic physical frame for cover photograph ONLY; clean mockup for details */}
-            <div className="relative border border-[#DED8CC] bg-[#FAF8F5] p-6 sm:p-10 rounded-[2px] flex items-center justify-center min-h-[380px] sm:min-h-[460px] group">
+            <div className="relative border border-[#DED8CC] bg-[#FAF8F5] p-4 sm:p-10 rounded-[2px] flex items-center justify-center min-h-[290px] sm:min-h-[460px] group">
               {/* Expand Button */}
               <button
                 type="button"
                 onClick={() => setIsExpanded(true)}
                 aria-label="Expand image view"
-                className="stage-expand-btn absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5 px-3 py-1.5 bg-white/95 dark:bg-[#252723]/95 hover:bg-white dark:hover:bg-[#343730] text-[#1F211D] dark:text-[#FAF8F5] border border-[#DED8CC] dark:border-[#3E423B] hover:border-[#1F211D] dark:hover:border-[#FAF8F5] rounded-[2px] shadow-xs text-xs font-mono tracking-wider transition-all duration-150 cursor-pointer backdrop-blur-xs opacity-90 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-[#1F211D]/30 dark:focus:ring-white/20"
+                className="stage-expand-btn absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 z-20 flex items-center justify-center gap-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-3 py-1.5 bg-white/95 dark:bg-[#252723]/95 hover:bg-white dark:hover:bg-[#343730] text-[#1F211D] dark:text-[#FAF8F5] border border-[#DED8CC] dark:border-[#3E423B] hover:border-[#1F211D] dark:hover:border-[#FAF8F5] rounded-[2px] shadow-xs text-xs font-mono tracking-wider transition-all duration-150 cursor-pointer backdrop-blur-xs opacity-90 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-[#1F211D]/30 dark:focus:ring-white/20"
               >
                 <Maximize2 className="w-3.5 h-3.5 text-current" />
                 <span className="hidden sm:inline text-[11px] font-medium uppercase tracking-wider">Expand</span>
@@ -353,7 +370,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
             )}
 
             {/* Quiet Craft Bar Under Image */}
-            <div className="py-2.5 px-3.5 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#77766C]">
+            <div className="py-2.5 px-3.5 bg-sage/50 border border-[#DED8CC] rounded-[2px] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#1F211D]/75">
               <span>A4 · {isLandscape ? '297 × 210 MM' : '210 × 297 MM'}</span>
               <span>CONTEMPORARY PROFILE</span>
               <span>SHATTERPROOF ACRYLIC FRONT</span>
@@ -400,7 +417,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <span className="font-mono text-[11px] tracking-wider uppercase text-[#1F211D] font-medium block">
                   FINISH
                 </span>
-                <div className="py-2.5 px-3.5 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] flex items-center justify-between text-xs">
+                <div className="py-2.5 px-3.5 bg-sage/50 border border-[#DED8CC] rounded-[2px] flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2.5">
                     <span
                       className={`w-3.5 h-3.5 rounded-full shrink-0 ${
@@ -413,7 +430,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       {availableColors[0] === 'white' ? 'Studio Satin White' : 'Matte Charcoal Black'}
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono text-[#77766C] tracking-wider uppercase">
+                  <span className="text-[10px] font-mono text-[#1F211D]/75 tracking-wider uppercase">
                     Exclusively {availableColors[0] === 'white' ? 'White' : 'Black'}
                   </span>
                 </div>
@@ -431,7 +448,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                         key={color}
                         type="button"
                         onClick={() => handleFinishChange(color)}
-                        className={`p-3 text-left border text-xs transition-all flex items-center gap-2.5 cursor-pointer rounded-[2px] ${
+                        className={`p-3 min-h-[46px] text-left border text-xs transition-all flex items-center gap-2.5 cursor-pointer rounded-[2px] ${
                           isSelected
                             ? 'border-[#1F211D] bg-[#1F211D] text-white font-medium shadow-xs'
                             : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
@@ -457,9 +474,9 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               <span className="font-mono text-[11px] tracking-wider uppercase text-[#1F211D] font-medium block">
                 FORMAT
               </span>
-              <div className="py-2.5 px-3.5 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] flex items-center justify-between text-xs font-mono">
+              <div className="py-2.5 px-3.5 bg-sage/50 border border-[#DED8CC] rounded-[2px] flex items-center justify-between text-xs font-mono">
                 <span>{isLandscape ? 'Landscape (Horizontal)' : 'Portrait (Vertical)'}</span>
-                <span className="text-[#77766C]">{product.dimensions}</span>
+                <span className="text-[#1F211D]/75">{product.dimensions}</span>
               </div>
               {(() => {
                 const counterpartSlug = isGenericStarter
@@ -486,8 +503,8 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
             </div>
 
             {/* 5. Quantity Stepper & Add to Bag */}
-            <div className="space-y-3 pt-2">
-              <div className="flex items-center gap-3">
+            <div ref={primaryCtaRef} className="space-y-3 pt-2">
+              <div className="flex items-center gap-2.5 sm:gap-3">
                 {/* Stepper */}
                 <div className="flex items-center border border-[#DED8CC] bg-white h-12 shrink-0 rounded-[2px]">
                   <button
@@ -495,12 +512,13 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                     onClick={() => setQuantity(clampFrameQuantity(quantity - 1, 1, 999))}
                     disabled={quantity <= 1}
                     aria-label="Decrease quantity"
-                    className="px-3.5 h-full text-[#1F211D] hover:bg-[#F4F0E8] disabled:opacity-25 cursor-pointer transition-colors"
+                    className="w-11 h-full flex items-center justify-center text-[#1F211D] hover:bg-[#F4F0E8] disabled:opacity-25 cursor-pointer transition-colors"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
                   <input
                     type="number"
+                    inputMode="numeric"
                     min="1"
                     max="999"
                     value={quantityDraft}
@@ -522,14 +540,14 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       }
                     }}
                     aria-label="Quantity of frames"
-                    className="w-14 text-center text-xs font-mono font-semibold text-[#1F211D] tabular-nums focus:outline-hidden py-1 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-12 text-center text-base sm:text-xs font-mono font-semibold text-[#1F211D] tabular-nums focus:outline-hidden py-1 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                   <button
                     type="button"
                     onClick={() => setQuantity(clampFrameQuantity(quantity + 1, 1, 999))}
                     disabled={quantity >= 999}
                     aria-label="Increase quantity"
-                    className="px-3.5 h-full text-[#1F211D] hover:bg-[#F4F0E8] disabled:opacity-25 cursor-pointer transition-colors"
+                    className="w-11 h-full flex items-center justify-center text-[#1F211D] hover:bg-[#F4F0E8] disabled:opacity-25 cursor-pointer transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -539,7 +557,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <button
                   type="button"
                   onClick={handleAddToCart}
-                  className="flex-1 h-12 px-6 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                  className="flex-1 h-12 px-4 sm:px-6 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                 >
                   {addedFeedback ? (
                     <>
@@ -668,26 +686,26 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
       {/* Other Configurations Rail */}
       {related.length > 0 && (
-        <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 mt-20 pt-12 border-t border-[#DED8CC]">
-          <div className="flex items-baseline justify-between mb-8">
+        <section className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 mt-14 sm:mt-20 pt-10 sm:pt-12 border-t border-[#DED8CC]">
+          <div className="flex items-baseline justify-between mb-6 sm:mb-8">
             <div>
               <span className="text-[11px] font-mono tracking-[0.14em] uppercase text-[#77766C] block mb-1">
                 EXPLORE MORE
               </span>
-              <h3 className="font-serif text-3xl font-normal text-[#1F211D]">
+              <h3 className="font-serif text-2xl sm:text-3xl font-normal text-[#1F211D]">
                 Other Frame Configurations
               </h3>
             </div>
             <Link
               href="/shop"
-              className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1 transition-colors"
+              className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1 transition-colors shrink-0"
             >
               <span>All Frames</span>
               <span aria-hidden="true">&rarr;</span>
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-8">
             {related.map((item) => (
               <ProductCard key={item.id} product={item} />
             ))}
@@ -722,15 +740,16 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               {/* Toggle Raw Artwork vs Framed when on cover */}
               {(activeImage || product.imagePath) === product.imagePath && (
                 <button
                   type="button"
                   onClick={() => setExpandedRawView(!expandedRawView)}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#252723] hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-[2px] text-xs font-mono tracking-wider uppercase transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 bg-[#252723] hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-[2px] text-[11px] sm:text-xs font-mono tracking-wider uppercase transition-colors cursor-pointer"
                 >
-                  {expandedRawView ? 'Show Framed Presentation' : 'Show Raw Print Detail'}
+                  <span className="sm:hidden">{expandedRawView ? 'Framed' : 'Raw Print'}</span>
+                  <span className="hidden sm:inline">{expandedRawView ? 'Show Framed Presentation' : 'Show Raw Print Detail'}</span>
                 </button>
               )}
 
@@ -738,7 +757,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 type="button"
                 onClick={() => setIsExpanded(false)}
                 aria-label="Close expanded view"
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#252723] hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-[2px] text-xs font-mono tracking-wider uppercase transition-colors cursor-pointer"
+                className="flex items-center justify-center gap-1.5 min-w-[44px] min-h-[40px] px-3 py-1.5 bg-[#252723] hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-[2px] text-xs font-mono tracking-wider uppercase transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
                 <span className="hidden sm:inline">Close</span>
@@ -762,7 +781,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   setActiveImage(allGalleryImages[prevIdx]);
                 }}
                 aria-label="Previous image"
-                className="absolute left-2 sm:left-4 z-20 p-2.5 bg-[#252723]/90 hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-full shadow-lg transition-all cursor-pointer hover:scale-105"
+                className="absolute left-2 sm:left-4 z-20 min-w-[44px] min-h-[44px] flex items-center justify-center bg-[#252723]/90 hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-full shadow-lg transition-all cursor-pointer hover:scale-105"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -816,7 +835,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   setActiveImage(allGalleryImages[nextIdx]);
                 }}
                 aria-label="Next image"
-                className="absolute right-2 sm:right-4 z-20 p-2.5 bg-[#252723]/90 hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-full shadow-lg transition-all cursor-pointer hover:scale-105"
+                className="absolute right-2 sm:right-4 z-20 min-w-[44px] min-h-[44px] flex items-center justify-center bg-[#252723]/90 hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-full shadow-lg transition-all cursor-pointer hover:scale-105"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
@@ -864,6 +883,37 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               })}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Contextual Mobile Sticky Add-to-Bag Bar */}
+      {showMobileStickyCta && !isExpanded && (
+        <div
+          className="md:hidden fixed bottom-0 inset-x-0 z-30 pb-safe bg-[#FAF8F5]/95 backdrop-blur-md border-t border-[#DED8CC] px-4 py-2.5 flex items-center justify-between gap-3 shadow-lg"
+          data-testid="mobile-pdp-sticky-cta"
+        >
+          <div className="min-w-0">
+            <span className="block font-serif text-xl leading-none text-[#1F211D] tabular-nums">
+              {formatPrice(currentTotal)}
+            </span>
+            <span className="block text-[10px] font-mono text-[#77766C] uppercase tracking-wider truncate mt-0.5">
+              {quantity} {quantity === 1 ? 'frame' : 'frames'} · {selectedFinish}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            className="min-h-[44px] px-5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+          >
+            {addedFeedback ? (
+              <>
+                <Check className="w-4 h-4 text-[#F15B3B]" />
+                <span>Added</span>
+              </>
+            ) : (
+              <span>Add to Bag</span>
+            )}
+          </button>
         </div>
       )}
     </div>

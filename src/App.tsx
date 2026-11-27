@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import { RouterProvider, useRouter } from './context/RouterContext';
 import { CartProvider } from './context/CartContext';
 import { AuthProvider } from './context/AuthContext';
@@ -15,20 +15,100 @@ import { CartDrawer } from './components/cart/CartDrawer';
 import { AuthModal } from './components/auth/AuthModal';
 
 import { HomePage } from './pages/HomePage';
-import { ShopPage } from './pages/ShopPage';
-import { ProductDetailPage } from './pages/ProductDetailPage';
-import { CheckoutPage } from './pages/CheckoutPage';
-import { OrderConfirmationPage } from './pages/OrderConfirmationPage';
-import { AccountPage } from './pages/AccountPage';
-import { AboutPage } from './pages/AboutPage';
-import { DeliveryPage } from './pages/DeliveryPage';
-import { FaqPage } from './pages/FaqPage';
-import { ContactPage } from './pages/ContactPage';
-import { FramingGuidePage } from './pages/FramingGuidePage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { CustomFramePage } from './pages/CustomFramePage';
-import { CollectionsPage } from './pages/CollectionsPage';
-import { CollectionDetailPage } from './pages/CollectionDetailPage';
+
+const ShopPage = React.lazy(() =>
+  import('./pages/ShopPage').then((m) => ({ default: m.ShopPage }))
+);
+const ProductDetailPage = React.lazy(() =>
+  import('./pages/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage }))
+);
+const CheckoutPage = React.lazy(() =>
+  import('./pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
+);
+const OrderConfirmationPage = React.lazy(() =>
+  import('./pages/OrderConfirmationPage').then((m) => ({ default: m.OrderConfirmationPage }))
+);
+const AccountPage = React.lazy(() =>
+  import('./pages/AccountPage').then((m) => ({ default: m.AccountPage }))
+);
+const AboutPage = React.lazy(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const DeliveryPage = React.lazy(() =>
+  import('./pages/DeliveryPage').then((m) => ({ default: m.DeliveryPage }))
+);
+const FaqPage = React.lazy(() =>
+  import('./pages/FaqPage').then((m) => ({ default: m.FaqPage }))
+);
+const ContactPage = React.lazy(() =>
+  import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }))
+);
+const FramingGuidePage = React.lazy(() =>
+  import('./pages/FramingGuidePage').then((m) => ({ default: m.FramingGuidePage }))
+);
+const NotFoundPage = React.lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
+const CustomFramePage = React.lazy(() =>
+  import('./pages/CustomFramePage').then((m) => ({ default: m.CustomFramePage }))
+);
+const CollectionsPage = React.lazy(() =>
+  import('./pages/CollectionsPage').then((m) => ({ default: m.CollectionsPage }))
+);
+const CollectionDetailPage = React.lazy(() =>
+  import('./pages/CollectionDetailPage').then((m) => ({ default: m.CollectionDetailPage }))
+);
+
+class RouteErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-[60vh] flex flex-col items-center justify-center px-6 py-16 text-center">
+          <p className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#77766C] mb-3">
+            SAWAH STUDIO
+          </p>
+          <h1 className="font-serif text-3xl text-[#1F211D] font-normal mb-3">
+            We couldn’t open this view right now.
+          </h1>
+          <p className="text-sm text-[#77766C] max-w-md mb-6">
+            Please refresh the page to reload the latest studio catalogue.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors cursor-pointer"
+          >
+            Reload Page
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function RouteFallback() {
+  return (
+    <div className="min-h-[55vh] flex flex-col items-center justify-center px-6 py-16 text-center">
+      <div className="w-8 h-[1px] bg-[#DED8CC] mb-4 animate-pulse" />
+      <p className="text-[10px] font-mono tracking-[0.2em] uppercase text-[#77766C]">
+        Loading Studio View…
+      </p>
+    </div>
+  );
+}
 
 function RouteSwitch() {
   const { path } = useRouter();
@@ -154,7 +234,11 @@ export default function App() {
 
               {/* Main Route Content */}
               <main className="flex-1">
-                <RouteSwitch />
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteFallback />}>
+                    <RouteSwitch />
+                  </Suspense>
+                </RouteErrorBoundary>
               </main>
 
               {/* Shared Cart Drawer Modal */}

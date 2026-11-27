@@ -182,16 +182,16 @@ export const ShopPage: React.FC = () => {
       />
 
       {/* 1. Header: Minimal, Clean, Uncluttered */}
-      <section className="pt-12 sm:pt-16 pb-8 border-b border-[#DED8CC]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+      <section className="pt-8 sm:pt-16 pb-6 sm:pb-8 border-b border-[#DED8CC]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
             <div>
-              <div className="flex items-center gap-2 text-xs font-mono tracking-[0.16em] uppercase text-[#77766C] mb-2">
+              <div className="flex items-center gap-2 text-xs font-mono tracking-[0.16em] uppercase text-[#77766C] mb-1.5 sm:mb-2">
                 <span>CATALOGUE</span>
                 <span>/</span>
                 <span>ALL PRODUCTS</span>
               </div>
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal text-[#1F211D] tracking-tight">
+              <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-normal text-[#1F211D] tracking-tight">
                 All Products
               </h1>
             </div>
@@ -209,18 +209,18 @@ export const ShopPage: React.FC = () => {
       </section>
 
       {/* 2. Streamlined Controls Bar with Consolidated Filter Menu */}
-      <section className="sticky top-18 z-30 bg-[#F4F0E8]/95 backdrop-blur-md border-b border-[#DED8CC]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-          <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+      <section className="sticky top-14 sm:top-17 z-30 bg-[#F4F0E8]/95 backdrop-blur-md border-b border-[#DED8CC]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 sm:gap-3 py-3 sm:py-3.5">
             {/* View Mode & Collections Direct Link */}
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1 p-1 bg-[#EBE6DC]/80 rounded-[2px] border border-[#DED8CC]">
-                <span className="px-3 py-1.5 text-xs font-mono font-medium rounded-[1px] bg-[#1F211D] text-white shadow-xs">
-                  All Frames ({listings.length})
+            <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-3">
+              <div className="flex items-center gap-1 p-1 bg-[#EBE6DC]/80 rounded-[2px] border border-[#DED8CC] max-w-full">
+                <span className="px-2 sm:px-3 min-h-[34px] inline-flex items-center text-[11px] sm:text-xs font-mono font-medium rounded-[1px] bg-[#1F211D] text-white shadow-xs whitespace-nowrap">
+                  All ({listings.length})
                 </span>
                 <Link
                   href="/collections"
-                  className="px-3 py-1.5 text-xs font-mono font-medium rounded-[1px] text-[#1F211D] hover:bg-white/60 transition-colors inline-flex items-center gap-1"
+                  className="px-2 sm:px-3 min-h-[34px] inline-flex items-center gap-1 text-[11px] sm:text-xs font-mono font-medium rounded-[1px] text-[#1F211D] hover:bg-white/60 transition-colors whitespace-nowrap"
                 >
                   <span>Curated Sets</span>
                   <ArrowRight className="w-3 h-3 text-[#77766C]" />
@@ -235,7 +235,7 @@ export const ShopPage: React.FC = () => {
                   aria-expanded={isFilterOpen}
                   aria-haspopup="dialog"
                   aria-label="Filter catalogue by finish and format"
-                  className={`flex items-center gap-2 px-3 py-1.5 border text-xs font-mono transition-colors cursor-pointer rounded-[2px] select-none ${
+                  className={`flex items-center gap-1.5 sm:gap-2 px-3 min-h-[42px] sm:min-h-[38px] border text-xs font-mono transition-colors cursor-pointer rounded-[2px] select-none ${
                     isFilterOpen || activeFilterCount > 0
                       ? 'border-[#1F211D] bg-[#1F211D] text-[#F4F0E8]'
                       : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
@@ -258,7 +258,7 @@ export const ShopPage: React.FC = () => {
                 {/* Filter Menu Dropdown Popover */}
                 {isFilterOpen && (
                   <div
-                    className="absolute left-0 top-full mt-2 w-72 sm:w-84 bg-[#FAF8F5] border border-[#1F211D]/20 shadow-xl rounded-[2px] p-4.5 z-50 text-xs animate-in fade-in slide-in-from-top-1 duration-150"
+                    className="absolute right-0 sm:right-auto sm:left-0 top-full mt-2 w-[min(21rem,calc(100vw-2rem))] bg-[#FAF8F5] border border-[#1F211D]/20 shadow-xl rounded-[2px] p-4 sm:p-4.5 z-50 text-xs animate-in fade-in slide-in-from-top-1 duration-150"
                     role="dialog"
                     aria-label="Filter Options"
                   >
@@ -299,7 +299,7 @@ export const ShopPage: React.FC = () => {
                               key={f.id}
                               type="button"
                               onClick={() => handleFinishSelect(f.id)}
-                              className={`flex items-center justify-center gap-1.5 py-2 px-2 border text-xs font-mono rounded-[1px] transition-colors cursor-pointer ${
+                              className={`flex items-center justify-center gap-1.5 min-h-[42px] py-2 px-2 border text-xs font-mono rounded-[1px] transition-colors cursor-pointer ${
                                 selectedFinish === f.id
                                   ? 'bg-[#1F211D] text-white border-[#1F211D] shadow-xs'
                                   : 'bg-white text-[#1F211D] border-[#DED8CC] hover:border-[#1F211D]'
@@ -328,7 +328,7 @@ export const ShopPage: React.FC = () => {
                               key={o.id}
                               type="button"
                               onClick={() => handleOrientationSelect(o.id)}
-                              className={`flex items-center justify-center gap-1.5 py-2 px-2 border text-xs font-mono rounded-[1px] transition-colors cursor-pointer ${
+                              className={`flex items-center justify-center gap-1.5 min-h-[42px] py-2 px-2 border text-xs font-mono rounded-[1px] transition-colors cursor-pointer ${
                                 selectedOrientation === o.id
                                   ? 'bg-[#1F211D] text-white border-[#1F211D] shadow-xs'
                                   : 'bg-white text-[#1F211D] border-[#DED8CC] hover:border-[#1F211D]'
@@ -355,7 +355,7 @@ export const ShopPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setIsFilterOpen(false)}
-                        className="px-4 py-1.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-mono font-medium rounded-[1px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
+                        className="px-4 min-h-[40px] bg-[#1F211D] text-[#F4F0E8] text-xs font-mono font-medium rounded-[1px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
                       >
                         Apply
                       </button>
@@ -364,7 +364,7 @@ export const ShopPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Active Filter Tags */}
+              {/* Active Filter Tags (desktop inline) */}
               {selectedFinish !== 'all' && (
                 <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#FAF8F5] border border-[#DED8CC] rounded-[1px] text-xs font-mono text-[#1F211D]">
                   <span className="text-[#77766C]">Finish:</span>
@@ -397,25 +397,26 @@ export const ShopPage: React.FC = () => {
             </div>
 
             {/* Search and Sort */}
-            <div className="flex items-center gap-3 ml-auto">
+            <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto sm:ml-auto">
               {/* Search input */}
-              <div className="relative">
+              <div className="relative flex-1 sm:flex-initial">
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => handleSearchChange(e.target.value)}
-                  placeholder="Search..."
+                  placeholder="Search frames..."
                   aria-label="Search all products"
-                  className="bg-[#FAF8F5] border border-[#DED8CC] rounded-[1px] py-1.5 pl-7 pr-3 text-xs text-[#1F211D] focus:outline-hidden focus:border-[#1F211D] w-32 sm:w-44 placeholder:text-[#77766C]"
+                  className="w-full sm:w-44 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] min-h-[42px] sm:min-h-[36px] pl-8 pr-8 text-base sm:text-xs text-[#1F211D] focus:outline-hidden focus:border-[#1F211D] placeholder:text-[#77766C]"
                 />
-                <Search className="w-3.5 h-3.5 text-[#77766C] absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-[#77766C] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 {searchQuery && (
                   <button
+                    type="button"
                     onClick={() => handleSearchChange('')}
                     aria-label="Clear search"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[#77766C] hover:text-[#1F211D] cursor-pointer"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-[#77766C] hover:text-[#1F211D] cursor-pointer"
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
@@ -425,7 +426,7 @@ export const ShopPage: React.FC = () => {
                 value={sortBy}
                 onChange={(e) => handleSortChange(e.target.value as any)}
                 aria-label="Sort products by"
-                className="bg-[#FAF8F5] border border-[#DED8CC] rounded-[1px] py-1.5 px-2.5 text-xs text-[#1F211D] focus:outline-hidden font-medium cursor-pointer"
+                className="bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] min-h-[42px] sm:min-h-[36px] px-2.5 text-base sm:text-xs text-[#1F211D] focus:outline-hidden font-medium cursor-pointer shrink-0 max-w-[44%] sm:max-w-none"
               >
                 <option value="featured">Featured</option>
                 <option value="name">Name: A–Z</option>
@@ -433,30 +434,58 @@ export const ShopPage: React.FC = () => {
                 <option value="price-desc">Price: High to Low</option>
               </select>
             </div>
+
+            {/* Active Filter Tags (mobile dismissible pills) */}
+            {(selectedFinish !== 'all' || selectedOrientation !== 'all') && (
+              <div className="flex sm:hidden flex-wrap items-center gap-2 pt-0.5">
+                {selectedFinish !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => handleFinishSelect('all')}
+                    className="inline-flex items-center gap-1.5 px-2.5 min-h-[34px] bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] text-[11px] font-mono text-[#1F211D] cursor-pointer"
+                  >
+                    <span className="text-[#77766C]">Finish:</span>
+                    <span className="capitalize">{selectedFinish}</span>
+                    <X className="w-3 h-3 text-[#77766C]" />
+                  </button>
+                )}
+                {selectedOrientation !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => handleOrientationSelect('all')}
+                    className="inline-flex items-center gap-1.5 px-2.5 min-h-[34px] bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] text-[11px] font-mono text-[#1F211D] cursor-pointer"
+                  >
+                    <span className="text-[#77766C]">Format:</span>
+                    <span className="capitalize">{selectedOrientation}</span>
+                    <X className="w-3 h-3 text-[#77766C]" />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
       {/* 3. Product Presentation Grid */}
-      <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-10 sm:pt-14">
+      <section className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-6 sm:pt-14">
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-8 lg:gap-10">
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="animate-pulse space-y-4 border border-[#DED8CC] p-5 bg-[#FAF8F5]">
+              <div key={i} className="animate-pulse space-y-3 sm:space-y-4 border border-[#DED8CC] p-3 sm:p-5 bg-[#FAF8F5]">
                 <div className="aspect-[4/5] bg-[#EBE6DC]" />
-                <div className="h-5 bg-[#EBE6DC] w-2/3" />
-                <div className="h-4 bg-[#EBE6DC] w-1/3" />
+                <div className="h-4 sm:h-5 bg-[#EBE6DC] w-2/3" />
+                <div className="h-3.5 sm:h-4 bg-[#EBE6DC] w-1/3" />
               </div>
             ))}
           </div>
         ) : listings.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-8 lg:gap-10">
             {listings.map((item, idx) => (
-              <ProductCard key={item.id} listing={item} priority={idx < 3} />
+              <ProductCard key={item.id} listing={item} priority={idx < 4} />
             ))}
           </div>
         ) : (
-          <div className="py-24 text-center max-w-sm mx-auto">
+          <div className="py-16 sm:py-24 text-center max-w-sm mx-auto">
             <h3 className="font-serif text-2xl text-[#1F211D]">
               No matching offerings
             </h3>
@@ -465,7 +494,7 @@ export const ShopPage: React.FC = () => {
             </p>
             <button
               onClick={clearAllFilters}
-              className="mt-6 px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
+              className="mt-6 px-6 min-h-[44px] bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
             >
               Reset Filters
             </button>
@@ -473,22 +502,22 @@ export const ShopPage: React.FC = () => {
         )}
 
         {/* Feature Prompt Banner for Custom Frame Studio */}
-        <div className="mt-20 border border-[#DED8CC] bg-[#FAF8F5] p-8 sm:p-12 flex flex-col sm:flex-row items-center justify-between gap-8 rounded-[2px]">
+        <div className="mt-14 sm:mt-20 border border-[#DED8CC] bg-sage/50 p-6 sm:p-12 flex flex-col sm:flex-row items-center justify-between gap-6 sm:gap-8 rounded-[2px]">
           <div className="space-y-2 text-center sm:text-left max-w-xl">
             <div className="flex items-center justify-center sm:justify-start gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#F15B3B]">
               <Sparkles className="w-3.5 h-3.5" />
               <span>CUSTOM PHOTO MOUNTING</span>
             </div>
-            <h3 className="font-serif text-3xl font-normal text-[#1F211D]">
+            <h3 className="font-serif text-2xl sm:text-3xl font-normal text-[#1F211D]">
               Have a personal photo to frame?
             </h3>
-            <p className="text-xs sm:text-sm text-[#77766C] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#1F211D]/75 leading-relaxed">
               Upload your image, choose Black or White finish, inspect the real-time crop preview, and we will print it on glossy photo paper and mount it with shatterproof acrylic front protection.
             </p>
           </div>
           <Link
             href="/custom-frame"
-            className="px-7 py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors shrink-0 inline-flex items-center gap-2"
+            className="w-full sm:w-auto px-7 min-h-[48px] bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors shrink-0 inline-flex items-center justify-center gap-2"
           >
             <span>Create a Frame</span>
             <ArrowRight className="w-3.5 h-3.5" />

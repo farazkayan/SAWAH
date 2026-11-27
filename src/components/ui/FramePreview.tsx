@@ -157,8 +157,8 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
     ? 'w-full h-full'
     : aspectRatio === 'raw'
     ? isLandscape
-      ? 'w-[320px] sm:w-[380px] h-auto max-w-[92%]'
-      : 'h-[300px] sm:h-[360px] w-auto max-h-[92%]'
+      ? 'w-[250px] sm:w-[360px] h-auto max-w-[92%]'
+      : 'h-[195px] sm:h-[340px] lg:h-[360px] w-auto max-h-[92%]'
     : isLandscape
     ? 'w-[88%] sm:w-[90%] h-auto max-h-[86%]'
     : 'h-[88%] sm:h-[90%] w-auto max-w-[88%]';

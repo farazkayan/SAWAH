@@ -50,7 +50,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
         {/* Editorial Collection Image Stage */}
         <Link
           href={detailUrl}
-          className="block relative aspect-square bg-[#EFE9DF] border-b border-[#DED8CC] overflow-hidden cursor-pointer flex items-center justify-center p-6 sm:p-8"
+          className="relative aspect-square bg-[#EFE9DF] border-b border-[#DED8CC] overflow-hidden cursor-pointer flex items-center justify-center p-3 sm:p-8"
           aria-label={`Explore collection: ${displayTitle}`}
         >
           <CollectionCoverMedia
@@ -64,44 +64,44 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
         </Link>
 
         {/* Clean Typographic Information */}
-        <div className="p-5 sm:p-6 flex flex-col justify-between flex-1 bg-[#FAF8F5]">
+        <div className="p-3 sm:p-6 flex flex-col justify-between flex-1 bg-[#FAF8F5]">
           <div>
             {listing?.savingsAmount && listing.savingsAmount > 0 && (
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-[10px] font-mono text-[#77766C]">
+              <div className="flex items-center gap-2 mb-1 sm:mb-2">
+                <span className="text-[10px] font-mono text-[#F15B3B] sm:text-[#77766C] font-medium">
                   Save {formatPrice(listing.savingsAmount)}
                 </span>
               </div>
             )}
 
-            <h3 className="font-serif text-2xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors leading-tight">
+            <h3 className="font-serif text-base sm:text-2xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors leading-snug sm:leading-tight break-words">
               <Link href={detailUrl}>
                 {displayTitle}
               </Link>
             </h3>
 
-            <p className="text-xs text-[#77766C] mt-2 line-clamp-2 leading-relaxed">
+            <p className="hidden sm:block text-xs text-[#77766C] mt-2 line-clamp-2 leading-relaxed">
               {listing?.description || 'Curated collection of coordinated A4 frames designed to hang together.'}
             </p>
           </div>
 
           {/* Pricing & Navigation Row */}
-          <div className="mt-6 pt-4 border-t border-[#DED8CC] flex items-baseline justify-between">
-            <div>
-              <span className="text-lg font-mono font-semibold text-[#1F211D] tabular-nums">
+          <div className="mt-3 sm:mt-6 pt-2.5 sm:pt-4 border-t border-[#DED8CC] flex items-baseline justify-between gap-1.5">
+            <div className="min-w-0">
+              <span className="text-sm sm:text-lg font-mono font-semibold text-[#1F211D] tabular-nums">
                 {formatPrice(price)}
               </span>
-              <span className="text-[11px] text-[#77766C] font-mono ml-1.5">
+              <span className="hidden sm:inline text-[11px] text-[#77766C] font-mono ml-1.5">
                 set price
               </span>
             </div>
 
             <Link
               href={detailUrl}
-              className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] group-hover:text-[#F15B3B] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="text-[11px] sm:text-xs font-semibold tracking-wider uppercase text-[#1F211D] group-hover:text-[#F15B3B] inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
             >
               <span>Explore</span>
-              <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+              <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 transition-transform group-hover:translate-x-1" />
             </Link>
           </div>
         </div>
@@ -136,38 +136,38 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
       </Link>
 
       {/* 2. Editorial Information Hierarchy: Name, Specs, Price, Action */}
-      <div className="p-5 sm:p-6 flex flex-col justify-between flex-1 bg-[#FAF8F5]">
+      <div className="p-3 sm:p-6 flex flex-col justify-between flex-1 bg-[#FAF8F5]">
         <div>
           {/* Product Name */}
-          <h3 className="font-serif text-2xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors leading-tight">
+          <h3 className="font-serif text-base sm:text-2xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors leading-snug sm:leading-tight break-words">
             <Link href={detailUrl}>
               {displayTitle}
             </Link>
           </h3>
 
           {/* Compact Specifications */}
-          <p className="text-xs font-mono text-[#77766C] mt-1.5 tracking-wider uppercase">
+          <p className="text-[10px] sm:text-xs font-mono text-[#77766C] mt-1 sm:mt-1.5 tracking-wider uppercase truncate">
             {compactSpecs}
           </p>
         </div>
 
         {/* Pricing & Interaction Row */}
-        <div className="mt-6 pt-4 border-t border-[#DED8CC] flex items-baseline justify-between">
-          <div className="flex items-baseline gap-2">
-            <span className="text-lg font-mono font-semibold text-[#1F211D] tabular-nums">
+        <div className="mt-3 sm:mt-6 pt-2.5 sm:pt-4 border-t border-[#DED8CC] flex items-baseline justify-between gap-1.5">
+          <div className="flex items-baseline gap-2 min-w-0">
+            <span className="text-sm sm:text-lg font-mono font-semibold text-[#1F211D] tabular-nums">
               {formatPrice(price)}
             </span>
-            <span className="text-[10px] text-[#77766C] font-mono">
+            <span className="hidden sm:inline text-[10px] text-[#77766C] font-mono">
               (৳400 in sets)
             </span>
           </div>
 
           <Link
             href={detailUrl}
-            className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] group-hover:text-[#F15B3B] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="text-[11px] sm:text-xs font-semibold tracking-wider uppercase text-[#1F211D] group-hover:text-[#F15B3B] inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
           >
             <span>Details</span>
-            <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+            <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
       </div>

@@ -172,15 +172,15 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative w-full flex items-center justify-center p-4 sm:p-8 select-none"
+      className="relative w-full flex items-center justify-center p-2.5 sm:p-8 select-none"
     >
       {/* Physical A4 Frame Housing with true 210:297 proportion */}
       <div
         data-frame-container={frameFinish}
         className={`relative w-full transition-all duration-300 ease-out ${
           isPortrait
-            ? 'max-w-[340px] sm:max-w-[400px] lg:max-w-[440px] aspect-[210/297]'
-            : 'max-w-[460px] sm:max-w-[540px] lg:max-w-[600px] aspect-[297/210]'
+            ? 'max-w-[240px] sm:max-w-[400px] lg:max-w-[440px] aspect-[210/297]'
+            : 'max-w-[300px] sm:max-w-[540px] lg:max-w-[600px] aspect-[297/210]'
         }`}
         style={{
           boxShadow:
@@ -193,7 +193,7 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
         <div
           data-frame-moulding={frameFinish}
           data-frame-finish={frameFinish}
-          className={`absolute inset-0 rounded-[1px] p-[16px] sm:p-[22px] transition-colors duration-300 ${
+          className={`absolute inset-0 rounded-[1px] p-[12px] sm:p-[22px] transition-colors duration-300 ${
             frameFinish === 'white' ? 'frame-moulding-white border-[#E2DCD2]' : activeFinish.mouldingClass
           }`}
           style={{
@@ -243,8 +243,10 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            className={`relative w-full h-full overflow-hidden bg-[#FAF7F2] transition-all duration-200 outline-none ${
-              imageSrc && crop.fitMode === 'fill' ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''
+            className={`group relative w-full h-full overflow-hidden bg-[#FAF7F2] transition-all duration-200 outline-none ${
+              imageSrc && crop.fitMode === 'fill'
+                ? `touch-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`
+                : ''
             }`}
             style={{
               boxShadow: activeFinish.innerRebateShadow,
@@ -300,11 +302,11 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
                   }}
                 />
 
-                {/* Drag Hint Overlay (fades out after first drag) */}
+                {/* Drag Hint Overlay */}
                 {crop.fitMode === 'fill' && !isDragging && (
-                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-black/50 backdrop-blur-xs text-[10px] text-white/90 rounded-full flex items-center gap-1 opacity-0 hover:opacity-100 transition-opacity pointer-events-none">
+                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-black/55 backdrop-blur-xs text-[10px] text-white/95 rounded-full flex items-center gap-1 whitespace-nowrap opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
                     <Move className="w-2.5 h-2.5" />
-                    <span>Drag to reposition</span>
+                    <span>Drag photo to align</span>
                   </div>
                 )}
               </div>
@@ -329,7 +331,7 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
                   <span className="text-[11px] font-medium text-[#1F211D] leading-tight">
                     Choose Picture
                   </span>
-                  <span className="text-[9px] text-[#77766C] font-mono mt-1">
+                  <span className="text-[9px] text-[#77766C] font-mono mt-1 whitespace-nowrap">
                     A4 · 21×29.7 cm
                   </span>
                 </div>
@@ -344,13 +346,14 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
 
         {/* Small floating actions on the frame */}
         {imageSrc && (
-          <div className="absolute top-2 right-2 flex items-center gap-1.5 z-20">
+          <div className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 flex items-center gap-1.5 z-20">
             {onOpenInspectModal && (
               <button
+                type="button"
                 onClick={onOpenInspectModal}
                 aria-label="Inspect frame in high resolution"
                 title="Inspect large view"
-                className="p-1.5 bg-white/90 backdrop-blur-xs border border-stone-300 text-stone-700 hover:text-stone-950 hover:bg-white shadow-xs transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 bg-white/90 backdrop-blur-xs border border-stone-300 text-stone-700 hover:text-stone-950 hover:bg-white shadow-xs transition-colors cursor-pointer flex items-center justify-center rounded-[2px]"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
               </button>

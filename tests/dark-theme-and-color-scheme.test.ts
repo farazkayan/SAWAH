@@ -60,5 +60,14 @@ describe('SAWAH — Dark Theme & Color Scheme Invariants', () => {
     assert.match(canvasContent, /data-frame-container=\{frameFinish\}/, 'FramingStudioCanvas must attach data-frame-container');
     assert.match(canvasContent, /data-frame-moulding=\{frameFinish\}/, 'FramingStudioCanvas must attach data-frame-moulding');
   });
+
+  it('verifies soft muted sage #D8DECF secondary light surface token and dark-mode preservation', () => {
+    const cssPath = path.resolve(rootDir, 'src/index.css');
+    const content = fs.readFileSync(cssPath, 'utf8');
+    assert.match(content, /--color-sage:\s*#D8DECF;/i, 'Must define --color-sage: #D8DECF token');
+    assert.match(content, /html\.dark \.bg-sage/, 'Must override .bg-sage in html.dark so dark theme stays unaltered');
+    assert.match(content, /html\.dark \.bg-sage\\\/70/, 'Must override .bg-sage/70 in html.dark');
+    assert.match(content, /html\.dark \.bg-sage\\\/50/, 'Must override .bg-sage/50 in html.dark');
+  });
 });
 

@@ -31,50 +31,50 @@ export const Footer: React.FC = () => {
   }, []);
 
   return (
-    <footer className="bg-[#1F211D] text-[#F4F0E8] pt-16 pb-12 border-t border-[#2E312B]">
+    <footer className="bg-[#1F211D] text-[#F4F0E8] pt-14 sm:pt-20 pb-10 sm:pb-12 pb-safe border-t border-[#2E312B]">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-[#2E312B]">
-          {/* Brand Info */}
-          <div className="md:col-span-5 space-y-4 pr-0 md:pr-8">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 sm:gap-12 pb-12 sm:pb-14 border-b border-[#2E312B]">
+          {/* Editorial Wordmark & Studio Colophon */}
+          <div className="md:col-span-5 space-y-4 sm:space-y-5 pr-0 md:pr-10">
             <Link
               href="/"
-              className="inline-block font-serif text-3xl tracking-[0.16em] uppercase font-normal text-white hover:text-[#F15B3B] transition-colors"
+              className="inline-block font-serif text-4xl sm:text-5xl lg:text-6xl tracking-[0.14em] uppercase font-normal text-white hover:text-[#F15B3B] transition-colors leading-none"
             >
               SAWAH
             </Link>
-            <p className="text-xs text-[#DED8CC]/80 font-normal leading-relaxed max-w-sm">
+            <p className="text-xs sm:text-sm text-[#DED8CC]/80 font-normal leading-relaxed max-w-sm">
               Handcrafted A4 picture frames with shatterproof acrylic front protection. Handcrafted and assembled with care in Dhaka to help people give their favourite photos a place in everyday life.
             </p>
-            <div className="pt-2 text-[11px] font-mono tracking-wider uppercase text-[#77766C]">
-              <span>A4 ONLY · BLACK &amp; WHITE · FROM ৳499</span>
+            <div className="pt-1 text-[11px] font-mono tracking-[0.14em] uppercase text-[#9C988C] tabular-nums">
+              <span>ISO A4 (210 × 297 MM) · MATTE BLACK &amp; STUDIO WHITE · FROM ৳499</span>
             </div>
           </div>
 
           {/* Navigation Columns */}
-          <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8 text-xs">
+          <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-7 sm:gap-8 text-xs">
             <div className="space-y-3">
-              <span className="index-label text-[#77766C] block">
+              <span className="index-label text-[#9C988C] block">
                 SHOPPING
               </span>
-              <ul className="space-y-2 text-[#DED8CC]">
+              <ul className="space-y-2.5 text-[#DED8CC]">
                 <li>
-                  <Link href="/collections" className="hover:text-white transition-colors">
+                  <Link href="/collections" className="inline-block py-1 hover:text-white transition-colors">
                     Collections
                   </Link>
                 </li>
                 <li>
-                  <Link href="/shop" className="hover:text-white transition-colors">
+                  <Link href="/shop" className="inline-block py-1 hover:text-white transition-colors">
                     All Products
                   </Link>
                 </li>
                 <li>
-                  <Link href="/custom-frame" className="hover:text-[#F15B3B] transition-colors">
+                  <Link href="/custom-frame" className="inline-block py-1 hover:text-[#F15B3B] transition-colors">
                     Create a Frame
                   </Link>
                 </li>
                 {featuredCollections.map((col) => (
                   <li key={col.id}>
-                    <Link href={`/collections/${col.slug}`} className="hover:text-white transition-colors">
+                    <Link href={`/collections/${col.slug}`} className="inline-block py-1 hover:text-white transition-colors">
                       {col.title}
                     </Link>
                   </li>
@@ -83,40 +83,40 @@ export const Footer: React.FC = () => {
             </div>
 
             <div className="space-y-3">
-              <span className="index-label text-[#77766C] block">
+              <span className="index-label text-[#9C988C] block">
                 ABOUT
               </span>
-              <ul className="space-y-2 text-[#DED8CC]">
+              <ul className="space-y-2.5 text-[#DED8CC]">
                 <li>
-                  <Link href="/about" className="hover:text-white transition-colors">
+                  <Link href="/about" className="inline-block py-1 hover:text-white transition-colors">
                     Our Story
                   </Link>
                 </li>
                 <li>
-                  <Link href="/framing-guide" className="hover:text-[#F15B3B] transition-colors">
+                  <Link href="/framing-guide" className="inline-block py-1 hover:text-[#F15B3B] transition-colors">
                     Framing &amp; Print Guide
                   </Link>
                 </li>
                 <li>
-                  <Link href="/delivery" className="hover:text-white transition-colors">
+                  <Link href="/delivery" className="inline-block py-1 hover:text-white transition-colors">
                     Delivery &amp; Care
                   </Link>
                 </li>
                 <li>
-                  <Link href="/faq" className="hover:text-white transition-colors">
+                  <Link href="/faq" className="inline-block py-1 hover:text-white transition-colors">
                     Questions &amp; FAQ
                   </Link>
                 </li>
               </ul>
             </div>
 
-            <div className="space-y-3">
-              <span className="index-label text-[#77766C] block">
+            <div className="space-y-3 col-span-2 sm:col-span-1">
+              <span className="index-label text-[#9C988C] block">
                 CONTACT &amp; SOCIAL
               </span>
-              <ul className="space-y-2 text-[#DED8CC]">
+              <ul className="space-y-2.5 text-[#DED8CC]">
                 <li>
-                  <Link href="/contact" className="hover:text-white transition-colors">
+                  <Link href="/contact" className="inline-block py-1 hover:text-white transition-colors">
                     Send a Message
                   </Link>
                 </li>
@@ -125,7 +125,7 @@ export const Footer: React.FC = () => {
                     href={SITE_CONFIG.whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-[#F15B3B] transition-colors"
+                    className="inline-block py-1 hover:text-[#F15B3B] transition-colors"
                   >
                     WhatsApp (01643945890)
                   </a>
@@ -135,7 +135,7 @@ export const Footer: React.FC = () => {
                     href={SITE_CONFIG.instagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-[#F15B3B] transition-colors"
+                    className="inline-block py-1 hover:text-[#F15B3B] transition-colors"
                   >
                     Instagram (@sawah.bd)
                   </a>
@@ -145,7 +145,7 @@ export const Footer: React.FC = () => {
                     href={SITE_CONFIG.facebookUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-[#F15B3B] transition-colors"
+                    className="inline-block py-1 hover:text-[#F15B3B] transition-colors"
                   >
                     Facebook Page
                   </a>
@@ -156,16 +156,17 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Bottom Bar: Clean, honest attribution & theme toggle */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#77766C]">
+        <div className="pt-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#9C988C] text-center sm:text-left">
           <span>&copy; {new Date().getFullYear()} Sawah. Handcrafted in Dhaka, Bangladesh.</span>
-          <div className="flex items-center gap-4 text-[11px] font-mono">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-[11px] font-mono">
             <span>BDT (৳)</span>
             <span>·</span>
             <span>SHATTERPROOF ACRYLIC</span>
             <span>·</span>
             <button
+              type="button"
               onClick={toggleTheme}
-              className="inline-flex items-center gap-1.5 text-[#DED8CC] hover:text-white transition-colors cursor-pointer"
+              className="min-h-[44px] sm:min-h-0 px-2 inline-flex items-center gap-1.5 text-[#DED8CC] hover:text-white transition-colors cursor-pointer"
               title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
             >
               {isDark ? (

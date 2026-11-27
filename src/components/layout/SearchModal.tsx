@@ -63,15 +63,15 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
       role="dialog"
       aria-modal="true"
       aria-labelledby="search-modal-title"
-      className="fixed inset-0 z-50 flex items-start justify-center pt-20 sm:pt-28 px-4 bg-black/40 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-14 sm:pt-24 px-3 sm:px-4 bg-black/40 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl bg-[#F4F0E8] border border-[#DED8CC] shadow-2xl p-6 relative max-h-[75vh] flex flex-col rounded-[2px]"
+        className="w-full max-w-xl bg-[#F4F0E8] border border-[#DED8CC] shadow-2xl p-4 sm:p-6 relative max-h-[82dvh] flex flex-col rounded-[2px]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Prominent input */}
-        <div className="flex items-center gap-3 border-b border-[#DED8CC] pb-3">
+        <div className="flex items-center gap-2.5 border-b border-[#DED8CC] pb-2.5">
           <Search className="w-4 h-4 text-[#77766C] shrink-0" />
           <input
             ref={inputRef}
@@ -80,12 +80,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search collections or individual frames..."
-            className="w-full bg-transparent text-sm sm:text-base text-[#1F211D] placeholder:text-[#77766C] focus:outline-hidden font-medium"
+            className="w-full bg-transparent text-base text-[#1F211D] placeholder:text-[#77766C] focus:outline-hidden font-medium min-h-[40px]"
           />
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="p-1.5 text-[#77766C] hover:text-[#1F211D] transition-colors cursor-pointer"
+            className="w-11 h-11 -mr-1.5 flex items-center justify-center text-[#77766C] hover:text-[#1F211D] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
