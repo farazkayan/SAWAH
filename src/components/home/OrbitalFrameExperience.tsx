@@ -8,6 +8,12 @@ import {
   getOrbitalStageIndex,
   shouldEnableDesktop3D,
 } from '../../utils/orbital-frame-kinematics';
+import {
+  ScrollParallax,
+  ScrollReveal,
+  ScrollStaggerGroup,
+  ScrollStaggerItem,
+} from '../ui/ScrollMotion';
 
 const LazyOrbitalFrameCanvas = React.lazy(() => import('./OrbitalFrameCanvas'));
 
@@ -89,7 +95,7 @@ const StaticWallFramePresentation: React.FC = () => {
     >
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-12 items-center">
         {/* Sunlit Interior Wall Composition with One Completed Framed Photograph */}
-        <div className="md:col-span-7">
+        <ScrollReveal distance={22} duration={0.72} className="md:col-span-7">
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2px] border border-[#DED8CC] dark:border-[#2D302A] bg-[linear-gradient(140deg,#F1ECE2_0%,#E4DDD0_54%,#D7CEBE_100%)] dark:bg-[linear-gradient(140deg,#242621_0%,#1B1D19_58%,#141613_100%)] flex items-center justify-center p-6 sm:p-12">
             {/* Soft diagonal warm sunlight wash */}
             <div
@@ -103,72 +109,82 @@ const StaticWallFramePresentation: React.FC = () => {
             />
 
             {/* Completed, Ready-to-Hang ISO A4 Matte Black Frame */}
-            <div
-              className="relative z-10 w-[150px] sm:w-[205px] aspect-[210/297] bg-[#161715] p-[10px] sm:p-[13px] rounded-[1px] ring-1 ring-black/20 dark:ring-white/15 transition-transform duration-500 ease-out"
-              style={{
-                boxShadow:
-                  '14px 22px 38px -8px rgba(22,20,17,0.38), 0 8px 18px -4px rgba(22,20,17,0.22)',
-              }}
-            >
-              <div className="relative w-full h-full overflow-hidden bg-[#F7F5EE] shadow-[inset_0_1px_5px_rgba(0,0,0,0.28)]">
-                <picture className="w-full h-full block">
-                  <source
-                    type="image/avif"
-                    srcSet="/images/editorial/editorial-print-480.avif 480w, /images/editorial/editorial-print-900.avif 900w"
-                    sizes="220px"
+            <ScrollParallax offset={12} className="relative z-10">
+              <div
+                className="w-[150px] sm:w-[205px] aspect-[210/297] bg-[#161715] p-[10px] sm:p-[13px] rounded-[1px] ring-1 ring-black/20 dark:ring-white/15 transition-transform duration-500 ease-out"
+                style={{
+                  boxShadow:
+                    '14px 22px 38px -8px rgba(22,20,17,0.38), 0 8px 18px -4px rgba(22,20,17,0.22)',
+                }}
+              >
+                <div className="relative w-full h-full overflow-hidden bg-[#F7F5EE] shadow-[inset_0_1px_5px_rgba(0,0,0,0.28)]">
+                  <picture className="w-full h-full block">
+                    <source
+                      type="image/avif"
+                      srcSet="/images/editorial/editorial-print-480.avif 480w, /images/editorial/editorial-print-900.avif 900w"
+                      sizes="220px"
+                    />
+                    <source
+                      type="image/webp"
+                      srcSet="/images/editorial/editorial-print-480.webp 480w, /images/editorial/editorial-print-900.webp 900w"
+                      sizes="220px"
+                    />
+                    <img
+                      src={FEATURED_PRINT_SRC}
+                      alt="Completed SAWAH Matte Charcoal Black A4 frame hanging in natural gallery light"
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover block"
+                    />
+                  </picture>
+                  {/* Crisp optical clear glazing edge glint */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.14)_0%,rgba(255,255,255,0.02)_38%,transparent_62%)]"
                   />
-                  <source
-                    type="image/webp"
-                    srcSet="/images/editorial/editorial-print-480.webp 480w, /images/editorial/editorial-print-900.webp 900w"
-                    sizes="220px"
-                  />
-                  <img
-                    src={FEATURED_PRINT_SRC}
-                    alt="Completed SAWAH Matte Charcoal Black A4 frame hanging in natural gallery light"
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover block"
-                  />
-                </picture>
-                {/* Crisp optical clear glazing edge glint */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.14)_0%,rgba(255,255,255,0.02)_38%,transparent_62%)]"
-                />
+                </div>
               </div>
-            </div>
+            </ScrollParallax>
           </div>
-        </div>
+        </ScrollReveal>
 
         {/* Same Brand Message, Craft Details & Direct CTA */}
-        <div className="md:col-span-5 space-y-4 sm:space-y-5">
-          <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.18em] uppercase text-[#77766C]">
-            CRAFTED IN DHAKA · ISO A4
-          </p>
-
-          <h2 className="font-serif text-3xl sm:text-4xl text-[#1F211D] font-normal leading-[1.08] tracking-tight text-balance">
-            Some moments deserve a place of their own.
-          </h2>
-
-          <p className="text-sm text-[#1F211D]/80 leading-relaxed">
-            Every SAWAH frame unites solid matte-black moulding, 2mm crystal-clear shatterproof acrylic, an archival backing board, and a concealed brass wall hook—assembled around your photograph in Dhaka.
-          </p>
-
-          <div className="pt-1 sm:pt-2 space-y-3 sm:space-y-4">
-            <Link
-              href="/custom-frame"
-              className="min-h-[48px] w-full sm:w-auto justify-center inline-flex items-center gap-2.5 px-6 py-3.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors cursor-pointer"
-            >
-              <span>Create Your Frame</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-
-            <p className="text-[11px] font-mono text-[#77766C] tabular-nums">
-              210 × 297 mm · Shatterproof Acrylic · Ready to Hang
+        <ScrollStaggerGroup className="md:col-span-5 space-y-4 sm:space-y-5">
+          <ScrollStaggerItem distance={12}>
+            <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.18em] uppercase text-[#77766C]">
+              CRAFTED IN DHAKA · ISO A4
             </p>
-          </div>
-        </div>
+          </ScrollStaggerItem>
+
+          <ScrollStaggerItem distance={16}>
+            <h2 className="font-serif text-3xl sm:text-4xl text-[#1F211D] font-normal leading-[1.08] tracking-tight text-balance">
+              Some moments deserve a place of their own.
+            </h2>
+          </ScrollStaggerItem>
+
+          <ScrollStaggerItem distance={14}>
+            <p className="text-sm text-[#1F211D]/80 leading-relaxed">
+              Every SAWAH frame unites solid matte-black moulding, 2mm crystal-clear shatterproof acrylic, an archival backing board, and a concealed brass wall hook—assembled around your photograph in Dhaka.
+            </p>
+          </ScrollStaggerItem>
+
+          <ScrollStaggerItem distance={12}>
+            <div className="pt-1 sm:pt-2 space-y-3 sm:space-y-4">
+              <Link
+                href="/custom-frame"
+                className="min-h-[48px] w-full sm:w-auto justify-center inline-flex items-center gap-2.5 px-6 py-3.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors cursor-pointer"
+              >
+                <span>Create Your Frame</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+
+              <p className="text-[11px] font-mono text-[#77766C] tabular-nums">
+                210 × 297 mm · Shatterproof Acrylic · Ready to Hang
+              </p>
+            </div>
+          </ScrollStaggerItem>
+        </ScrollStaggerGroup>
       </div>
     </div>
   );

@@ -1,4 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { computeParallaxRange } from '../../utils/scroll-motion';
+
+const IS_SERVER = typeof window === 'undefined';
 
 export interface EditorialMarqueeProps {
   phrases?: string[];
@@ -21,6 +25,7 @@ const DEFAULT_PHRASES = [
  * Sits as an editorial transition band between the Hero and the Picture Rail Gallery.
  * Features:
  * - Pure continuous hardware-accelerated CSS transform loop (0% to -50%)
+ * - Subtle scroll-linked horizontal momentum drift layered cleanly over the loop
  * - Immediate freeze on hover/focus-within without resetting or jumping
  * - Smooth resumption from exact paused frame on mouse leave
  * - Accessible sr-only announce with aria-hidden duplicate track
@@ -33,12 +38,21 @@ export const EditorialMarquee: React.FC<EditorialMarqueeProps> = ({
   className = '',
 }) => {
   const [isPaused, setIsPaused] = useState(false);
+  const regionRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = Boolean(useReducedMotion());
+  const { scrollYProgress } = useScroll({
+    target: regionRef,
+    offset: ['start end', 'end start'],
+  });
+  const [driftStart, driftEnd] = computeParallaxRange(26, reducedMotion || IS_SERVER);
+  const scrollDriftX = useTransform(scrollYProgress, [0, 1], [driftStart, driftEnd]);
 
   // Multiply sequence so each half is sufficiently wide even on 4K/ultrawide displays
   const repeatedPhrases = [...phrases, ...phrases];
 
   return (
     <div
+      ref={regionRef}
       role="region"
       aria-label="Brand philosophy highlights"
       tabIndex={0}
@@ -64,49 +78,55 @@ export const EditorialMarquee: React.FC<EditorialMarqueeProps> = ({
         className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-20 z-10 bg-gradient-to-l from-[#FAF7F2] dark:from-[#171916] to-transparent"
       />
 
-      {/* Continuously moving track: 2 identical halves for genuinely seamless infinite loop */}
-      <div
-        className="flex w-max will-change-transform motion-reduce:transform-none motion-reduce:animate-none group-hover/marquee:[animation-play-state:paused] group-focus-within/marquee:[animation-play-state:paused]"
-        style={{
-          animation: `sawahMarqueeScroll ${speedSeconds}s linear infinite`,
-          animationPlayState: isPaused ? 'paused' : 'running',
-        }}
-        aria-hidden="true"
+      {/* Scroll-responsive horizontal drift wrapper */}
+      <motion.div
+        style={IS_SERVER || reducedMotion ? undefined : { x: scrollDriftX }}
+        className="will-change-transform"
       >
-        {/* Track Half A */}
-        <div className="flex shrink-0 items-center">
-          {repeatedPhrases.map((phrase, idx) => (
-            <React.Fragment key={`a-${idx}`}>
-              <span className="px-5 sm:px-8 text-[11px] font-mono font-medium tracking-[0.22em] text-[#1F211D] dark:text-[#F5F0DC] uppercase whitespace-nowrap">
-                {phrase}
-              </span>
-              <span
-                className="text-[11px] font-mono text-[#F15B3B]/85 shrink-0"
-                aria-hidden="true"
-              >
-                /
-              </span>
-            </React.Fragment>
-          ))}
-        </div>
+        {/* Continuously moving track: 2 identical halves for genuinely seamless infinite loop */}
+        <div
+          className="flex w-max will-change-transform motion-reduce:transform-none motion-reduce:animate-none group-hover/marquee:[animation-play-state:paused] group-focus-within/marquee:[animation-play-state:paused]"
+          style={{
+            animation: `sawahMarqueeScroll ${speedSeconds}s linear infinite`,
+            animationPlayState: isPaused ? 'paused' : 'running',
+          }}
+          aria-hidden="true"
+        >
+          {/* Track Half A */}
+          <div className="flex shrink-0 items-center">
+            {repeatedPhrases.map((phrase, idx) => (
+              <React.Fragment key={`a-${idx}`}>
+                <span className="px-5 sm:px-8 text-[11px] font-mono font-medium tracking-[0.22em] text-[#1F211D] dark:text-[#F5F0DC] uppercase whitespace-nowrap">
+                  {phrase}
+                </span>
+                <span
+                  className="text-[11px] font-mono text-[#F15B3B]/85 shrink-0"
+                  aria-hidden="true"
+                >
+                  /
+                </span>
+              </React.Fragment>
+            ))}
+          </div>
 
-        {/* Track Half B (Exact Duplicate for Seamless -50% Loop) */}
-        <div className="flex shrink-0 items-center">
-          {repeatedPhrases.map((phrase, idx) => (
-            <React.Fragment key={`b-${idx}`}>
-              <span className="px-5 sm:px-8 text-[11px] font-mono font-medium tracking-[0.22em] text-[#1F211D] dark:text-[#F5F0DC] uppercase whitespace-nowrap">
-                {phrase}
-              </span>
-              <span
-                className="text-[11px] font-mono text-[#F15B3B]/85 shrink-0"
-                aria-hidden="true"
-              >
-                /
-              </span>
-            </React.Fragment>
-          ))}
+          {/* Track Half B (Exact Duplicate for Seamless -50% Loop) */}
+          <div className="flex shrink-0 items-center">
+            {repeatedPhrases.map((phrase, idx) => (
+              <React.Fragment key={`b-${idx}`}>
+                <span className="px-5 sm:px-8 text-[11px] font-mono font-medium tracking-[0.22em] text-[#1F211D] dark:text-[#F5F0DC] uppercase whitespace-nowrap">
+                  {phrase}
+                </span>
+                <span
+                  className="text-[11px] font-mono text-[#F15B3B]/85 shrink-0"
+                  aria-hidden="true"
+                >
+                  /
+                </span>
+              </React.Fragment>
+            ))}
+          </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };

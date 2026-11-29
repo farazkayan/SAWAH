@@ -13,6 +13,7 @@ import { Product } from '../../types';
 import { getProductMediaUrl } from '../../utils/media';
 import { formatPrice } from '../../utils/pricing';
 import { FramePreview } from './FramePreview';
+import { ScrollReveal } from './ScrollMotion';
 import { ArrowRight, ArrowLeft, ChevronLeft, ChevronRight, X, ExternalLink } from 'lucide-react';
 
 export interface PictureRailItem {
@@ -1745,15 +1746,19 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       {(eyebrow || heading) && (
         <header className="relative z-10 flex flex-col items-center gap-2 px-5 sm:px-6 pt-8 sm:pt-10 text-center">
           {eyebrow && (
-            <div className="flex items-center gap-2 text-xs font-mono tracking-[0.24em] uppercase text-[#77766C]">
-              <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
-              <span>{eyebrow}</span>
-            </div>
+            <ScrollReveal distance={12} duration={0.55}>
+              <div className="flex items-center gap-2 text-xs font-mono tracking-[0.24em] uppercase text-[#77766C]">
+                <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
+                <span>{eyebrow}</span>
+              </div>
+            </ScrollReveal>
           )}
           {heading && (
-            <h2 className="font-serif text-3xl sm:text-5xl font-normal text-[#1F211D] tracking-tight leading-tight max-w-2xl">
-              {heading}
-            </h2>
+            <ScrollReveal delay={0.08} distance={18} duration={0.68}>
+              <h2 className="font-serif text-3xl sm:text-5xl font-normal text-[#1F211D] tracking-tight leading-tight max-w-2xl">
+                {heading}
+              </h2>
+            </ScrollReveal>
           )}
         </header>
       )}
@@ -2215,27 +2220,29 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       )}
 
       {/* Editorial Caption & Call-to-Action Bar */}
-      <div className="relative z-10 flex flex-col items-center gap-3 px-5 sm:px-6 pb-10 sm:pb-12 pt-3 sm:pt-4 text-center">
-        <div id={`${uid}-caption`} aria-live="polite" className="min-h-[2.5rem]">
-          <p className="font-serif text-lg sm:text-xl font-normal text-[#1F211D]">
-            {activeItem ? activeItem.title : caption}
-          </p>
-          {activeItem && (
-            <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-mono text-[#77766C]">
-              {activeSubtitle && <span>{activeSubtitle}</span>}
-              <button
-                type="button"
-                onClick={() => openItemModal(carouselActiveIndex ?? validActive ?? 0)}
-                className="min-h-[36px] px-2 text-[#1F211D] font-semibold underline underline-offset-2 hover:text-[#F15B3B] transition-colors cursor-pointer inline-flex items-center"
-              >
-                {labels.open}
-              </button>
-            </div>
-          )}
-        </div>
+      <ScrollReveal delay={0.08} distance={14} duration={0.6}>
+        <div className="relative z-10 flex flex-col items-center gap-3 px-5 sm:px-6 pb-10 sm:pb-12 pt-3 sm:pt-4 text-center">
+          <div id={`${uid}-caption`} aria-live="polite" className="min-h-[2.5rem]">
+            <p className="font-serif text-lg sm:text-xl font-normal text-[#1F211D]">
+              {activeItem ? activeItem.title : caption}
+            </p>
+            {activeItem && (
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-mono text-[#77766C]">
+                {activeSubtitle && <span>{activeSubtitle}</span>}
+                <button
+                  type="button"
+                  onClick={() => openItemModal(carouselActiveIndex ?? validActive ?? 0)}
+                  className="min-h-[36px] px-2 text-[#1F211D] font-semibold underline underline-offset-2 hover:text-[#F15B3B] transition-colors cursor-pointer inline-flex items-center"
+                >
+                  {labels.open}
+                </button>
+              </div>
+            )}
+          </div>
 
-        {action && <div className="mt-1 sm:mt-2">{action}</div>}
-      </div>
+          {action && <div className="mt-1 sm:mt-2">{action}</div>}
+        </div>
+      </ScrollReveal>
 
       {/* 3D Lift-Off Inspector Modal */}
       {modalIndex !== null && items[modalIndex] && shapes[modalIndex] && (

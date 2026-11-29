@@ -1,10 +1,14 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { Link } from '../../context/RouterContext';
 import { ArrowRight } from 'lucide-react';
 import { Product, Collection, FrameTone, Orientation } from '../../types';
 import { getProducts, subscribeToCatalog } from '../../services/product-service';
 import { FramePreview } from '../ui/FramePreview';
 import { formatPrice } from '../../utils/pricing';
+import { computeParallaxRange } from '../../utils/scroll-motion';
+
+const IS_SERVER = typeof window === 'undefined';
 
 export interface HeroShowcaseProps {
   products?: Product[];
@@ -119,12 +123,25 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
     return () => clearInterval(timer);
   }, [items.length, isPaused]);
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = Boolean(useReducedMotion());
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ['start start', 'end start'],
+  });
+
+  const [, terracottaEnd] = computeParallaxRange(18, reducedMotion || IS_SERVER);
+  const [sageStart] = computeParallaxRange(14, reducedMotion || IS_SERVER);
+  const terracottaY = useTransform(scrollYProgress, [0, 1], [0, terracottaEnd]);
+  const sageY = useTransform(scrollYProgress, [0, 1], [0, sageStart]);
+
   const activeIndex = items.length > 0 ? Math.min(currentIndex, items.length - 1) : 0;
   const activeItem = items[activeIndex];
   const bothEmpty = items.length === 0 && (!rawCollections || rawCollections.length === 0);
 
   return (
     <div
+      ref={containerRef}
       className="relative w-full select-none py-2 sm:py-0"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
@@ -133,12 +150,14 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
       data-testid="hero-showcase"
     >
       {/* 1. Offset Architectural Accent Planes (Signal Terracotta + Muted Sage) */}
-      <div
-        className="absolute top-0 right-0 sm:-top-5 sm:-right-5 w-[72%] h-[72%] bg-[#F15B3B] pointer-events-none opacity-95 rounded-[2px]"
+      <motion.div
+        style={IS_SERVER || reducedMotion ? undefined : { y: terracottaY }}
+        className="absolute top-0 right-0 sm:-top-5 sm:-right-5 w-[72%] h-[72%] bg-[#F15B3B] pointer-events-none opacity-95 rounded-[2px] will-change-transform"
         aria-hidden="true"
       />
-      <div
-        className="absolute bottom-0 left-0 sm:-bottom-6 sm:-left-6 w-[78%] h-[78%] bg-sage/75 border border-[#1F211D]/15 pointer-events-none rounded-[2px]"
+      <motion.div
+        style={IS_SERVER || reducedMotion ? undefined : { y: sageY }}
+        className="absolute bottom-0 left-0 sm:-bottom-6 sm:-left-6 w-[78%] h-[78%] bg-sage/75 border border-[#1F211D]/15 pointer-events-none rounded-[2px] will-change-transform"
         aria-hidden="true"
       />
 

@@ -12,6 +12,7 @@ import { CuratedCollectionsSection } from '../components/home/CuratedCollections
 import { CustomFramingSpotlight } from '../components/home/CustomFramingSpotlight';
 import { FinalConversionSection } from '../components/home/FinalConversionSection';
 import { SEOHead } from '../components/seo/SEOHead';
+import { MountEntrance, ScrollProgressRule } from '../components/ui/ScrollMotion';
 
 const FOUNDER_STORY_QUOTE =
   'Sawah began with two founders, a simple idea, and bigger ambitions: to help people give their favourite photos a place in everyday life.';
@@ -50,6 +51,7 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="pb-20 sm:pb-24">
+      <ScrollProgressRule />
       <SEOHead
         title="SAWAH — Contemporary Picture Framing in Dhaka"
         description="Handcrafted contemporary A4 picture frames in Dhaka. Velvet matte black & studio white finishes, shatterproof acrylic front protection, and glossy photo paper printing from ৳499."
@@ -62,51 +64,61 @@ export const HomePage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-12 lg:gap-14 items-center">
             <div className="lg:col-span-6 space-y-3 sm:space-y-7">
-              <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.2em] uppercase text-[#77766C]">
-                THE FRAME INDEX · DHAKA STUDIO
-              </p>
+              <MountEntrance delay={0} distance={10} duration={0.52}>
+                <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.2em] uppercase text-[#77766C]">
+                  THE FRAME INDEX · DHAKA STUDIO
+                </p>
+              </MountEntrance>
 
-              <h1 className="font-serif text-[36px] sm:text-6xl lg:text-[74px] xl:text-[84px] text-[#1F211D] leading-[0.98] tracking-[-0.02em] font-normal text-balance">
-                Your photos. <br />
-                <span className="italic font-normal">Given a place.</span>
-              </h1>
+              <MountEntrance delay={0.07} distance={16} duration={0.64}>
+                <h1 className="font-serif text-[36px] sm:text-6xl lg:text-[74px] xl:text-[84px] text-[#1F211D] leading-[0.98] tracking-[-0.02em] font-normal text-balance">
+                  Your photos. <br />
+                  <span className="italic font-normal">Given a place.</span>
+                </h1>
+              </MountEntrance>
 
-              <p className="text-[13px] sm:text-[17px] text-[#1F211D]/80 font-normal leading-relaxed max-w-lg">
-                Handcrafted ISO A4 frames with 2mm shatterproof acrylic and complimentary glossy photo printing—made to live on your walls in Dhaka.
-              </p>
+              <MountEntrance delay={0.14} distance={14} duration={0.6}>
+                <p className="text-[13px] sm:text-[17px] text-[#1F211D]/80 font-normal leading-relaxed max-w-lg">
+                  Handcrafted ISO A4 frames with 2mm shatterproof acrylic and complimentary glossy photo printing—made to live on your walls in Dhaka.
+                </p>
+              </MountEntrance>
 
               {/* Focused CTA Hierarchy: 1 Primary Action + 1 Calm Secondary Route */}
-              <div className="pt-1 sm:pt-2 flex flex-wrap items-center gap-2.5 sm:gap-4">
-                <FlowButton
-                  href="/custom-frame"
-                  text="Create Your Frame"
-                  className="!px-5 sm:!px-8"
-                />
+              <MountEntrance delay={0.2} distance={12} duration={0.58}>
+                <div className="pt-1 sm:pt-2 flex flex-wrap items-center gap-2.5 sm:gap-4">
+                  <FlowButton
+                    href="/custom-frame"
+                    text="Create Your Frame"
+                    className="!px-5 sm:!px-8"
+                  />
 
-                <Link
-                  href="/shop"
-                  className="min-h-[48px] px-4 sm:px-6 py-3.5 bg-[#FAF8F5] border border-[#1F211D] text-[#1F211D] text-[11px] sm:text-xs font-semibold tracking-[0.12em] sm:tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] active:translate-y-[1px] transition-all inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap"
-                >
-                  <span>Explore Frames</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
+                  <Link
+                    href="/shop"
+                    className="min-h-[48px] px-4 sm:px-6 py-3.5 bg-[#FAF8F5] border border-[#1F211D] text-[#1F211D] text-[11px] sm:text-xs font-semibold tracking-[0.12em] sm:tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] active:translate-y-[1px] transition-all inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap"
+                  >
+                    <span>Explore Frames</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </MountEntrance>
 
               {/* Architectural Studio Facts & Curated Sets Quiet Link */}
-              <div className="pt-3 sm:pt-4 border-t border-[#DED8CC] flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[11px] font-mono tracking-[0.06em] text-[#77766C] tabular-nums">
-                <span>First frame ৳499 · Extra ৳400 · ISO A4</span>
-                <Link
-                  href="/collections"
-                  className="text-[#1F211D] underline underline-offset-4 hover:text-[#F15B3B] transition-colors whitespace-nowrap"
-                >
-                  Curated Gallery Sets &rarr;
-                </Link>
-              </div>
+              <MountEntrance delay={0.27} distance={10} duration={0.55}>
+                <div className="pt-3 sm:pt-4 border-t border-[#DED8CC] flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[11px] font-mono tracking-[0.06em] text-[#77766C] tabular-nums">
+                  <span>First frame ৳499 · Extra ৳400 · ISO A4</span>
+                  <Link
+                    href="/collections"
+                    className="text-[#1F211D] underline underline-offset-4 hover:text-[#F15B3B] transition-colors whitespace-nowrap"
+                  >
+                    Curated Gallery Sets &rarr;
+                  </Link>
+                </div>
+              </MountEntrance>
             </div>
 
-            <div className="lg:col-span-6 relative">
+            <MountEntrance delay={0.12} distance={18} duration={0.7} className="lg:col-span-6 relative">
               <HeroShowcase products={featuredProducts} collections={collections} loading={loading} />
-            </div>
+            </MountEntrance>
           </div>
         </div>
       </section>
