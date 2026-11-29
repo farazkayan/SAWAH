@@ -240,11 +240,12 @@ export async function fetchCustomerOrders(): Promise<CustomerOrder[]> {
           custom_thumbnail_url
         )
       `)
+      .eq('user_id', session.user.id)
       .order('created_at', { ascending: false });
 
     if (error || !data) {
       console.warn('Failed to fetch customer orders:', error);
-      return getStoredOrders();
+      return [];
     }
 
     return data.map((row: any) => ({
@@ -259,7 +260,7 @@ export async function fetchCustomerOrders(): Promise<CustomerOrder[]> {
         variantId: `v-${item.frame_finish}`,
         name: item.product_name,
         sizeName: 'A4',
-        dimensions: '210 × 297 mm',
+        dimensions: item.orientation === 'landscape' ? '297 × 210 mm' : '210 × 297 mm',
         price: Number(item.unit_price),
         quantity: item.quantity,
         imagePath: item.custom_thumbnail_url || (item.frame_finish === 'white' ? '/images/products/a4-white-portrait.webp' : '/images/products/a4-black-portrait.webp'),
@@ -292,7 +293,7 @@ export async function fetchCustomerOrders(): Promise<CustomerOrder[]> {
     }));
   } catch (err) {
     console.warn('Error fetching customer orders:', err);
-    return getStoredOrders();
+    return [];
   }
 }
 
@@ -376,7 +377,7 @@ export async function getOrderById(orderId: string): Promise<CustomerOrder | nul
             variantId: `v-${item.frame_finish}`,
             name: item.product_name,
             sizeName: 'A4',
-            dimensions: '210 × 297 mm',
+            dimensions: item.orientation === 'landscape' ? '297 × 210 mm' : '210 × 297 mm',
             price: Number(item.unit_price),
             quantity: item.quantity,
             imagePath: item.custom_thumbnail_url || (item.frame_finish === 'white' ? '/images/products/a4-white-portrait.webp' : '/images/products/a4-black-portrait.webp'),
@@ -411,12 +412,14 @@ export async function getOrderById(orderId: string): Promise<CustomerOrder | nul
         saveLocalOrder(order);
         return order;
       }
+      return null;
     } catch (err) {
       console.warn('Error fetching order from Supabase:', err);
+      return null;
     }
   }
 
-  // Fallback to local storage cache
+  // Fallback to local storage cache only when Supabase is not configured
   const localOrders = getStoredOrders();
   return localOrders.find((o) => o.orderId === orderId) || null;
 }

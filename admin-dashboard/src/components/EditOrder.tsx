@@ -13,6 +13,7 @@ import {
 import { Package, User, MapPin, Truck, DollarSign, Save, X } from 'lucide-react';
 import { toast } from '../lib/toast';
 import { motion } from 'motion/react';
+import { normalizeOrderPayment } from '../lib/order-analytics';
 
 interface EditOrderProps {
   order: Order;
@@ -47,6 +48,17 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
   });
 
   useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  useEffect(() => {
     setFormData({
       customerName: order.customerName,
       phone: order.phone,
@@ -67,7 +79,7 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
       courier: order.courier || '',
       trackingNumber: order.trackingNumber || '',
     });
-  }, [order]);
+  }, [order.id]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -94,7 +106,12 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
 
   const totalPrice = formData.quantity * formData.unitPrice;
   const grandTotal = totalPrice + formData.deliveryCharge;
-  const balanceDue = grandTotal - formData.amountReceived;
+  const normalizedPayment = normalizeOrderPayment(
+    grandTotal,
+    formData.paymentStatus,
+    formData.amountReceived
+  );
+  const balanceDue = normalizedPayment.balanceDue;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -102,6 +119,8 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
     try {
       await updateOrder(order.id, {
         ...formData,
+        paymentStatus: normalizedPayment.paymentStatus,
+        amountReceived: normalizedPayment.amountReceived,
         totalPrice,
         grandTotal,
         balanceDue,
@@ -117,6 +136,26 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+
+    if (name === 'paymentStatus') {
+      const nextStatus = value as PaymentStatus;
+      setFormData(prev => {
+        const nextGrandTotal = prev.quantity * prev.unitPrice + prev.deliveryCharge;
+        const synced = normalizeOrderPayment(nextGrandTotal, nextStatus, prev.amountReceived);
+        return {
+          ...prev,
+          paymentStatus: nextStatus,
+          amountReceived:
+            nextStatus === 'Paid'
+              ? nextGrandTotal
+              : nextStatus === 'Unpaid'
+                ? 0
+                : synced.amountReceived,
+        };
+      });
+      return;
+    }
+
     if (['quantity', 'unitPrice', 'deliveryCharge', 'amountReceived'].includes(name)) {
       const parsed = value === '' ? 0 : Number(value);
       const safeNum = Number.isFinite(parsed)
@@ -126,7 +165,27 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
         : name === 'quantity'
           ? 1
           : 0;
-      setFormData(prev => ({ ...prev, [name]: safeNum }));
+
+      setFormData(prev => {
+        const next = { ...prev, [name]: safeNum };
+        const nextGrandTotal = next.quantity * next.unitPrice + next.deliveryCharge;
+
+        if (name === 'amountReceived') {
+          let nextStatus: PaymentStatus = 'Unpaid';
+          if (safeNum >= nextGrandTotal && nextGrandTotal > 0) {
+            nextStatus = 'Paid';
+          } else if (safeNum > 0) {
+            nextStatus = 'Partially Paid';
+          }
+          return { ...next, paymentStatus: nextStatus };
+        }
+
+        if (prev.paymentStatus === 'Paid') {
+          return { ...next, amountReceived: nextGrandTotal };
+        }
+
+        return next;
+      });
       return;
     }
 
@@ -316,8 +375,18 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
                   type="date" 
                   name="estimatedDeliveryDate"
                   className="input-field" 
-                  required 
                   value={formData.estimatedDeliveryDate}
+                  onChange={handleInputChange}
+                />
+              </div>
+              <div>
+                <label className="label">Delivery Charge (Tk)</label>
+                <input 
+                  type="number" 
+                  name="deliveryCharge"
+                  min="0"
+                  className="input-field" 
+                  value={formData.deliveryCharge}
                   onChange={handleInputChange}
                 />
               </div>
@@ -344,6 +413,17 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
                 </select>
               </div>
               <div>
+                <label className="label">Amount Received (Tk)</label>
+                <input 
+                  type="number" 
+                  name="amountReceived"
+                  min="0"
+                  className="input-field" 
+                  value={formData.amountReceived}
+                  onChange={handleInputChange}
+                />
+              </div>
+              <div>
                 <label className="label">Courier Partner</label>
                 <input 
                   type="text" 
@@ -366,13 +446,12 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
                 />
               </div>
               <div className="col-span-2">
-                <label className="label">Amount Received (Tk)</label>
-                <input 
-                  type="number" 
-                  name="amountReceived"
-                  min="0"
-                  className="input-field" 
-                  value={formData.amountReceived}
+                <label className="label">Special Notes</label>
+                <textarea 
+                  name="specialNotes"
+                  className="input-field h-16 resize-none" 
+                  placeholder="Gift wrap, delivery timing, or custom instructions..."
+                  value={formData.specialNotes}
                   onChange={handleInputChange}
                 />
               </div>

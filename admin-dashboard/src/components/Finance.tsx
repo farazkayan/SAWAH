@@ -209,6 +209,21 @@ export function Finance({ onPageChange }: FinanceProps) {
   };
 
   const handleDistribute = async () => {
+    if (stats.monthlyNetProfit <= 0) {
+      toast.error('Cannot distribute profit when monthly net profit is ৳0 or negative.');
+      return;
+    }
+    if (
+      !Number.isFinite(farazPercent) ||
+      !Number.isFinite(arifeenPercent) ||
+      farazPercent < 0 ||
+      arifeenPercent < 0 ||
+      farazPercent + arifeenPercent !== 100
+    ) {
+      toast.error('Owner split percentages must be non-negative and sum to 100% before distributing.');
+      return;
+    }
+
     const farazAmount = (stats.monthlyNetProfit * farazPercent) / 100;
     const arifeenAmount = (stats.monthlyNetProfit * arifeenPercent) / 100;
 
@@ -280,7 +295,11 @@ export function Finance({ onPageChange }: FinanceProps) {
             </div>
           </div>
           <div className="text-right">
-            {stats.totalRevenue >= stats.totalInvested ? (
+            {stats.totalInvested <= 0 ? (
+              <div className="text-sawah-muted text-xs">
+                No initial capital recorded yet
+              </div>
+            ) : stats.totalRevenue >= stats.totalInvested ? (
               <div className="text-sawah-success font-bold text-sm tracking-tight flex items-center gap-2">
                 Break-even reached! 🎉
               </div>
@@ -294,14 +313,28 @@ export function Finance({ onPageChange }: FinanceProps) {
 
         <div className="space-y-2">
           <div className="flex justify-between text-xs mb-1">
-            <span className="text-sawah-muted">You've recovered <span className="font-bold text-sawah-cream">৳{stats.totalRevenue.toLocaleString()}</span> of your <span className="font-bold text-sawah-cream">৳{stats.totalInvested.toLocaleString()}</span> initial investment</span>
-            <span className="font-bold text-sawah-success">{Math.min(100, Math.floor((stats.totalRevenue / (stats.totalInvested || 1)) * 100))}%</span>
+            {stats.totalInvested <= 0 ? (
+              <span className="text-sawah-muted">
+                Add initial capital below to track investment recovery against your <span className="font-bold text-sawah-cream">৳{stats.totalRevenue.toLocaleString()}</span> revenue
+              </span>
+            ) : (
+              <span className="text-sawah-muted">
+                You've recovered <span className="font-bold text-sawah-cream">৳{stats.totalRevenue.toLocaleString()}</span> of your <span className="font-bold text-sawah-cream">৳{stats.totalInvested.toLocaleString()}</span> initial investment
+              </span>
+            )}
+            <span className="font-bold text-sawah-success">
+              {stats.totalInvested > 0
+                ? `${Math.min(100, Math.floor((stats.totalRevenue / stats.totalInvested) * 100))}%`
+                : '0%'}
+            </span>
           </div>
           <div className="h-4 bg-sawah-bg rounded-full overflow-hidden border border-sawah-border">
             <motion.div 
               initial={{ width: 0 }}
-              animate={{ width: `${Math.min(100, (stats.totalRevenue / (stats.totalInvested || 1)) * 100)}%` }}
-              className={`h-full transition-all duration-1000 ${stats.totalRevenue >= stats.totalInvested ? 'bg-sawah-success' : 'bg-sawah-cream'}`}
+              animate={{
+                width: `${stats.totalInvested > 0 ? Math.min(100, (stats.totalRevenue / stats.totalInvested) * 100) : 0}%`,
+              }}
+              className={`h-full transition-all duration-1000 ${stats.totalInvested > 0 && stats.totalRevenue >= stats.totalInvested ? 'bg-sawah-success' : 'bg-sawah-cream'}`}
             />
           </div>
         </div>

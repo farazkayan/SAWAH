@@ -187,11 +187,30 @@ Deno.serve(async (req) => {
           paymentStatus = "Unpaid",
           packagingChecklist = [],
           notes,
+          specialNotes: manualSpecialNotes,
         } = manualOrderData;
 
-        const calculatedTotal = totalPrice ?? (quantity * unitPrice);
-        const calculatedGrand = grandTotal ?? (calculatedTotal + deliveryCharge);
-        const calculatedBalance = balanceDue !== undefined ? balanceDue : (calculatedGrand - amountReceived);
+        const calculatedTotal = Math.max(0, totalPrice ?? (quantity * unitPrice));
+        const calculatedGrand = Math.max(0, grandTotal ?? (calculatedTotal + deliveryCharge));
+        let normalizedPaymentStatus = paymentStatus;
+        let normalizedReceived = Math.max(0, Number(amountReceived) || 0);
+        if (normalizedPaymentStatus === "Paid") {
+          normalizedReceived = Math.max(calculatedGrand, normalizedReceived);
+        } else if (normalizedPaymentStatus === "Unpaid") {
+          normalizedReceived = 0;
+        } else if (normalizedPaymentStatus === "Partially Paid") {
+          if (normalizedReceived >= calculatedGrand && calculatedGrand > 0) {
+            normalizedPaymentStatus = "Paid";
+          } else if (normalizedReceived <= 0) {
+            normalizedPaymentStatus = "Unpaid";
+          }
+        }
+        const calculatedBalance = Math.max(
+          0,
+          balanceDue !== undefined && normalizedPaymentStatus !== "Paid" && normalizedPaymentStatus !== "Unpaid"
+            ? Number(balanceDue)
+            : calculatedGrand - normalizedReceived
+        );
 
         const orderPayload = {
           user_id: null, // Admin manual walk-in / phone order
@@ -203,7 +222,7 @@ Deno.serve(async (req) => {
           delivery_method: deliveryMethod,
           delivery_speed: "standard",
           payment_method: "cash_on_delivery",
-          payment_status: paymentStatus,
+          payment_status: normalizedPaymentStatus,
           status: "Pending",
           quantity: quantity,
           unit_price: unitPrice,
@@ -211,10 +230,10 @@ Deno.serve(async (req) => {
           bundle_savings: 0,
           delivery_charge: deliveryCharge,
           grand_total: calculatedGrand,
-          amount_received: amountReceived,
+          amount_received: normalizedReceived,
           balance_due: calculatedBalance,
           packaging_checklist: packagingChecklist,
-          special_notes: notes || specialNotes || null,
+          special_notes: notes || manualSpecialNotes || specialNotes || null,
           estimated_delivery_date: estimatedDeliveryDate || null,
           product_type: productType,
           frame_color: frameColor,
@@ -655,7 +674,7 @@ Deno.serve(async (req) => {
       if (status) updateData.status = status;
       if (trackingNumber !== undefined) updateData.tracking_number = trackingNumber?.trim() || null;
       if (courier !== undefined) updateData.courier = courier?.trim() || null;
-      if (notes !== undefined) updateData.special_notes = notes;
+      if (notes !== undefined) updateData.special_notes = typeof notes === "string" ? (notes.trim() || null) : notes;
 
       const { data: updatedOrder, error: updateErr } = await adminClient
         .from("orders")

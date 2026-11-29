@@ -9,11 +9,12 @@ export const AnnouncementBar: React.FC = () => {
   if (isDismissed || !SITE_CONFIG.announcement.enabled) return null;
 
   return (
-    <div className="relative bg-[#1F211D] text-[#F4F0E8] text-[11px] py-2 px-11 sm:px-6 border-b border-[#2E312B] tracking-[0.03em] text-center">
-      <div className="max-w-5xl mx-auto flex items-center justify-center gap-2">
-        <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#F15B3B] shrink-0" aria-hidden="true" />
-        <span className="font-medium text-[#F4F0E8]/90 leading-snug">
-          Handcrafted Frames in Dhaka · Flat ৳70 Delivery
+    <div className="relative bg-[#1F211D] text-[#F4F0E8] text-[11px] py-2 px-10 sm:px-6 border-b border-[#2E312B] tracking-[0.06em] text-center">
+      <div className="max-w-5xl mx-auto flex items-center justify-center gap-2.5">
+        <span className="font-medium text-[#F4F0E8]/92 leading-snug tabular-nums">
+          Handcrafted A4 Frames in Dhaka
+          <span className="mx-2 text-[#F15B3B]" aria-hidden="true">/</span>
+          Flat ৳70 Delivery
         </span>
         <span className="hidden sm:inline text-[#77766C]" aria-hidden="true">·</span>
         <Link

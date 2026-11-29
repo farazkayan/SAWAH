@@ -41,7 +41,10 @@ body {
   background-color: #F4F0E8;
   color: #1F211D;
   overflow-x: clip;
-  transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.22s cubic-bezier(0.16, 1, 0.3, 1), color 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html.dark body {
@@ -53,6 +56,10 @@ html.dark body {
   img, canvas, picture {
     image-rendering: auto;
   }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
 }
 
 .font-serif {
@@ -61,6 +68,10 @@ html.dark body {
 
 .font-sans {
   font-family: var(--font-sans);
+}
+
+.tabular-price {
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* Custom focus ring matching brand aesthetic */
@@ -88,6 +99,25 @@ html.dark body {
 html.dark .frame-double-border {
   border-color: #2D302A !important;
   outline-color: #2D302A !important;
+}
+
+/* Architectural gallery card elevation on hover */
+.gallery-card {
+  transition:
+    border-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) {
+  .gallery-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px -12px rgba(31, 33, 29, 0.12);
+  }
+
+  html.dark .gallery-card:hover {
+    box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.55);
+  }
 }
 
 /* Restrained smooth transitions */

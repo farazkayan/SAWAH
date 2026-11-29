@@ -11,6 +11,7 @@ import {
   CatalogStatus,
 } from '../../lib/catalog';
 import { showToast } from '../../lib/toast';
+import { detectFileSignature, convertImageToWebp } from '../../lib/media-converter';
 import {
   ArrowLeft,
   Save,
@@ -135,19 +136,38 @@ export const CollectionEditor: React.FC<CollectionEditorProps> = ({
 
     if (!collectionId) {
       showToast('Please save the collection first before uploading a cover image.', 'error');
+      e.target.value = '';
       return;
     }
 
     setUploadingCover(true);
+    let tempPreviewUrl: string | null = null;
     try {
-      const result = await uploadMediaAsset(file, 'collection', collectionId, `${title} Cover`);
+      const signature = await detectFileSignature(file);
+      if (signature !== 'jpeg' && signature !== 'png' && signature !== 'webp') {
+        showToast('Unsupported cover image format. Please upload a valid JPEG, PNG, or WebP image.', 'error');
+        return;
+      }
+
+      const converted = await convertImageToWebp(file, { quality: 0.9 });
+      tempPreviewUrl = converted.previewUrl;
+
+      const result = await uploadMediaAsset(
+        converted.webpFile,
+        'collection',
+        collectionId,
+        `${title || 'Collection'} Cover`
+      );
       if (result.storageKey) {
         setCoverImageKey(result.storageKey);
-        showToast('Collection cover updated', 'success');
+        showToast('Collection cover converted to WebP and updated', 'success');
       }
     } catch (err: any) {
       showToast(`Upload failed: ${err.message}`, 'error');
     } finally {
+      if (tempPreviewUrl) {
+        URL.revokeObjectURL(tempPreviewUrl);
+      }
       setUploadingCover(false);
       e.target.value = '';
     }

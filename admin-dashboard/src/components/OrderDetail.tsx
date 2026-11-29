@@ -25,16 +25,17 @@ import { formatDate } from '../lib/utils';
 import { ORDER_STATUSES } from '../constants';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from '../lib/toast';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { supabase, isSupabaseConfigured, resolvedUrl, resolvedKey } from '../lib/supabase';
 import { escapeHtml } from '../lib/order-analytics';
 
 interface OrderDetailProps {
   order: Order;
+  isEditing?: boolean;
   onClose: () => void;
   onEdit: (order: Order) => void;
 }
 
-export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
+export function OrderDetail({ order, isEditing = false, onClose, onEdit }: OrderDetailProps) {
   const [updating, setUpdating] = useState(false);
   const [currentStatus, setCurrentStatus] = useState<OrderStatus>(order.status);
   const [courier, setCourier] = useState(order.courier || '');
@@ -54,20 +55,23 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
   }, [order.id, order.status, order.courier, order.trackingNumber]);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    const onKeyDownWrapper = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isEditing) onClose();
     };
     window.addEventListener('keydown', onKeyDownWrapper);
-    function onKeyDownWrapper(e: KeyboardEvent) {
-      handleKeyDown(e);
-    }
     return () => window.removeEventListener('keydown', onKeyDownWrapper);
-  }, [onClose]);
+  }, [onClose, isEditing]);
 
   useEffect(() => {
+    let cancelled = false;
+    setOrderItems([]);
+    setOrderHistory([]);
+    setShowDeleteConfirm(false);
+
     async function init() {
       try {
         const settings = await getAdminSettings();
+        if (cancelled) return;
         const items = settings.packagingItems || [];
         setPackagingItems(items);
         
@@ -90,9 +94,11 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
           initialChecklist = new Array(items.length).fill(false);
         }
         
-        // Ensure same length as items
+        // Ensure exact length matches current packaging items
         if (initialChecklist.length < items.length) {
           initialChecklist = [...initialChecklist, ...new Array(items.length - initialChecklist.length).fill(false)];
+        } else if (initialChecklist.length > items.length) {
+          initialChecklist = initialChecklist.slice(0, items.length);
         }
         setChecklist(initialChecklist);
 
@@ -102,8 +108,8 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
             .from('order_items')
             .select('*')
             .eq('order_id', order.id);
-          if (data && data.length > 0) {
-            setOrderItems(data);
+          if (!cancelled) {
+            setOrderItems(data && data.length > 0 ? data : []);
           }
 
           const { data: histData } = await supabase
@@ -111,30 +117,33 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
             .select('*')
             .eq('order_id', order.id)
             .order('created_at', { ascending: false });
-          if (histData) {
-            setOrderHistory(histData);
+          if (!cancelled) {
+            setOrderHistory(histData || []);
           }
         }
       } catch (err) {
-        console.error('Failed to load settings in detail:', err);
+        if (!cancelled) {
+          console.error('Failed to load settings in detail:', err);
+        }
       }
     }
     init();
+    return () => {
+      cancelled = true;
+    };
   }, [order.id]);
 
   const handleDownloadArtwork = async (artworkId: string) => {
     setDownloadingArtworkId(artworkId);
     try {
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
       const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token || supabaseKey;
+      const token = session?.access_token || resolvedKey;
 
-      const res = await fetch(`${supabaseUrl.replace(/\/+$/, '')}/functions/v1/artwork-storage`, {
+      const res = await fetch(`${resolvedUrl.replace(/\/+$/, '')}/functions/v1/artwork-storage`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          apikey: supabaseKey,
+          apikey: resolvedKey,
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
@@ -169,8 +178,8 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
     setUpdating(true);
     try {
       await updateOrderStatus(order.id, newStatus, {
-        courier: courier.trim() || undefined,
-        trackingNumber: trackingNumber.trim() || undefined,
+        courier: courier.trim(),
+        trackingNumber: trackingNumber.trim(),
       });
       setCurrentStatus(newStatus);
       
@@ -196,8 +205,8 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
     setSavingLogistics(true);
     try {
       await updateOrder(order.id, {
-        courier: courier.trim() || undefined,
-        trackingNumber: trackingNumber.trim() || undefined,
+        courier: courier.trim(),
+        trackingNumber: trackingNumber.trim(),
       });
       toast.success('Logistics Updated', 'Courier and tracking number saved.');
     } catch (err: any) {
@@ -220,12 +229,16 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
     }
   };
 
-  const checklistCount = checklist.filter(Boolean).length;
-  const isFullyPacked = checklistCount > 0 && checklistCount === packagingItems.length;
+  const checklistCount = checklist.slice(0, packagingItems.length).filter(Boolean).length;
+  const isFullyPacked = packagingItems.length > 0 && checklistCount === packagingItems.length;
 
   const handleWhatsAppShare = () => {
     const cleanPhone = order.phone.replace(/\D/g, '');
-    const phoneWithCountry = cleanPhone.startsWith('88') ? cleanPhone : `88${cleanPhone}`;
+    const phoneWithCountry = cleanPhone.startsWith('88')
+      ? cleanPhone
+      : /^1[3-9]\d{8}$/.test(cleanPhone)
+        ? `880${cleanPhone}`
+        : `88${cleanPhone}`;
     
     const message = `Assalamu Alaikum ${order.customerName},\n\nYour *Sawah* order is confirmed! 🌿\n\n📦 Order: *${order.id}*\n🖼 Product: ${order.productType} (${order.frameColor} Frame)\n🎨 Design: ${order.designSelected}\n📍 Delivery: ${order.deliveryMethod}\n🗓 Est. Date: ${formatDate(order.estimatedDeliveryDate)}\n\n💰 Grand Total: ৳${order.grandTotal}\n${order.balanceDue > 0 ? `⚠️ Balance Due: ৳${order.balanceDue}` : '✅ Fully Paid'}\n\nThank you for choosing Sawah. Your order is being packed with care. 🌿`;
     
@@ -319,13 +332,30 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
                 </tr>
               </thead>
               <tbody>
+                ${
+                  orderItems.length > 0
+                    ? orderItems
+                        .map((item) => {
+                          const lineTotal = item.total_price ?? item.unit_price * item.quantity;
+                          return `
+                <tr>
+                  <td>
+                    <b>${escapeHtml(item.product_name)}</b><br>
+                    <span style="font-size: 12px; color: #666;">Finish: ${escapeHtml(item.frame_finish)} | Orientation: ${escapeHtml(item.orientation)} | Qty: ${escapeHtml(item.quantity)}</span>
+                  </td>
+                  <td style="text-align: right;">৳${escapeHtml(lineTotal)}</td>
+                </tr>`;
+                        })
+                        .join('')
+                    : `
                 <tr>
                   <td>
                     <b>${escapeHtml(order.productType)}</b><br>
                     <span style="font-size: 12px; color: #666;">Frame: ${escapeHtml(order.frameColor)} | Design: ${escapeHtml(order.designSelected)} | Qty: ${escapeHtml(order.quantity)}</span>
                   </td>
                   <td style="text-align: right;">৳${escapeHtml(order.totalPrice)}</td>
-                </tr>
+                </tr>`
+                }
               </tbody>
             </table>
 
@@ -650,7 +680,7 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
                         </button>
                       )}
                       <span className="font-mono text-sm font-bold text-sawah-cream">
-                        ৳{item.total_price || item.unit_price * item.quantity}
+                        ৳{item.total_price ?? item.unit_price * item.quantity}
                       </span>
                     </div>
                   </div>
@@ -676,14 +706,15 @@ export function OrderDetail({ order, onClose, onEdit }: OrderDetailProps) {
                     <p className="font-bold text-sawah-warning font-mono">{order.designSelected}</p>
                   </div>
                 </div>
-                {order.specialNotes && (
-                  <div className="pt-4 border-t border-sawah-border/50">
-                    <label className="label">Special Instructions</label>
-                    <p className="text-sm italic text-sawah-muted leading-relaxed">
-                      "{order.specialNotes}"
-                    </p>
-                  </div>
-                )}
+              </div>
+            )}
+
+            {order.specialNotes && (
+              <div className="bg-sawah-bg/50 p-4 rounded-lg border border-sawah-border/50">
+                <label className="label">Special Instructions</label>
+                <p className="text-sm italic text-sawah-muted leading-relaxed">
+                  "{order.specialNotes}"
+                </p>
               </div>
             )}
           </div>

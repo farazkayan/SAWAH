@@ -3,7 +3,6 @@ import { Link } from '../context/RouterContext';
 import { SEOHead } from '../components/seo/SEOHead';
 import { getFramingGuideSchema } from '../data/seo-config';
 import {
-  Sparkles,
   ArrowRight,
   ShieldCheck,
   CheckCircle2,
@@ -29,14 +28,14 @@ export const FramingGuidePage: React.FC = () => {
       />
 
       {/* Editorial Header */}
-      <section className="pt-16 sm:pt-24 pb-14 border-b border-[#DED8CC]">
-        <div className="max-w-4xl mx-auto px-5 sm:px-8">
+      <section className="pt-10 sm:pt-20 pb-10 sm:pb-14 border-b border-[#DED8CC]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-8">
           <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-3">
             <span>SAWAH FRAMING GUIDE</span>
-            <span>/</span>
+            <span className="text-[#F15B3B]">/</span>
             <span>SPECIFICATIONS &amp; DISPLAY</span>
           </div>
-          <h1 className="font-serif text-4xl sm:text-6xl font-normal text-[#1F211D] leading-[1.08] tracking-tight max-w-3xl">
+          <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-normal text-[#1F211D] leading-[1.06] tracking-tight max-w-3xl">
             How to Choose, Prepare &amp; Hang A4 Photo Frames in Dhaka
           </h1>
           <p className="mt-5 text-base sm:text-lg text-[#1F211D]/80 leading-relaxed max-w-2xl font-normal">
@@ -98,8 +97,8 @@ export const FramingGuidePage: React.FC = () => {
         {/* 1. Dimensions & Anatomy */}
         <section id="dimensions" className="space-y-6 scroll-mt-24">
           <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C]">
-            <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
-            <span>SECTION 01</span>
+            <span className="text-[#F15B3B] font-semibold">01 /</span>
+            <span>DIMENSIONS</span>
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#1F211D]">
             A4 Frame Measurements
@@ -142,8 +141,8 @@ export const FramingGuidePage: React.FC = () => {
         {/* 2. Photo Resolution & DPI Chart */}
         <section id="resolution" className="border-t border-[#DED8CC] pt-12 space-y-6 scroll-mt-24">
           <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C]">
-            <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
-            <span>SECTION 02</span>
+            <span className="text-[#F15B3B] font-semibold">02 /</span>
+            <span>RESOLUTION</span>
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#1F211D]">
             Photo Resolution &amp; DPI Guidance for A4 Printing
@@ -164,39 +163,39 @@ export const FramingGuidePage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-[#DED8CC] text-[#1F211D]">
                 <tr>
-                  <td className="p-3.5 font-semibold text-[#1F211D] flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#7DAF6E]" />
+                  <td className="p-3.5 font-semibold text-[#1F211D] flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-[1px] bg-[#7DAF6E] shrink-0" />
                     <span>High Clarity</span>
                   </td>
-                  <td className="p-3.5 font-mono">~2480 × 3508 px</td>
-                  <td className="p-3.5 font-mono">~300 DPI</td>
+                  <td className="p-3.5 font-mono tabular-nums">~2480 × 3508 px</td>
+                  <td className="p-3.5 font-mono tabular-nums">~300 DPI</td>
                   <td className="p-3.5 text-[#77766C]">Optimal target for sharp portrait and landscape photo printing</td>
                 </tr>
                 <tr>
-                  <td className="p-3.5 font-semibold text-[#1F211D] flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#D4AC4E]" />
+                  <td className="p-3.5 font-semibold text-[#1F211D] flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-[1px] bg-[#D4AC4E] shrink-0" />
                     <span>Standard Clarity</span>
                   </td>
-                  <td className="p-3.5 font-mono">~1650 × 2340 px</td>
-                  <td className="p-3.5 font-mono">~200 DPI</td>
+                  <td className="p-3.5 font-mono tabular-nums">~1650 × 2340 px</td>
+                  <td className="p-3.5 font-mono tabular-nums">~200 DPI</td>
                   <td className="p-3.5 text-[#77766C]">Good everyday clarity for personal captures and social exports</td>
                 </tr>
                 <tr>
-                  <td className="p-3.5 font-semibold text-[#1F211D] flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#C0604A]" />
+                  <td className="p-3.5 font-semibold text-[#1F211D] flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-[1px] bg-[#C0604A] shrink-0" />
                     <span>Acceptable Threshold</span>
                   </td>
-                  <td className="p-3.5 font-mono">~1240 × 1754 px</td>
-                  <td className="p-3.5 font-mono">~150 DPI</td>
+                  <td className="p-3.5 font-mono tabular-nums">~1240 × 1754 px</td>
+                  <td className="p-3.5 font-mono tabular-nums">~150 DPI</td>
                   <td className="p-3.5 text-[#77766C]">Acceptable for older photographs; fine details may look softer</td>
                 </tr>
                 <tr className="bg-stone-50 text-stone-700">
-                  <td className="p-3.5 font-semibold flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-stone-400" />
+                  <td className="p-3.5 font-semibold flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-[1px] bg-stone-400 shrink-0" />
                     <span>Low Resolution</span>
                   </td>
-                  <td className="p-3.5 font-mono">&lt;1200 px</td>
-                  <td className="p-3.5 font-mono">&lt;150 DPI</td>
+                  <td className="p-3.5 font-mono tabular-nums">&lt;1200 px</td>
+                  <td className="p-3.5 font-mono tabular-nums">&lt;150 DPI</td>
                   <td className="p-3.5 text-stone-600">Likely to show softness or pixelation when printed at full A4 size</td>
                 </tr>
               </tbody>
@@ -225,8 +224,8 @@ export const FramingGuidePage: React.FC = () => {
         {/* 3. Aspect Ratios & Cropping */}
         <section id="aspect-ratio" className="border-t border-[#DED8CC] pt-12 space-y-6 scroll-mt-24">
           <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C]">
-            <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
-            <span>SECTION 03</span>
+            <span className="text-[#F15B3B] font-semibold">03 /</span>
+            <span>ASPECT RATIOS</span>
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#1F211D]">
             Aspect Ratios &amp; Interactive Cropping
@@ -258,8 +257,8 @@ export const FramingGuidePage: React.FC = () => {
         {/* 4. Acrylic vs Glass */}
         <section id="acrylic-glazing" className="border-t border-[#DED8CC] pt-12 space-y-6 scroll-mt-24">
           <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C]">
-            <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
-            <span>SECTION 04</span>
+            <span className="text-[#F15B3B] font-semibold">04 /</span>
+            <span>GLAZING</span>
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#1F211D]">
             Shatterproof Acrylic Front Protection
@@ -298,8 +297,8 @@ export const FramingGuidePage: React.FC = () => {
         {/* 5. Eye-Level Hanging Guidelines */}
         <section id="hanging-rule" className="border-t border-[#DED8CC] pt-12 space-y-6 scroll-mt-24">
           <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C]">
-            <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
-            <span>SECTION 05</span>
+            <span className="text-[#F15B3B] font-semibold">05 /</span>
+            <span>HANGING</span>
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#1F211D]">
             Wall-Hanging Guidelines
@@ -330,7 +329,7 @@ export const FramingGuidePage: React.FC = () => {
         <section id="interactive-studio" className="border border-[#1F211D] bg-[#1F211D] text-[#F4F0E8] p-8 sm:p-12 rounded-[2px] shadow-sm">
           <div className="max-w-2xl space-y-4">
             <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#F15B3B]">
-              <Sparkles className="w-3.5 h-3.5" />
+              <span>06 /</span>
               <span>CUSTOM PHOTO FRAMING</span>
             </div>
             <h2 className="font-serif text-3xl sm:text-4xl text-white font-normal">

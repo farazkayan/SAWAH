@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from '../context/RouterContext';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
 import { getOrganizationSchema } from '../data/seo-config';
 
@@ -24,7 +24,7 @@ export const AboutPage: React.FC = () => {
         <div className="max-w-4xl mx-auto px-4 sm:px-8">
           <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-3">
             <span>ABOUT SAWAH</span>
-            <span>/</span>
+            <span className="text-[#F15B3B]">/</span>
             <span>OUR STORY</span>
           </div>
           <h1 className="font-serif text-3xl sm:text-6xl text-[#1F211D] leading-[1.05] tracking-tight font-normal max-w-3xl">
@@ -101,7 +101,7 @@ export const AboutPage: React.FC = () => {
           <div className="pt-4 border-t border-[#DED8CC] flex flex-wrap items-center gap-3 sm:gap-5">
             <Link
               href="/shop"
-              className="min-h-[44px] px-6 py-3.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-all inline-flex items-center gap-2"
+              className="min-h-[44px] px-6 py-3.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-all inline-flex items-center gap-2"
             >
               <span>Explore The Frames</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -109,10 +109,10 @@ export const AboutPage: React.FC = () => {
 
             <Link
               href="/custom-frame"
-              className="min-h-[44px] px-5 py-3.5 border border-[#1F211D] text-[#1F211D] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-white hover:text-[#F15B3B] transition-all inline-flex items-center gap-2"
+              className="min-h-[44px] px-5 py-3.5 border border-[#1F211D] text-[#1F211D] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] transition-all inline-flex items-center gap-2"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#F15B3B]" />
               <span>Create a Frame</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>

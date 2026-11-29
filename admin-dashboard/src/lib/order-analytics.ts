@@ -1,9 +1,31 @@
-import { Order } from '../types';
+import { Order, PaymentStatus } from '../types';
 
 export const COMPLETED_ORDER_STATUSES = ['Completed', 'Delivered'] as const;
+export const ACTIVE_ORDER_STATUSES = [
+  'Pending',
+  'Confirmed',
+  'Processing',
+  'Shipped',
+  'Out for Delivery',
+] as const;
+export const CANCELLED_ORDER_STATUSES = ['Cancelled', 'Refunded'] as const;
 
 export function isCompletedOrderStatus(status?: string | null): boolean {
   return status === 'Completed' || status === 'Delivered';
+}
+
+export function isActiveOrderStatus(status?: string | null): boolean {
+  return (
+    status === 'Pending' ||
+    status === 'Confirmed' ||
+    status === 'Processing' ||
+    status === 'Shipped' ||
+    status === 'Out for Delivery'
+  );
+}
+
+export function isCancelledOrRefundedStatus(status?: string | null): boolean {
+  return status === 'Cancelled' || status === 'Refunded';
 }
 
 export function getCompletedOrders(orders: Order[]): Order[] {
@@ -19,6 +41,55 @@ export function calculateAverageOrderValue(orders: Order[]): number {
   if (completed.length === 0) return 0;
   const total = completed.reduce((sum, o) => sum + (Number(o.grandTotal) || 0), 0);
   return Math.round(total / completed.length);
+}
+
+/**
+ * Sums remaining unpaid balances across non-cancelled/non-refunded orders.
+ */
+export function calculateTotalBalanceOwed(orders: Order[]): number {
+  return orders.reduce((sum, o) => {
+    if (isCancelledOrRefundedStatus(o.status)) return sum;
+    const due = Number(o.balanceDue);
+    return sum + (Number.isFinite(due) && due > 0 ? due : 0);
+  }, 0);
+}
+
+/**
+ * Keeps paymentStatus, amountReceived, and balanceDue mathematically consistent.
+ */
+export function normalizeOrderPayment(
+  grandTotal: number,
+  paymentStatus: PaymentStatus,
+  amountReceived: number
+): { paymentStatus: PaymentStatus; amountReceived: number; balanceDue: number } {
+  const safeTotal = Math.max(0, Number.isFinite(grandTotal) ? grandTotal : 0);
+  const rawReceived = Math.max(0, Number.isFinite(amountReceived) ? amountReceived : 0);
+
+  if (paymentStatus === 'Paid') {
+    const normalizedReceived = Math.max(safeTotal, rawReceived);
+    return {
+      paymentStatus: 'Paid',
+      amountReceived: normalizedReceived,
+      balanceDue: 0,
+    };
+  }
+
+  if (paymentStatus === 'Unpaid') {
+    return {
+      paymentStatus: 'Unpaid',
+      amountReceived: 0,
+      balanceDue: safeTotal,
+    };
+  }
+
+  // Partially Paid
+  const clampedReceived = Math.min(rawReceived, safeTotal);
+  const balanceDue = Math.max(0, safeTotal - clampedReceived);
+  return {
+    paymentStatus: balanceDue === 0 && safeTotal > 0 ? 'Paid' : 'Partially Paid',
+    amountReceived: clampedReceived,
+    balanceDue,
+  };
 }
 
 export function getLocalMonthKey(date: Date = new Date()): string {

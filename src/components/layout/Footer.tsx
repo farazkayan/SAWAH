@@ -33,9 +33,12 @@ export const Footer: React.FC = () => {
   return (
     <footer className="bg-[#1F211D] text-[#F4F0E8] pt-14 sm:pt-20 pb-10 sm:pb-12 pb-safe border-t border-[#2E312B]">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 sm:gap-12 pb-12 sm:pb-14 border-b border-[#2E312B]">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 sm:gap-12 pb-12 sm:pb-16 border-b border-[#2E312B]">
           {/* Editorial Wordmark & Studio Colophon */}
           <div className="md:col-span-5 space-y-4 sm:space-y-5 pr-0 md:pr-10">
+            <span className="block text-[10px] font-mono tracking-[0.2em] uppercase text-[#9C988C]">
+              THE FRAME INDEX · DHAKA STUDIO
+            </span>
             <Link
               href="/"
               className="inline-block font-serif text-4xl sm:text-5xl lg:text-6xl tracking-[0.14em] uppercase font-normal text-white hover:text-[#F15B3B] transition-colors leading-none"
@@ -45,7 +48,7 @@ export const Footer: React.FC = () => {
             <p className="text-xs sm:text-sm text-[#DED8CC]/80 font-normal leading-relaxed max-w-sm">
               Handcrafted A4 picture frames with shatterproof acrylic front protection. Handcrafted and assembled with care in Dhaka to help people give their favourite photos a place in everyday life.
             </p>
-            <div className="pt-1 text-[11px] font-mono tracking-[0.14em] uppercase text-[#9C988C] tabular-nums">
+            <div className="pt-2 border-t border-[#2E312B] text-[11px] font-mono tracking-[0.12em] uppercase text-[#9C988C] tabular-nums">
               <span>ISO A4 (210 × 297 MM) · MATTE BLACK &amp; STUDIO WHITE · FROM ৳499</span>
             </div>
           </div>
@@ -56,7 +59,7 @@ export const Footer: React.FC = () => {
               <span className="index-label text-[#9C988C] block">
                 SHOPPING
               </span>
-              <ul className="space-y-2.5 text-[#DED8CC]">
+              <ul className="space-y-2 text-[#DED8CC]">
                 <li>
                   <Link href="/collections" className="inline-block py-1 hover:text-white transition-colors">
                     Collections
@@ -84,9 +87,9 @@ export const Footer: React.FC = () => {
 
             <div className="space-y-3">
               <span className="index-label text-[#9C988C] block">
-                ABOUT
+                STUDIO
               </span>
-              <ul className="space-y-2.5 text-[#DED8CC]">
+              <ul className="space-y-2 text-[#DED8CC]">
                 <li>
                   <Link href="/about" className="inline-block py-1 hover:text-white transition-colors">
                     Our Story
@@ -114,7 +117,7 @@ export const Footer: React.FC = () => {
               <span className="index-label text-[#9C988C] block">
                 CONTACT &amp; SOCIAL
               </span>
-              <ul className="space-y-2.5 text-[#DED8CC]">
+              <ul className="space-y-2 text-[#DED8CC]">
                 <li>
                   <Link href="/contact" className="inline-block py-1 hover:text-white transition-colors">
                     Send a Message
@@ -125,7 +128,7 @@ export const Footer: React.FC = () => {
                     href={SITE_CONFIG.whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-block py-1 hover:text-[#F15B3B] transition-colors"
+                    className="inline-block py-1 hover:text-[#F15B3B] transition-colors tabular-nums"
                   >
                     WhatsApp (01643945890)
                   </a>
@@ -160,13 +163,13 @@ export const Footer: React.FC = () => {
           <span>&copy; {new Date().getFullYear()} Sawah. Handcrafted in Dhaka, Bangladesh.</span>
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-[11px] font-mono">
             <span>BDT (৳)</span>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
             <span>SHATTERPROOF ACRYLIC</span>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
             <button
               type="button"
               onClick={toggleTheme}
-              className="min-h-[44px] sm:min-h-0 px-2 inline-flex items-center gap-1.5 text-[#DED8CC] hover:text-white transition-colors cursor-pointer"
+              className="min-h-[40px] sm:min-h-0 px-2.5 py-1 border border-[#2E312B] hover:border-[#77766C] rounded-[2px] inline-flex items-center gap-1.5 text-[#DED8CC] hover:text-white transition-colors cursor-pointer"
               title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
             >
               {isDark ? (

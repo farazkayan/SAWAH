@@ -215,7 +215,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
         <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-10 lg:gap-14 items-start">
             {/* Visual Diptych Gallery View */}
-            <div className="lg:col-span-7 bg-sage/70 border border-[#DED8CC] rounded-[2px] shadow-sm overflow-hidden flex flex-col">
+            <div className="lg:col-span-7 lg:sticky lg:top-24 bg-sage/70 border border-[#DED8CC] rounded-[2px] shadow-sm overflow-hidden flex flex-col">
               <div className="w-full aspect-[4/3] sm:aspect-[16/10] min-h-[240px] sm:min-h-[380px] flex items-center justify-center overflow-hidden">
                 <CollectionCoverMedia
                   collectionId={collection.id}
@@ -236,12 +236,11 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
             {/* Curatorial Story & Purchase Box */}
             <div className="lg:col-span-5 space-y-6">
-              {/* Category Pill */}
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono tracking-[0.16em] uppercase text-[#1F211D] font-bold bg-[#1F211D]/10 px-2.5 py-0.5 rounded-[1px] border border-[#1F211D]/15">
-                  CURATED COLLECTION
-                </span>
-                <span className="text-[10px] font-mono tracking-[0.12em] uppercase text-[#77766C]">
+              {/* Index Label */}
+              <div className="flex items-center gap-2.5 text-[11px] font-mono tracking-[0.16em] uppercase">
+                <span className="text-[#F15B3B] font-semibold">CURATED SUITE</span>
+                <span className="text-[#DED8CC]">/</span>
+                <span className="text-[#77766C] tabular-nums">
                   {pricing.frameCount} COORDINATED FRAMES
                 </span>
               </div>
@@ -363,7 +362,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       className={`w-full min-h-[48px] py-3.5 text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs ${
                         isPurchased
                           ? 'bg-emerald-800 text-white'
-                          : 'bg-[#1F211D] text-[#F4F0E8] hover:bg-[#1F211D]/90 active:translate-y-[1px]'
+                          : 'bg-[#1F211D] text-[#F4F0E8] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px]'
                       }`}
                     >
                       {isPurchased ? (
@@ -565,20 +564,20 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <Link
                   key={col.id}
                   href={`/collections/${col.slug}`}
-                  className="group block border border-[#DED8CC] bg-[#FAF8F5] p-3 sm:p-5 rounded-[2px] hover:border-[#1F211D] transition-all"
+                  className="gallery-card group block border border-[#DED8CC] bg-[#FAF8F5] p-3 sm:p-5 rounded-[2px] hover:border-[#1F211D]"
                 >
                   <div className="aspect-[4/3] bg-sage/50 border border-[#DED8CC] overflow-hidden rounded-[1px] mb-3 sm:mb-4">
                     <CollectionCoverMedia
                       collectionId={col.id}
                       imagePath={col.imagePath}
                       title={col.title}
-                      className="w-full h-full object-cover transition-opacity duration-300"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
                     />
                   </div>
                   <h3 className="font-serif text-base sm:text-xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors mt-0.5 leading-snug">
                     {col.title}
                   </h3>
-                  <p className="text-xs font-mono text-[#1F211D] font-semibold mt-1.5 sm:mt-2">
+                  <p className="text-xs font-mono text-[#1F211D] font-semibold mt-1.5 sm:mt-2 tabular-nums">
                     {formatPrice(pricing.basePrice)}
                     <span className="hidden sm:inline text-[10px] text-[#F15B3B] ml-2">
                       Save {formatPrice(pricing.savings)}

@@ -127,16 +127,17 @@ export const ProductComposeModal: React.FC<ProductComposeModalProps> = ({
   };
 
   const handleProceedImport = () => {
-    if (!validationResult) {
-      const res = validateComposeYaml(yamlContent, availableCollections);
-      setValidationResult(res);
-      if (!res.isValid && res.validProductsCount === 0) {
-        showToast('Please fix validation errors before proceeding', 'error');
-        return;
-      }
+    const currentResult =
+      !validationResult || !hasValidated
+        ? validateComposeYaml(yamlContent, availableCollections)
+        : validationResult;
+
+    if (!validationResult || !hasValidated) {
+      setValidationResult(currentResult);
+      setHasValidated(true);
     }
 
-    const validProducts = (validationResult?.products || []).filter((p) => p.isValid);
+    const validProducts = currentResult.products.filter((p) => p.isValid);
     if (validProducts.length === 0) {
       showToast('No valid products to import. Please correct YAML errors.', 'error');
       return;
@@ -635,14 +636,19 @@ export const ProductComposeModal: React.FC<ProductComposeModalProps> = ({
             <button
               type="button"
               onClick={handleProceedImport}
-              disabled={!validationResult || validationResult.validProductsCount === 0}
+              disabled={
+                !yamlContent.trim() ||
+                (hasValidated && (!validationResult || validationResult.validProductsCount === 0))
+              }
               className="btn-primary text-xs py-2 px-5 flex items-center gap-2 shadow-lg disabled:opacity-40"
             >
               <Layers className="w-4 h-4" />
               <span>
-                {validationResult?.validProductsCount === 1
-                  ? 'Populate Product Creation'
-                  : `Stage ${validationResult?.validProductsCount || 0} Products into Queue`}
+                {!hasValidated
+                  ? 'Validate & Stage Products'
+                  : validationResult?.validProductsCount === 1
+                    ? 'Populate Product Creation'
+                    : `Stage ${validationResult?.validProductsCount || 0} Products into Queue`}
               </span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>

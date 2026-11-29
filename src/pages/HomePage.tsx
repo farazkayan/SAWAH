@@ -6,7 +6,7 @@ import { FlowButton } from '../components/ui/flow-button';
 import { HeroShowcase } from '../components/home/HeroShowcase';
 import { EditorialMarquee } from '../components/home/EditorialMarquee';
 import { OrbitalFrameExperience } from '../components/home/OrbitalFrameExperience';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { PictureRailGallery, adaptProductsToPictureRailItems } from '../components/ui/picture-rail-gallery';
 import { CuratedCollectionsSection } from '../components/home/CuratedCollectionsSection';
 import { CustomFramingSpotlight } from '../components/home/CustomFramingSpotlight';
@@ -57,43 +57,49 @@ export const HomePage: React.FC = () => {
         ogType="website"
       />
 
-      {/* A. HERO — Restrained Studio Opening & Dynamic Framed Artwork Showcase */}
-      <section className="pt-5 sm:pt-16 pb-10 sm:pb-24" data-testid="hero-section">
+      {/* A. HERO — Art-Directed Studio Opening & Dynamic Framed Artwork Showcase */}
+      <section className="pt-4 sm:pt-14 lg:pt-16 pb-9 sm:pb-20 lg:pb-24" data-testid="hero-section">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-12 lg:gap-16 items-center">
-            <div className="lg:col-span-6 space-y-4 sm:space-y-8">
-              <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.18em] uppercase text-[#77766C]">
-                SAWAH STUDIO · DHAKA
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-12 lg:gap-14 items-center">
+            <div className="lg:col-span-6 space-y-3 sm:space-y-7">
+              <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.2em] uppercase text-[#77766C]">
+                THE FRAME INDEX · DHAKA STUDIO
               </p>
 
-              <h1 className="font-serif text-[40px] sm:text-6xl lg:text-[78px] xl:text-[86px] text-[#1F211D] leading-[0.98] tracking-[-0.015em] font-normal text-balance">
+              <h1 className="font-serif text-[36px] sm:text-6xl lg:text-[74px] xl:text-[84px] text-[#1F211D] leading-[0.98] tracking-[-0.02em] font-normal text-balance">
                 Your photos. <br />
                 <span className="italic font-normal">Given a place.</span>
               </h1>
 
-              <p className="text-sm sm:text-lg text-[#1F211D]/80 font-normal leading-relaxed max-w-lg">
-                Turn the moments worth keeping into something you can live with. Handcrafted ISO A4 frames with 2mm shatterproof acrylic and complimentary glossy photo printing in Dhaka.
+              <p className="text-[13px] sm:text-[17px] text-[#1F211D]/80 font-normal leading-relaxed max-w-lg">
+                Handcrafted ISO A4 frames with 2mm shatterproof acrylic and complimentary glossy photo printing—made to live on your walls in Dhaka.
               </p>
 
-              <div className="pt-1 sm:pt-2 flex flex-wrap items-center gap-2.5 sm:gap-5">
+              {/* Focused CTA Hierarchy: 1 Primary Action + 1 Calm Secondary Route */}
+              <div className="pt-1 sm:pt-2 flex flex-wrap items-center gap-2.5 sm:gap-4">
                 <FlowButton
-                  href="/collections"
-                  text="Curated Collections"
+                  href="/custom-frame"
+                  text="Create Your Frame"
+                  className="!px-5 sm:!px-8"
                 />
 
                 <Link
                   href="/shop"
-                  className="min-h-[44px] px-4 sm:px-6 py-3 sm:py-4 bg-[#FAF8F5] border border-[#1F211D] text-[#1F211D] text-[11px] sm:text-xs font-semibold tracking-[0.12em] uppercase rounded-[2px] hover:bg-white hover:text-[#F15B3B] active:translate-y-[1px] transition-all inline-flex items-center gap-2 cursor-pointer"
+                  className="min-h-[48px] px-4 sm:px-6 py-3.5 bg-[#FAF8F5] border border-[#1F211D] text-[#1F211D] text-[11px] sm:text-xs font-semibold tracking-[0.12em] sm:tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] active:translate-y-[1px] transition-all inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap"
                 >
-                  <span>All Products</span>
+                  <span>Explore Frames</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
+              </div>
 
+              {/* Architectural Studio Facts & Curated Sets Quiet Link */}
+              <div className="pt-3 sm:pt-4 border-t border-[#DED8CC] flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[11px] font-mono tracking-[0.06em] text-[#77766C] tabular-nums">
+                <span>First frame ৳499 · Extra ৳400 · ISO A4</span>
                 <Link
-                  href="/custom-frame"
-                  className="min-h-[44px] px-4 sm:px-6 py-3 sm:py-4 bg-[#FAF8F5] border border-[#DED8CC] hover:border-[#1F211D] text-[#1F211D] text-[11px] sm:text-xs font-semibold tracking-[0.12em] uppercase rounded-[2px] hover:bg-white active:translate-y-[1px] transition-all inline-flex items-center gap-2 cursor-pointer shadow-2xs"
+                  href="/collections"
+                  className="text-[#1F211D] underline underline-offset-4 hover:text-[#F15B3B] transition-colors whitespace-nowrap"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[#F15B3B]" />
-                  <span>Custom Studio</span>
+                  Curated Gallery Sets &rarr;
                 </Link>
               </div>
             </div>

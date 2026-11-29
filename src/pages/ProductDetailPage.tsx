@@ -5,10 +5,10 @@ import { getProductBySlug, getRelatedProducts, getProducts } from '../services/p
 import { useCart } from '../context/CartContext';
 import { FramePreview } from '../components/ui/FramePreview';
 import { ProductCard } from '../components/product/ProductCard';
-import { formatPrice, calculateFramePricing } from '../utils/pricing';
+import { formatPrice, calculateFramePricing, ADVERTISED_BUNDLE_TIERS } from '../utils/pricing';
 import { getProductMediaUrl } from '../utils/media';
 import { clampFrameQuantity, getDisplayProductTitle, isStarterFrameProduct, normalizeFrameQuantity } from '../utils/catalog';
-import { Plus, Minus, Check, ChevronDown, Sparkles, Maximize2, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Minus, Check, ChevronDown, Maximize2, X, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
 import { getProductSchema } from '../data/seo-config';
 
@@ -271,7 +271,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           {/* ======================================================== */}
           {/* LEFT: Product Presentation Column (7 cols)               */}
           {/* ======================================================== */}
-          <div className="lg:col-span-7 space-y-3 sm:space-y-4">
+          <div className="lg:col-span-7 lg:sticky lg:top-24 space-y-3 sm:space-y-4">
             {/* The Framing Stage: Automatic physical frame for cover photograph ONLY; clean mockup for details */}
             <div className="relative border border-[#DED8CC] bg-[#FAF8F5] p-4 sm:p-10 rounded-[2px] flex items-center justify-center min-h-[290px] sm:min-h-[460px] group">
               {/* Expand Button */}
@@ -420,7 +420,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <div className="py-2.5 px-3.5 bg-sage/50 border border-[#DED8CC] rounded-[2px] flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2.5">
                     <span
-                      className={`w-3.5 h-3.5 rounded-full shrink-0 ${
+                      className={`w-3.5 h-3.5 rounded-[1px] shrink-0 ${
                         availableColors[0] === 'white'
                           ? 'bg-white border border-[#DED8CC]'
                           : 'bg-[#181615] border border-white/40'
@@ -455,7 +455,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                         }`}
                       >
                         <span
-                          className={`w-3.5 h-3.5 rounded-full shrink-0 ${
+                          className={`w-3.5 h-3.5 rounded-[1px] shrink-0 ${
                             color === 'white'
                               ? 'bg-white border border-[#DED8CC]'
                               : 'bg-[#181615] border border-white/40'
@@ -557,33 +557,60 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <button
                   type="button"
                   onClick={handleAddToCart}
-                  className="flex-1 h-12 px-4 sm:px-6 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                  className="flex-1 h-12 px-4 sm:px-6 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                 >
                   {addedFeedback ? (
                     <>
-                      <Check className="w-4 h-4 text-[#F15B3B]" />
+                      <Check className="w-4 h-4 text-white" />
                       <span>Added to Bag</span>
                     </>
                   ) : (
-                    <span>Add to Bag — {formatPrice(currentTotal)}</span>
+                    <span className="tabular-nums">Add to Bag — {formatPrice(currentTotal)}</span>
                   )}
                 </button>
               </div>
 
+              {/* Quick Bundle Tier Strip (1–4 frames) */}
+              <div className="grid grid-cols-4 gap-1.5 pt-1" aria-label="Bundle pricing quick selector">
+                {([1, 2, 3, 4] as const).map((tierQty) => {
+                  const isActiveTier = quantity === tierQty;
+                  return (
+                    <button
+                      key={tierQty}
+                      type="button"
+                      onClick={() => setQuantity(tierQty)}
+                      className={`py-2 px-1.5 border rounded-[2px] text-center transition-colors cursor-pointer ${
+                        isActiveTier
+                          ? 'border-[#1F211D] bg-[#1F211D] text-[#F4F0E8]'
+                          : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
+                      }`}
+                    >
+                      <span className={`block text-[10px] font-mono ${isActiveTier ? 'text-[#DED8CC]' : 'text-[#77766C]'}`}>
+                        {tierQty} {tierQty === 1 ? 'frame' : 'frames'}
+                      </span>
+                      <span className="block text-xs font-mono font-semibold tabular-nums mt-0.5">
+                        {formatPrice(ADVERTISED_BUNDLE_TIERS[tierQty])}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
               {/* Dynamic Pricing Note */}
-              <p className="font-mono text-xs text-[#77766C] pt-1">
+              <p className="font-mono text-xs text-[#77766C] pt-0.5 tabular-nums">
                 {getDynamicPricingFeedback(quantity, currentTotal, currentSavings)}
               </p>
             </div>
 
             {/* Custom Photo Mounting Banner Link */}
-            <div className="pt-2 border-t border-[#DED8CC]">
+            <div className="pt-3 border-t border-[#DED8CC]">
               <Link
                 href="/custom-frame"
                 className="text-xs text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1.5 transition-colors font-medium"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#F15B3B]" />
-                <span>Upload your photograph to preview in Custom Frame Studio &rarr;</span>
+                <span className="text-[#F15B3B] font-mono">/</span>
+                <span>Upload your own photograph in Custom Frame Studio</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
 
@@ -781,7 +808,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   setActiveImage(allGalleryImages[prevIdx]);
                 }}
                 aria-label="Previous image"
-                className="absolute left-2 sm:left-4 z-20 min-w-[44px] min-h-[44px] flex items-center justify-center bg-[#252723]/90 hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-full shadow-lg transition-all cursor-pointer hover:scale-105"
+                className="absolute left-2 sm:left-4 z-20 min-w-[44px] min-h-[44px] flex items-center justify-center bg-[#252723]/90 hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-[2px] shadow-lg transition-all cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -835,7 +862,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   setActiveImage(allGalleryImages[nextIdx]);
                 }}
                 aria-label="Next image"
-                className="absolute right-2 sm:right-4 z-20 min-w-[44px] min-h-[44px] flex items-center justify-center bg-[#252723]/90 hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-full shadow-lg transition-all cursor-pointer hover:scale-105"
+                className="absolute right-2 sm:right-4 z-20 min-w-[44px] min-h-[44px] flex items-center justify-center bg-[#252723]/90 hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-[2px] shadow-lg transition-all cursor-pointer"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
@@ -903,7 +930,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           <button
             type="button"
             onClick={handleAddToCart}
-            className="min-h-[44px] px-5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+            className="min-h-[44px] px-5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors flex items-center justify-center gap-2 shrink-0 cursor-pointer"
           >
             {addedFeedback ? (
               <>

@@ -1,4 +1,4 @@
-import { supabase, isSupabaseConfigured } from './supabase';
+import { supabase, isSupabaseConfigured, resolvedUrl, resolvedKey } from './supabase';
 
 const MOCK_PRODUCTS_STORAGE_KEY = 'sawah_admin_mock_products_v2';
 const MOCK_COLLECTIONS_STORAGE_KEY = 'sawah_admin_mock_collections_v2';
@@ -266,7 +266,7 @@ export async function createProduct(payload: Partial<AdminProduct> & { collectio
       name: payload.name || 'Untitled Frame',
       tagline: payload.tagline || null,
       description: payload.description || '',
-      base_price: payload.base_price || 499,
+      base_price: payload.base_price ?? 499,
       status: payload.status || 'draft',
       dimensions: payload.dimensions || '210 × 297 mm',
       finish: payload.finish || 'black',
@@ -297,7 +297,7 @@ export async function createProduct(payload: Partial<AdminProduct> & { collectio
       name: productData.name,
       tagline: productData.tagline || null,
       description: productData.description || '',
-      base_price: productData.base_price || 499,
+      base_price: productData.base_price ?? 499,
       status: productData.status || 'draft',
       dimensions: productData.dimensions || null,
       finish: productData.finish || null,
@@ -409,11 +409,12 @@ export async function uploadMediaAsset(
   }
 
   if (!isSupabaseConfigured()) {
-    const simulatedKey = `products/${Date.now()}-${file.name}`;
+    const blobUrl = URL.createObjectURL(file);
+    const simulatedKey = entityType === 'collection' ? blobUrl : `products/${Date.now()}-${file.name}`;
     const newImage: AdminProductImage = {
       id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       product_id: entityId,
-      storage_key: URL.createObjectURL(file),
+      storage_key: blobUrl,
       alt_text: altText || file.name.replace(/\.webp$/i, ''),
       display_order: 99,
       is_primary: false,
@@ -431,6 +432,13 @@ export async function uploadMediaAsset(
         if (p.images.length === 0) newImage.is_primary = true;
         p.images.push(newImage);
         saveMockProducts(prods);
+      }
+    } else if (entityType === 'collection') {
+      const cols = loadMockCollections();
+      const c = cols.find((col) => col.id === entityId);
+      if (c) {
+        c.cover_image_key = blobUrl;
+        saveMockCollections(cols);
       }
     }
     return { success: true, image: newImage, storageKey: simulatedKey };
@@ -462,7 +470,7 @@ export async function uploadMediaAsset(
     return { success: true, image: newImage, storageKey: simulatedKey, isFallback: true };
   }
 
-  const fnUrl = `${import.meta.env.VITE_SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/product-media-storage`;
+  const fnUrl = `${resolvedUrl.replace(/\/+$/, '')}/functions/v1/product-media-storage`;
 
   try {
     // Step 1: Request presigned upload URL
@@ -470,6 +478,7 @@ export async function uploadMediaAsset(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        apikey: resolvedKey,
         Authorization: `Bearer ${session.access_token}`,
       },
       body: JSON.stringify({
@@ -507,6 +516,7 @@ export async function uploadMediaAsset(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        apikey: resolvedKey,
         Authorization: `Bearer ${session.access_token}`,
       },
       body: JSON.stringify({
@@ -601,13 +611,17 @@ export async function deleteProductImage(imageId: string): Promise<void> {
   }
 
   const { data: { session } } = await supabase.auth.getSession();
-  const fnUrl = `${import.meta.env.VITE_SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/product-media-storage`;
+  if (!session?.access_token) {
+    throw new Error('Active admin session required to remove media.');
+  }
+  const fnUrl = `${resolvedUrl.replace(/\/+$/, '')}/functions/v1/product-media-storage`;
 
   const res = await fetch(fnUrl, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${session?.access_token}`,
+      apikey: resolvedKey,
+      Authorization: `Bearer ${session.access_token}`,
     },
     body: JSON.stringify({
       action: 'delete-image',
@@ -706,7 +720,11 @@ export async function createCollection(payload: Partial<AdminCollection> & { pro
   }
 
   const { product_ids, ...colData } = payload;
+  const requestedStatus: CatalogStatus = colData.status || 'draft';
+  const needsTwoStepPublish = Boolean(colData.is_purchasable) && requestedStatus === 'published';
 
+  // Insert as draft first when creating a published purchasable collection so
+  // collection_products rows exist before validate_purchasable_collection_on_publish runs.
   const { data: newCol, error } = await supabase
     .from('collections')
     .insert({
@@ -717,7 +735,7 @@ export async function createCollection(payload: Partial<AdminCollection> & { pro
       lead_story: colData.lead_story || null,
       curatorial_note: colData.curatorial_note || null,
       cover_image_key: colData.cover_image_key || null,
-      status: colData.status || 'draft',
+      status: needsTwoStepPublish ? 'draft' : requestedStatus,
       featured: !!colData.featured,
       is_purchasable: !!colData.is_purchasable,
       sort_order: colData.sort_order || 0,
@@ -737,7 +755,26 @@ export async function createCollection(payload: Partial<AdminCollection> & { pro
     if (linkErr) throw linkErr;
   }
 
-  return newCol;
+  if (needsTwoStepPublish) {
+    const { data: publishedCol, error: publishErr } = await supabase
+      .from('collections')
+      .update({ status: 'published' })
+      .eq('id', newCol.id)
+      .select()
+      .single();
+    if (publishErr) throw publishErr;
+    return {
+      ...publishedCol,
+      product_count: (product_ids || []).length,
+      product_ids: product_ids || [],
+    };
+  }
+
+  return {
+    ...newCol,
+    product_count: (product_ids || []).length,
+    product_ids: product_ids || [],
+  };
 }
 
 export async function updateCollection(
@@ -748,23 +785,20 @@ export async function updateCollection(
     const cols = loadMockCollections();
     const idx = cols.findIndex((c) => c.id === id);
     if (idx === -1) throw new Error('Collection not found');
-    cols[idx] = { ...cols[idx], ...updates, updated_at: new Date().toISOString() };
+    cols[idx] = {
+      ...cols[idx],
+      ...updates,
+      ...(updates.product_ids !== undefined ? { product_count: updates.product_ids.length } : {}),
+      updated_at: new Date().toISOString(),
+    };
     saveMockCollections(cols);
     return cols[idx];
   }
 
   const { product_ids, ...colData } = updates;
 
-  const { data: updated, error } = await supabase
-    .from('collections')
-    .update(colData)
-    .eq('id', id)
-    .select()
-    .single();
-
-  if (error) throw error;
-
-  if (product_ids !== undefined) {
+  const syncCollectionProducts = async () => {
+    if (product_ids === undefined) return;
     const { error: unlinkErr } = await supabase.from('collection_products').delete().eq('collection_id', id);
     if (unlinkErr) throw unlinkErr;
     if (product_ids.length > 0) {
@@ -776,7 +810,34 @@ export async function updateCollection(
       const { error: relinkErr } = await supabase.from('collection_products').insert(junctionRows);
       if (relinkErr) throw relinkErr;
     }
+  };
+
+  // Sync collection_products BEFORE updating collections when publishing/enabling purchasable
+  // so DB validation sees the updated linked products; otherwise update metadata first.
+  const shouldSyncProductsFirst =
+    product_ids !== undefined && (colData.status === 'published' || colData.is_purchasable === true);
+
+  if (shouldSyncProductsFirst) {
+    await syncCollectionProducts();
   }
 
-  return updated;
+  const { data: updated, error } = await supabase
+    .from('collections')
+    .update(colData)
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error) throw error;
+
+  if (!shouldSyncProductsFirst) {
+    await syncCollectionProducts();
+  }
+
+  return {
+    ...updated,
+    ...(product_ids !== undefined
+      ? { product_count: product_ids.length, product_ids }
+      : {}),
+  };
 }

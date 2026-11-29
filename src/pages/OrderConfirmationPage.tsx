@@ -74,13 +74,13 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4 pb-6 border-b border-[#DED8CC]">
           <div>
-            <span className="index-label text-[#77766C] block mb-1">
+            <span className="index-label text-[#F15B3B] block mb-1">
               ORDER CONFIRMED
             </span>
             <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#1F211D]">
               Thank you for your order.
             </h1>
-            <p className="text-xs text-[#77766C] mt-1.5 font-mono">
+            <p className="text-xs text-[#77766C] mt-1.5 font-mono tabular-nums">
               Reference: <strong className="text-[#1F211D]">{order.orderId}</strong> · {formattedDate}
             </p>
           </div>

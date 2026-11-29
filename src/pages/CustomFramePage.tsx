@@ -320,29 +320,40 @@ export const CustomFramePage: React.FC = () => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
         {/* Editorial Introduction */}
-        <div className="max-w-2xl mb-5 sm:mb-12">
-          <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-1.5 sm:mb-2">
-            <span>CUSTOM STUDIO</span>
-            <span>/</span>
-            <span>A4 PHOTO FRAMING</span>
-          </div>
-          <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-normal text-[#1F211D] tracking-tight leading-[1.08]">
-            Put your photo in the picture.
-          </h1>
-
-          {/* Upload Error Banner */}
-          {uploadError && (
-            <div className="mt-4 p-3 bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2 rounded-[2px]">
-              <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-              <span>{uploadError}</span>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 mb-5 sm:mb-10 pb-5 sm:pb-6 border-b border-[#DED8CC]">
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-1.5 sm:mb-2">
+              <span>CUSTOM STUDIO</span>
+              <span className="text-[#F15B3B]">/</span>
+              <span>A4 PHOTO FRAMING</span>
             </div>
-          )}
+            <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-normal text-[#1F211D] tracking-tight leading-[1.06]">
+              Put your photo in the picture.
+            </h1>
+
+            {/* Upload Error Banner */}
+            {uploadError && (
+              <div className="mt-4 p-3 bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2 rounded-[2px]">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                <span>{uploadError}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="text-xs font-mono text-[#77766C] md:text-right space-y-1 shrink-0">
+            <span className="block text-[#1F211D] font-medium">
+              Glossy A4 Print Included Free
+            </span>
+            <p className="tabular-nums">
+              ৳499 first · ৳400 extra · 2mm Acrylic
+            </p>
+          </div>
         </div>
 
         {/* Studio Layout: 2 Columns on Desktop */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-16 items-start">
           {/* LEFT: Live Interactive Frame Canvas */}
-          <div className="lg:col-span-7 flex flex-col items-center">
+          <div className="lg:col-span-7 lg:sticky lg:top-24 flex flex-col items-center">
             <div className="w-full bg-[#FAF8F5] border border-[#DED8CC] p-3 sm:p-8 flex flex-col items-center justify-center relative min-h-[300px] sm:min-h-[560px] rounded-[2px] shadow-xs">
               <FramingStudioCanvas
                 imageSrc={imageSrc}
@@ -381,10 +392,10 @@ export const CustomFramePage: React.FC = () => {
             {qualityInfo && (
               <div className="mt-3 w-full flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#FAF8F5] border border-[#DED8CC] text-xs text-[#77766C] rounded-[2px]">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${qualityInfo.indicatorColor}`} />
+                  <span className={`w-2 h-2 rounded-[1px] shrink-0 ${qualityInfo.indicatorColor}`} />
                   <span className="font-semibold text-[#1F211D] truncate">{qualityInfo.label}</span>
                   <span className="hidden sm:inline text-[#DED8CC]">·</span>
-                  <span className="hidden sm:inline">{qualityInfo.description}</span>
+                  <span className="hidden sm:inline tabular-nums">{qualityInfo.description}</span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="font-mono text-[10px] text-[#77766C] uppercase">
@@ -555,7 +566,7 @@ export const CustomFramePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full min-h-[48px] py-3.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                    className="w-full min-h-[48px] py-3.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                   >
                     <Upload className="w-4 h-4 stroke-[1.75]" />
                     <span>Choose Your Picture</span>
@@ -791,10 +802,10 @@ export const CustomFramePage: React.FC = () => {
                     type="button"
                     onClick={handleAddToBag}
                     disabled={isAdding}
-                    className="w-full min-h-[48px] py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
+                    className="w-full min-h-[48px] py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
                   >
                     <span>{isAdding ? 'Preparing Frame...' : 'Add to Bag'}</span>
-                    <span className="font-mono ml-1">· {formatPrice(currentTotal)} ({quantity} {quantity === 1 ? 'frame' : 'frames'})</span>
+                    <span className="font-mono ml-1 tabular-nums">· {formatPrice(currentTotal)} ({quantity} {quantity === 1 ? 'frame' : 'frames'})</span>
                   </button>
                 ) : (
                   <button

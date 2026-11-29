@@ -304,7 +304,7 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
 
                 {/* Drag Hint Overlay */}
                 {crop.fitMode === 'fill' && !isDragging && (
-                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-black/55 backdrop-blur-xs text-[10px] text-white/95 rounded-full flex items-center gap-1 whitespace-nowrap opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
+                  <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 px-2.5 py-1 bg-[#1F211D]/80 backdrop-blur-xs text-[10px] font-mono tracking-wider uppercase text-[#FAF8F5] rounded-[2px] flex items-center gap-1.5 whitespace-nowrap opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
                     <Move className="w-2.5 h-2.5" />
                     <span>Drag photo to align</span>
                   </div>
@@ -360,6 +360,11 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
             )}
           </div>
         )}
+      </div>
+
+      {/* Subtle Architectural Dimension Line */}
+      <div className="sr-only sm:not-sr-only sm:absolute sm:bottom-1 sm:left-1/2 sm:-translate-x-1/2 text-[10px] font-mono tracking-[0.16em] uppercase text-[#77766C] tabular-nums whitespace-nowrap pointer-events-none">
+        ISO A4 · {isPortrait ? '210 × 297 MM' : '297 × 210 MM'}
       </div>
     </div>
   );

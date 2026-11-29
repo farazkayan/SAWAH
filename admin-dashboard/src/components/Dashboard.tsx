@@ -14,7 +14,12 @@ import {
   TrendingDown
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { getLocalMonthKey, isCompletedOrderStatus } from '../lib/order-analytics';
+import {
+  calculateTotalBalanceOwed,
+  getLocalMonthKey,
+  isActiveOrderStatus,
+  isCompletedOrderStatus,
+} from '../lib/order-analytics';
 
 interface DashboardProps {
   orders: Order[];
@@ -55,14 +60,14 @@ export function Dashboard({ orders, settings, onOrderClick, onPageChange }: Dash
     },
     { 
       label: 'Pending', 
-      value: orders.filter(o => o.status === 'Pending' || o.status === 'Processing').length, 
+      value: orders.filter(o => isActiveOrderStatus(o.status)).length, 
       icon: Clock, 
       color: 'text-sawah-warning',
       bg: 'bg-sawah-warning/10'
     },
     { 
       label: 'Balance Owed', 
-      value: `৳${orders.reduce((sum, o) => sum + o.balanceDue, 0).toLocaleString()}`, 
+      value: `৳${calculateTotalBalanceOwed(orders).toLocaleString()}`, 
       icon: DollarSign, 
       color: 'text-sawah-warning',
       bg: 'bg-sawah-warning/10'

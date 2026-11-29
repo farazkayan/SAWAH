@@ -54,6 +54,16 @@ export const EditorialMarquee: React.FC<EditorialMarqueeProps> = ({
         {phrases.join('. ')}
       </span>
 
+      {/* Subtle edge vignette masks */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-20 z-10 bg-gradient-to-r from-[#FAF7F2] dark:from-[#171916] to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-20 z-10 bg-gradient-to-l from-[#FAF7F2] dark:from-[#171916] to-transparent"
+      />
+
       {/* Continuously moving track: 2 identical halves for genuinely seamless infinite loop */}
       <div
         className="flex w-max will-change-transform motion-reduce:transform-none motion-reduce:animate-none group-hover/marquee:[animation-play-state:paused] group-focus-within/marquee:[animation-play-state:paused]"
@@ -67,13 +77,15 @@ export const EditorialMarquee: React.FC<EditorialMarqueeProps> = ({
         <div className="flex shrink-0 items-center">
           {repeatedPhrases.map((phrase, idx) => (
             <React.Fragment key={`a-${idx}`}>
-              <span className="px-5 sm:px-8 text-[11px] sm:text-xs font-mono font-medium tracking-[0.22em] text-[#1F211D] dark:text-[#F5F0DC] uppercase whitespace-nowrap">
+              <span className="px-5 sm:px-8 text-[11px] font-mono font-medium tracking-[0.22em] text-[#1F211D] dark:text-[#F5F0DC] uppercase whitespace-nowrap">
                 {phrase}
               </span>
               <span
-                className="inline-block w-1.5 h-1.5 rotate-45 bg-[#F15B3B] shrink-0 opacity-80"
+                className="text-[11px] font-mono text-[#F15B3B]/85 shrink-0"
                 aria-hidden="true"
-              />
+              >
+                /
+              </span>
             </React.Fragment>
           ))}
         </div>
@@ -82,13 +94,15 @@ export const EditorialMarquee: React.FC<EditorialMarqueeProps> = ({
         <div className="flex shrink-0 items-center">
           {repeatedPhrases.map((phrase, idx) => (
             <React.Fragment key={`b-${idx}`}>
-              <span className="px-5 sm:px-8 text-[11px] sm:text-xs font-mono font-medium tracking-[0.22em] text-[#1F211D] dark:text-[#F5F0DC] uppercase whitespace-nowrap">
+              <span className="px-5 sm:px-8 text-[11px] font-mono font-medium tracking-[0.22em] text-[#1F211D] dark:text-[#F5F0DC] uppercase whitespace-nowrap">
                 {phrase}
               </span>
               <span
-                className="inline-block w-1.5 h-1.5 rotate-45 bg-[#F15B3B] shrink-0 opacity-80"
+                className="text-[11px] font-mono text-[#F15B3B]/85 shrink-0"
                 aria-hidden="true"
-              />
+              >
+                /
+              </span>
             </React.Fragment>
           ))}
         </div>

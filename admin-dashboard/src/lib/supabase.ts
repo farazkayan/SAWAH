@@ -22,8 +22,8 @@ function isValidHttpUrl(stringUrl: string): boolean {
   }
 }
 
-const rawUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
-const rawKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+const rawUrl = (import.meta.env?.VITE_SUPABASE_URL || '').trim();
+const rawKey = (import.meta.env?.VITE_SUPABASE_ANON_KEY || '').trim();
 
 export const isSupabaseConfigured = (): boolean => {
   return (
@@ -34,8 +34,8 @@ export const isSupabaseConfigured = (): boolean => {
   );
 };
 
-const resolvedUrl = isValidHttpUrl(rawUrl) ? rawUrl : DEFAULT_SUPABASE_URL;
-const resolvedKey = isSupabaseConfigured() ? rawKey : DEFAULT_ANON_KEY;
+export const resolvedUrl = isValidHttpUrl(rawUrl) ? rawUrl : DEFAULT_SUPABASE_URL;
+export const resolvedKey = isSupabaseConfigured() ? rawKey : DEFAULT_ANON_KEY;
 
 export const supabase: SupabaseClient = createClient(
   resolvedUrl,

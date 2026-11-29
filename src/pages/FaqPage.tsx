@@ -125,17 +125,17 @@ export const FaqPage: React.FC = () => {
       />
 
       {/* Editorial Header */}
-      <section className="pt-16 sm:pt-24 pb-14 border-b border-[#DED8CC]">
-        <div className="max-w-4xl mx-auto px-5 sm:px-8">
+      <section className="pt-10 sm:pt-20 pb-10 sm:pb-14 border-b border-[#DED8CC]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-8">
           <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-3">
             <span>QUESTIONS &amp; ANSWERS</span>
-            <span>/</span>
+            <span className="text-[#F15B3B]">/</span>
             <span>FAQ</span>
           </div>
-          <h1 className="font-serif text-4xl sm:text-6xl font-normal text-[#1F211D] tracking-tight">
+          <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-normal text-[#1F211D] tracking-tight leading-[1.06]">
             Frequently Asked Questions
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-[#1F211D]/80 max-w-2xl leading-relaxed">
+          <p className="mt-4 text-sm sm:text-lg text-[#1F211D]/80 max-w-2xl leading-relaxed">
             Everything you need to know about our handcrafted A4 frames, bundle pricing, photo customization, delivery in Dhaka, and 3-day replacement policy.
           </p>
         </div>
@@ -207,7 +207,7 @@ export const FaqPage: React.FC = () => {
 
             <Link
               href="/contact"
-              className="flex-1 sm:flex-initial min-h-[44px] px-5 sm:px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+              className="flex-1 sm:flex-initial min-h-[44px] px-5 sm:px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
             >
               <span>Contact Page</span>
               <ArrowRight className="w-3.5 h-3.5" />

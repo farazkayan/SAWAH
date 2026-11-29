@@ -44,13 +44,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
   if (isCollection) {
     return (
       <article
-        className="group flex flex-col h-full bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] overflow-hidden transition-all duration-300 hover:border-[#1F211D] hover:shadow-sm"
+        className="gallery-card group flex flex-col h-full bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] overflow-hidden hover:border-[#1F211D]"
         data-testid={`catalog-card-${id}`}
       >
         {/* Editorial Collection Image Stage */}
         <Link
           href={detailUrl}
-          className="relative aspect-square bg-[#EFE9DF] border-b border-[#DED8CC] overflow-hidden cursor-pointer flex items-center justify-center p-3 sm:p-8"
+          className="relative aspect-square bg-[#EFE9DF] border-b border-[#DED8CC] overflow-hidden cursor-pointer flex items-center justify-center p-3 sm:p-7"
           aria-label={`Explore collection: ${displayTitle}`}
         >
           <CollectionCoverMedia
@@ -59,20 +59,23 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
             title={displayTitle}
             priority={priority}
             products={listing?.includedProducts}
-            className="w-full h-full object-cover transition-opacity duration-300"
+            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
           />
         </Link>
 
         {/* Clean Typographic Information */}
-        <div className="p-3 sm:p-6 flex flex-col justify-between flex-1 bg-[#FAF8F5]">
+        <div className="p-3 sm:p-5 lg:p-6 flex flex-col justify-between flex-1 bg-[#FAF8F5]">
           <div>
-            {listing?.savingsAmount && listing.savingsAmount > 0 && (
-              <div className="flex items-center gap-2 mb-1 sm:mb-2">
-                <span className="text-[10px] font-mono text-[#F15B3B] sm:text-[#77766C] font-medium">
+            <div className="flex items-center justify-between gap-2 mb-1 sm:mb-2">
+              <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.14em] text-[#77766C]">
+                Gallery Set
+              </span>
+              {listing?.savingsAmount && listing.savingsAmount > 0 && (
+                <span className="text-[10px] font-mono text-[#F15B3B] font-medium tabular-nums">
                   Save {formatPrice(listing.savingsAmount)}
                 </span>
-              </div>
-            )}
+              )}
+            </div>
 
             <h3 className="font-serif text-base sm:text-2xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors leading-snug sm:leading-tight break-words">
               <Link href={detailUrl}>
@@ -111,10 +114,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
 
   // 2. Individual Frame Card (Image-First with Code-Generated Frame)
   const compactSpecs = `A4 · ${isLandscape ? 'Landscape' : 'Portrait'}`;
+  const isWhiteFinish = finish === 'white';
 
   return (
     <article
-      className="group flex flex-col h-full bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] overflow-hidden transition-all duration-300 hover:border-[#1F211D] hover:shadow-sm"
+      className="gallery-card group flex flex-col h-full bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] overflow-hidden hover:border-[#1F211D]"
       data-testid={`catalog-card-${id}`}
     >
       {/* 1. Generous Image Presentation Stage */}
@@ -123,11 +127,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
         className="block relative overflow-hidden bg-[#F2EDE4]/70 border-b border-[#DED8CC] cursor-pointer"
         aria-label={`View ${displayTitle} (${compactSpecs})`}
       >
-        <div>
+        <div className="transition-transform duration-500 ease-out group-hover:scale-[1.015]">
           <FramePreview
             src={imagePath}
             alt={displayTitle}
-            finish={finish === 'white' ? 'white' : 'black'}
+            finish={isWhiteFinish ? 'white' : 'black'}
             orientation={isLandscape ? 'landscape' : 'portrait'}
             aspectRatio="stage-editorial"
             priority={priority}
@@ -136,7 +140,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
       </Link>
 
       {/* 2. Editorial Information Hierarchy: Name, Specs, Price, Action */}
-      <div className="p-3 sm:p-6 flex flex-col justify-between flex-1 bg-[#FAF8F5]">
+      <div className="p-3 sm:p-5 lg:p-6 flex flex-col justify-between flex-1 bg-[#FAF8F5]">
         <div>
           {/* Product Name */}
           <h3 className="font-serif text-base sm:text-2xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors leading-snug sm:leading-tight break-words">
@@ -145,10 +149,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
             </Link>
           </h3>
 
-          {/* Compact Specifications */}
-          <p className="text-[10px] sm:text-xs font-mono text-[#77766C] mt-1 sm:mt-1.5 tracking-wider uppercase truncate">
-            {compactSpecs}
-          </p>
+          {/* Compact Specifications with Architectural Finish Swatch */}
+          <div className="mt-1 sm:mt-1.5 flex items-center gap-1.5 min-w-0">
+            <span
+              aria-hidden="true"
+              className={`w-2 h-2 rounded-[1px] shrink-0 ${
+                isWhiteFinish
+                  ? 'bg-white border border-[#1F211D]/25'
+                  : 'bg-[#181615] border border-white/20'
+              }`}
+            />
+            <p className="text-[10px] sm:text-xs font-mono text-[#77766C] tracking-wider uppercase truncate">
+              {compactSpecs}
+            </p>
+          </div>
         </div>
 
         {/* Pricing & Interaction Row */}
@@ -157,7 +171,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
             <span className="text-sm sm:text-lg font-mono font-semibold text-[#1F211D] tabular-nums">
               {formatPrice(price)}
             </span>
-            <span className="hidden sm:inline text-[10px] text-[#77766C] font-mono">
+            <span className="hidden sm:inline text-[10px] text-[#77766C] font-mono tabular-nums">
               (৳400 in sets)
             </span>
           </div>

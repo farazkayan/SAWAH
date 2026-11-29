@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useCart } from '../../context/CartContext';
 import { useRouter } from '../../context/RouterContext';
-import { formatPrice, amountNeededForFreeDelivery } from '../../utils/pricing';
+import { formatPrice, amountNeededForFreeDelivery, FREE_DELIVERY_THRESHOLD } from '../../utils/pricing';
 import { clampFrameQuantity, normalizeFrameQuantity } from '../../utils/catalog';
 import { FramePreview } from '../ui/ProductMedia';
 import { X, Minus, Plus, Trash2, ArrowRight } from 'lucide-react';
@@ -130,36 +130,47 @@ export const CartDrawer: React.FC = () => {
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-5 border-b border-[#DED8CC]">
-          <div className="flex items-baseline gap-2.5">
-            <h2 id="cart-drawer-heading" className="text-xl font-serif font-normal text-[#1F211D]">
-              Shopping Bag
-            </h2>
-            <span className="text-xs text-[#77766C] font-mono">
-              ({totalFrames} {totalFrames === 1 ? 'frame' : 'frames'})
+          <div>
+            <span className="block text-[10px] font-mono tracking-[0.16em] uppercase text-[#77766C] mb-0.5">
+              THE FRAME INDEX <span className="text-[#F15B3B]">/</span> BAG
             </span>
+            <div className="flex items-baseline gap-2">
+              <h2 id="cart-drawer-heading" className="text-xl font-serif font-normal text-[#1F211D]">
+                Shopping Bag
+              </h2>
+              <span className="text-xs text-[#77766C] font-mono tabular-nums">
+                ({totalFrames} {totalFrames === 1 ? 'frame' : 'frames'})
+              </span>
+            </div>
           </div>
           <button
             type="button"
             onClick={closeCart}
             aria-label="Close bag"
-            className="w-11 h-11 flex items-center justify-center -mr-2 text-[#77766C] hover:text-[#1F211D] transition-colors cursor-pointer"
+            className="w-10 h-10 flex items-center justify-center -mr-1.5 text-[#77766C] hover:text-[#1F211D] hover:bg-[#FAF8F5] rounded-[2px] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Free Delivery Bar */}
+        {/* Free Delivery Progress Bar */}
         {subtotal > 0 && (
-          <div className="px-4 sm:px-6 py-2.5 bg-[#FAF8F5] border-b border-[#DED8CC] text-xs text-[#1F211D]">
+          <div className="px-4 sm:px-6 py-2.5 bg-[#FAF8F5] border-b border-[#DED8CC] text-xs text-[#1F211D] space-y-1.5">
             {qualifiesForFree ? (
-              <span className="font-medium text-[#1F211D]">
+              <span className="font-medium text-[#1F211D] block">
                 Complimentary delivery across Dhaka unlocked.
               </span>
             ) : (
-              <span className="text-[#77766C]">
+              <span className="text-[#77766C] block tabular-nums">
                 Add <strong className="text-[#1F211D]">{formatPrice(remainingForFreeDelivery)}</strong> more for free Dhaka delivery.
               </span>
             )}
+            <div className="w-full h-[2px] bg-[#DED8CC] overflow-hidden">
+              <div
+                className="h-full bg-[#F15B3B] transition-all duration-300"
+                style={{ width: `${Math.min(100, Math.round((subtotal / FREE_DELIVERY_THRESHOLD) * 100))}%` }}
+              />
+            </div>
           </div>
         )}
 
@@ -291,7 +302,7 @@ export const CartDrawer: React.FC = () => {
             <button
               type="button"
               onClick={handleCheckout}
-              className="w-full min-h-[48px] py-3.5 px-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+              className="w-full min-h-[48px] py-3.5 px-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs tabular-nums"
             >
               <span>Proceed to Checkout · {formatPrice(subtotal)}</span>
               <ArrowRight className="w-3.5 h-3.5" />

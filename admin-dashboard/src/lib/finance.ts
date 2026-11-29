@@ -65,6 +65,19 @@ export async function addFinanceEntry(
       .single();
 
     if (error) throw error;
+
+    const createdEntry: FinanceEntry = {
+      id: record.id,
+      amount: Number(record.amount),
+      description: record.description,
+      investor: record.investor || undefined,
+      date: Number(record.entry_date),
+      createdBy: record.created_by,
+    };
+    const next = [createdEntry, ...(cachedFinance[type].length > 0 ? cachedFinance[type] : getLocalFinance(type)).filter(e => e.id !== createdEntry.id)];
+    cachedFinance[type] = next;
+    saveLocalFinance(type, next);
+    notifyFinanceListeners(type, next);
     return record.id;
   }
 
@@ -78,8 +91,11 @@ export async function addFinanceEntry(
     createdBy: 'Admin',
   };
 
-  const existing = getLocalFinance(type);
-  saveLocalFinance(type, [newEntry, ...existing]);
+  const existing = cachedFinance[type].length > 0 ? cachedFinance[type] : getLocalFinance(type);
+  const next = [newEntry, ...existing];
+  cachedFinance[type] = next;
+  saveLocalFinance(type, next);
+  notifyFinanceListeners(type, next);
   return entryId;
 }
 
@@ -92,8 +108,11 @@ export async function deleteFinanceEntry(
     if (error) throw error;
   }
 
-  const existing = getLocalFinance(type);
-  saveLocalFinance(type, existing.filter(e => e.id !== id));
+  const existing = cachedFinance[type].length > 0 ? cachedFinance[type] : getLocalFinance(type);
+  const remaining = existing.filter(e => e.id !== id);
+  cachedFinance[type] = remaining;
+  saveLocalFinance(type, remaining);
+  notifyFinanceListeners(type, remaining);
 }
 
 type FinanceType = 'reinvestments' | 'withdrawals' | 'investments';
@@ -238,6 +257,21 @@ export async function logDistribution(
       .single();
 
     if (error) throw error;
+
+    const createdDist: DistributionRecord = {
+      id: record.id,
+      date: Number(record.entry_date),
+      period: record.period,
+      farazAmount: Number(record.faraz_amount),
+      arifeenAmount: Number(record.arifeen_amount),
+      netProfit: Number(record.net_profit),
+      createdBy: record.created_by,
+    };
+    const existing = cachedDistributions.length > 0 ? cachedDistributions : getLocalDistributions();
+    const next = [createdDist, ...existing.filter(d => d.id !== createdDist.id)];
+    cachedDistributions = next;
+    saveLocalDistributions(next);
+    notifyDistributionsListeners(next);
     return record.id;
   }
 
@@ -251,9 +285,22 @@ export async function logDistribution(
     createdBy: 'Admin',
   };
 
-  const existing = getLocalDistributions();
-  saveLocalDistributions([newDist, ...existing]);
+  const existing = cachedDistributions.length > 0 ? cachedDistributions : getLocalDistributions();
+  const next = [newDist, ...existing];
+  cachedDistributions = next;
+  saveLocalDistributions(next);
+  notifyDistributionsListeners(next);
   return recordId;
+}
+
+function notifyDistributionsListeners(records: DistributionRecord[]) {
+  for (const listener of distributionsListeners) {
+    try {
+      listener(records);
+    } catch (err) {
+      console.error('Error invoking distribution listener:', err);
+    }
+  }
 }
 
 type DistributionsListener = (records: DistributionRecord[]) => void;

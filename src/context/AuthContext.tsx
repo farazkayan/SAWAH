@@ -208,6 +208,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signOut = async () => {
     if (!isSupabaseConfigured()) return;
     await supabase.auth.signOut();
+    setSession(null);
     setUser(null);
     setProfile(null);
     setAddresses([]);
@@ -370,20 +371,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const updateProfile = async (updates: Partial<CustomerProfile>) => {
     if (!user || !isSupabaseConfigured()) return;
     try {
+      const payload: Record<string, any> = {
+        id: user.id,
+        email: profile?.email || user.email || '',
+        updated_at: new Date().toISOString(),
+      };
+      if (updates.fullName !== undefined) payload.full_name = updates.fullName;
+      if (updates.phone !== undefined) payload.phone = updates.phone;
+      if (updates.defaultCityZone !== undefined) payload.default_city_zone = updates.defaultCityZone;
+      if (updates.defaultAddress !== undefined) payload.default_address = updates.defaultAddress;
+
       const { error } = await supabase
         .from('customer_profiles')
-        .update({
-          full_name: updates.fullName,
-          phone: updates.phone,
-          default_city_zone: updates.defaultCityZone,
-          default_address: updates.defaultAddress,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', user.id);
+        .upsert(payload, { onConflict: 'id' });
 
       if (error) throw error;
 
-      setProfile((prev) => (prev ? { ...prev, ...updates } : null));
+      setProfile((prev) => ({
+        id: user.id,
+        email: prev?.email || user.email || '',
+        fullName: prev?.fullName || '',
+        phone: prev?.phone || '',
+        defaultCityZone: prev?.defaultCityZone,
+        defaultAddress: prev?.defaultAddress,
+        ...updates,
+      }));
     } catch (err) {
       console.error('Error updating profile:', err);
       throw err;

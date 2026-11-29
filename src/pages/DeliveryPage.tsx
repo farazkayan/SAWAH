@@ -29,17 +29,17 @@ export const DeliveryPage: React.FC = () => {
       />
 
       {/* Editorial Header */}
-      <section className="pt-16 sm:pt-24 pb-14 border-b border-[#DED8CC]">
-        <div className="max-w-4xl mx-auto px-5 sm:px-8">
+      <section className="pt-10 sm:pt-20 pb-10 sm:pb-14 border-b border-[#DED8CC]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-8">
           <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-3">
             <span>DELIVERY &amp; CARE</span>
-            <span>/</span>
+            <span className="text-[#F15B3B]">/</span>
             <span>STANDARDS</span>
           </div>
-          <h1 className="font-serif text-4xl sm:text-6xl font-normal text-[#1F211D] tracking-tight">
+          <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-normal text-[#1F211D] tracking-tight leading-[1.06]">
             Delivery &amp; Policy Standards
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-[#1F211D]/80 max-w-2xl leading-relaxed">
+          <p className="mt-4 text-sm sm:text-lg text-[#1F211D]/80 max-w-2xl leading-relaxed">
             Every frame is handcrafted in Dhaka, wrapped in shock-absorbing protective foam, and delivered securely across Dhaka with Cash on Delivery (COD). Handcrafted and assembled with care in Dhaka.
           </p>
         </div>

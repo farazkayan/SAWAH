@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useCustomerAuth } from '../context/AuthContext';
 import { useRouter } from '../context/RouterContext';
 import { CustomerOrder, OrderStatus, OrderStatusHistoryEntry } from '../types';
@@ -162,31 +162,45 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
 
   // Handle Resend Cooldown
   useEffect(() => {
-    let t: NodeJS.Timeout;
+    let t: ReturnType<typeof setTimeout> | undefined;
     if (resendCooldown > 0) {
       t = setTimeout(() => setResendCooldown((c) => c - 1), 1000);
     }
-    return () => clearTimeout(t);
+    return () => {
+      if (t) clearTimeout(t);
+    };
   }, [resendCooldown]);
 
+  const detailRequestIdRef = useRef(0);
+
   // Fetch detailed selected order with status history
-  const loadOrderDetail = useCallback(async (orderId: string) => {
-    setDetailLoading(true);
+  const loadOrderDetail = useCallback(async (orderId: string, silent = false) => {
+    const requestId = ++detailRequestIdRef.current;
+    if (!silent) {
+      setDetailLoading(true);
+    }
     try {
       const order = await getOrderById(orderId);
-      setSelectedOrder(order);
+      if (requestId === detailRequestIdRef.current) {
+        setSelectedOrder(order);
+      }
     } catch (err) {
       console.warn('Failed to load order detail:', err);
     } finally {
-      setDetailLoading(false);
+      if (requestId === detailRequestIdRef.current) {
+        setDetailLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     if (selectedOrderId) {
-      loadOrderDetail(selectedOrderId);
+      setSelectedOrder((prev) => (prev?.id === selectedOrderId ? prev : null));
+      loadOrderDetail(selectedOrderId, false);
     } else {
+      detailRequestIdRef.current += 1;
       setSelectedOrder(null);
+      setDetailLoading(false);
     }
   }, [selectedOrderId, loadOrderDetail]);
 
@@ -194,7 +208,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
   useEffect(() => {
     if (!selectedOrderId) return;
     const unsubscribe = subscribeToCustomerOrder(selectedOrderId, () => {
-      loadOrderDetail(selectedOrderId);
+      loadOrderDetail(selectedOrderId, true);
     });
     return () => {
       unsubscribe();
@@ -458,7 +472,13 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
             Welcome, {profile?.fullName || user.email?.split('@')[0]}
           </h1>
           <p className="text-xs text-[#77766C] mt-1">
-            {user.email} • Member since {new Date(user.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+            {user.email}
+            {(() => {
+              const d = user.created_at ? new Date(user.created_at) : null;
+              return d && !Number.isNaN(d.getTime())
+                ? ` • Member since ${d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`
+                : '';
+            })()}
           </p>
         </div>
 
@@ -616,10 +636,32 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
 
                     {selectedOrder.trackingNumber && (
                       <button
-                        onClick={() => {
-                          navigator.clipboard.writeText(selectedOrder.trackingNumber || '');
-                          setCopiedTracking(true);
-                          setTimeout(() => setCopiedTracking(false), 2000);
+                        onClick={async () => {
+                          const tracking = selectedOrder.trackingNumber || '';
+                          if (!tracking) return;
+                          let copied = false;
+                          try {
+                            await navigator.clipboard.writeText(tracking);
+                            copied = true;
+                          } catch {
+                            try {
+                              const el = document.createElement('textarea');
+                              el.value = tracking;
+                              el.setAttribute('readonly', '');
+                              el.style.position = 'fixed';
+                              el.style.opacity = '0';
+                              document.body.appendChild(el);
+                              el.select();
+                              copied = document.execCommand('copy');
+                              document.body.removeChild(el);
+                            } catch {
+                              copied = false;
+                            }
+                          }
+                          if (copied) {
+                            setCopiedTracking(true);
+                            setTimeout(() => setCopiedTracking(false), 2000);
+                          }
                         }}
                         className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#77766C] hover:text-[#1F211D] cursor-pointer"
                       >

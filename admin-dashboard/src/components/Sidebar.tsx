@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../lib/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface SidebarProps {
   currentPage: string;
@@ -34,9 +34,6 @@ export function Sidebar({ currentPage, onPageChange }: SidebarProps) {
   const { logout, user } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
-  const [catalogExpanded, setCatalogExpanded] = useState(
-    currentPage.startsWith('product') || currentPage.startsWith('collection')
-  );
 
   const isCatalogActive =
     currentPage === 'products' ||
@@ -45,6 +42,14 @@ export function Sidebar({ currentPage, onPageChange }: SidebarProps) {
     currentPage === 'collections' ||
     currentPage === 'collection-new' ||
     currentPage === 'collection-edit';
+
+  const [catalogExpanded, setCatalogExpanded] = useState(isCatalogActive);
+
+  useEffect(() => {
+    if (isCatalogActive) {
+      setCatalogExpanded(true);
+    }
+  }, [isCatalogActive]);
 
   const orderMenuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },

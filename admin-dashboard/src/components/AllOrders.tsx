@@ -181,8 +181,8 @@ export function AllOrders({ orders, onOrderClick, title, showUrgency, showStats 
     }
   };
 
-  const revenue = calculateTotalRevenue(orders);
-  const avgValue = calculateAverageOrderValue(orders);
+  const revenue = calculateTotalRevenue(filteredOrders);
+  const avgValue = calculateAverageOrderValue(filteredOrders);
 
   return (
     <div className="space-y-8 pb-12">
@@ -265,7 +265,7 @@ export function AllOrders({ orders, onOrderClick, title, showUrgency, showStats 
             </div>
             <div>
               <p className="label font-bold">Total Orders</p>
-              <h3 className="text-2xl font-serif">{orders.length}</h3>
+              <h3 className="text-2xl font-serif">{filteredOrders.length}</h3>
             </div>
           </div>
           <div className="card flex items-center gap-4">
@@ -299,7 +299,12 @@ export function AllOrders({ orders, onOrderClick, title, showUrgency, showStats 
               {paginatedOrders.length > 0 ? (
                 paginatedOrders.map((order) => {
                   const daysOld = Math.floor((Date.now() - order.createdAt) / (1000 * 60 * 60 * 24));
-                  const isUrgent = showUrgency && daysOld >= 3 && (order.status === 'Pending' || order.status === 'Processing');
+                  const isUrgent =
+                    showUrgency &&
+                    daysOld >= 3 &&
+                    (order.status === 'Pending' ||
+                      order.status === 'Confirmed' ||
+                      order.status === 'Processing');
 
                   return (
                     <tr 

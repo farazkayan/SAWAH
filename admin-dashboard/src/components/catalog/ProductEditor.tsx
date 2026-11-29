@@ -333,16 +333,18 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
           </button>
           <div>
             <h2 className="text-xl font-serif text-sawah-cream">
-              {productId ? `Edit: ${name || 'Product'}` : 'New Picture Frame'}
+              {effectiveProductId || productId ? `Edit: ${name || 'Product'}` : 'New Picture Frame'}
             </h2>
             <p className="text-xs text-sawah-muted">
-              {productId ? `ID: ${productId}` : 'Create a new handcrafted offering for the catalog.'}
+              {effectiveProductId || productId
+                ? `ID: ${effectiveProductId || productId}`
+                : 'Create a new handcrafted offering for the catalog.'}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
-          {productId && slug && (
+          {(effectiveProductId || productId) && slug && (
             <a
               href={`/products/${slug}`}
               target="_blank"
@@ -498,7 +500,20 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
                 <label className="label">Frame Orientation</label>
                 <select
                   value={orientation}
-                  onChange={(e) => setOrientation(e.target.value as FrameOrientation)}
+                  onChange={(e) => {
+                    const nextOrientation = e.target.value as FrameOrientation;
+                    setOrientation(nextOrientation);
+                    const trimmedDim = dimensions.trim();
+                    if (
+                      !trimmedDim ||
+                      trimmedDim === '210 × 297 mm' ||
+                      trimmedDim === '297 × 210 mm'
+                    ) {
+                      setDimensions(
+                        nextOrientation === 'landscape' ? '297 × 210 mm' : '210 × 297 mm'
+                      );
+                    }
+                  }}
                   className="input-field capitalize"
                 >
                   <option value="portrait">Portrait (Vertical)</option>

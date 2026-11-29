@@ -12,6 +12,7 @@ import {
 import { Package, User, MapPin, Truck, DollarSign, Save, Search, Sparkles } from 'lucide-react';
 import { toast } from '../lib/toast';
 import { Order, PaymentStatus } from '../types';
+import { normalizeOrderPayment } from '../lib/order-analytics';
 
 interface NewOrderProps {
   onSuccess: () => void;
@@ -121,7 +122,12 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
   // Derived Values
   const totalPrice = formData.quantity * formData.unitPrice;
   const grandTotal = totalPrice + formData.deliveryCharge;
-  const balanceDue = grandTotal - formData.amountReceived;
+  const normalizedPayment = normalizeOrderPayment(
+    grandTotal,
+    formData.paymentStatus,
+    formData.amountReceived
+  );
+  const balanceDue = normalizedPayment.balanceDue;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -130,6 +136,8 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
       const packagingChecklist = new Array(packagingItems.length).fill(false);
       const newOrder = await createOrder({
         ...formData,
+        paymentStatus: normalizedPayment.paymentStatus,
+        amountReceived: normalizedPayment.amountReceived,
         totalPrice,
         grandTotal,
         balanceDue,
@@ -148,12 +156,16 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
       
       try {
         const errObj = JSON.parse(err.message);
-        if (errObj.error.includes('permission')) {
-          msg = 'Access denied. You may need to refresh or re-login to update your admin permissions.';
+        if (typeof errObj?.error === 'string') {
+          if (errObj.error.includes('permission')) {
+            msg = 'Access denied. You may need to refresh or re-login to update your admin permissions.';
+          } else {
+            msg = errObj.error;
+          }
         } else {
-          msg = errObj.error;
+          msg = err?.message || 'Something went wrong while saving the order.';
         }
-      } catch (e) {
+      } catch {
         if (err?.message?.includes('Authentication required')) {
           msg = 'You must be logged in to create an order. Please refresh the page.';
         } else if (err?.message?.includes('permission')) {
@@ -171,6 +183,26 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+
+    if (name === 'paymentStatus') {
+      const nextStatus = value as PaymentStatus;
+      setFormData(prev => {
+        const nextGrandTotal = prev.quantity * prev.unitPrice + prev.deliveryCharge;
+        const synced = normalizeOrderPayment(nextGrandTotal, nextStatus, prev.amountReceived);
+        return {
+          ...prev,
+          paymentStatus: nextStatus,
+          amountReceived:
+            nextStatus === 'Paid'
+              ? nextGrandTotal
+              : nextStatus === 'Unpaid'
+                ? 0
+                : synced.amountReceived,
+        };
+      });
+      return;
+    }
+
     if (name === 'quantity' || name === 'unitPrice' || name === 'deliveryCharge' || name === 'amountReceived') {
       const parsed = value === '' ? 0 : Number(value);
       const safeNum = Number.isFinite(parsed)
@@ -180,7 +212,27 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
         : name === 'quantity'
           ? 1
           : 0;
-      setFormData(prev => ({ ...prev, [name]: safeNum }));
+
+      setFormData(prev => {
+        const next = { ...prev, [name]: safeNum };
+        const nextGrandTotal = next.quantity * next.unitPrice + next.deliveryCharge;
+
+        if (name === 'amountReceived') {
+          let nextStatus: PaymentStatus = 'Unpaid';
+          if (safeNum >= nextGrandTotal && nextGrandTotal > 0) {
+            nextStatus = 'Paid';
+          } else if (safeNum > 0) {
+            nextStatus = 'Partially Paid';
+          }
+          return { ...next, paymentStatus: nextStatus };
+        }
+
+        if (prev.paymentStatus === 'Paid') {
+          return { ...next, amountReceived: nextGrandTotal };
+        }
+
+        return next;
+      });
       return;
     }
 

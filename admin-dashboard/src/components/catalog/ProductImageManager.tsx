@@ -423,6 +423,7 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
   // Gallery ordering & cover designation handlers
   const handleSetPrimary = async (imageId: string) => {
     if (!productId) return;
+    const previousImages = images;
     try {
       const targetIndex = images.findIndex((img) => img.id === imageId);
       if (targetIndex === -1) return;
@@ -444,6 +445,7 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
 
       showToast('Cover image updated and moved to first position', 'success');
     } catch (err: any) {
+      onImagesChange(previousImages);
       showToast(`Failed to set cover image: ${err.message}`, 'error');
     }
   };
@@ -453,6 +455,7 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= images.length) return;
 
+    const previousImages = images;
     const newOrder = [...images];
     const [moved] = newOrder.splice(index, 1);
     newOrder.splice(targetIndex, 0, moved);
@@ -466,10 +469,11 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
 
     try {
       await reorderImages(productId, finalSequence.map((img) => img.id));
-      if (finalSequence[0]?.id !== images[0]?.id) {
+      if (finalSequence[0]?.id !== previousImages[0]?.id) {
         await setPrimaryImage(productId, finalSequence[0].id);
       }
     } catch (err: any) {
+      onImagesChange(previousImages);
       showToast(`Failed to save image order: ${err.message}`, 'error');
     }
   };
@@ -488,6 +492,7 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
       setConfirmDeleteImageId(null);
 
       if (finalSequence.length > 0 && productId) {
+        await reorderImages(productId, finalSequence.map((img) => img.id));
         await setPrimaryImage(productId, finalSequence[0].id);
       }
       showToast('Image removed', 'success');

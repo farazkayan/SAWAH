@@ -246,7 +246,7 @@ export const CheckoutPage: React.FC = () => {
       <div className="border-b border-[#DED8CC] pb-5 sm:pb-6 mb-6 sm:mb-10">
         <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-1">
           <span>SAWAH</span>
-          <span>/</span>
+          <span className="text-[#F15B3B]">/</span>
           <span>CHECKOUT</span>
         </div>
         <h1 className="font-serif text-3xl sm:text-5xl font-normal text-[#1F211D] tracking-tight">
@@ -380,8 +380,9 @@ export const CheckoutPage: React.FC = () => {
 
             {/* Recipient */}
             <div className="space-y-4">
-              <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC]">
-                1. CONTACT INFORMATION
+              <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC] flex items-center gap-2">
+                <span className="text-[#F15B3B]">01</span>
+                <span>CONTACT INFORMATION</span>
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -436,8 +437,9 @@ export const CheckoutPage: React.FC = () => {
             {/* Delivery Destination */}
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#DED8CC]">
-                <h2 className="index-label text-[#1F211D]">
-                  2. DELIVERY DESTINATION
+                <h2 className="index-label text-[#1F211D] flex items-center gap-2">
+                  <span className="text-[#F15B3B]">02</span>
+                  <span>DELIVERY DESTINATION</span>
                 </h2>
                 {user && (
                   <span className="text-[11px] text-[#77766C] truncate max-w-full">
@@ -551,14 +553,15 @@ export const CheckoutPage: React.FC = () => {
 
             {/* Delivery Method */}
             <div className="space-y-4">
-              <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC]">
-                3. DELIVERY METHOD
+              <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC] flex items-center gap-2">
+                <span className="text-[#F15B3B]">03</span>
+                <span>DELIVERY METHOD</span>
               </h2>
 
               <div className="p-4 border border-[#1F211D] bg-[#1F211D] text-white rounded-[2px] text-xs">
                 <div className="flex justify-between items-baseline font-semibold">
                   <span>Standard Delivery (Dhaka)</span>
-                  <span className="font-mono text-[11px]">{deliveryFee === 0 ? 'Complimentary' : formatPrice(deliveryFee)}</span>
+                  <span className="font-mono text-[11px] tabular-nums">{deliveryFee === 0 ? 'Complimentary' : formatPrice(deliveryFee)}</span>
                 </div>
                 <p className="text-[11px] text-[#DED8CC] mt-1 leading-relaxed">
                   Estimated 3–5 days (calendar days). Delivery charge of ৳70 is charged separately from the frame price.
@@ -568,13 +571,14 @@ export const CheckoutPage: React.FC = () => {
 
             {/* Payment Method */}
             <div className="space-y-3">
-              <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC]">
-                4. PAYMENT METHOD
+              <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC] flex items-center gap-2">
+                <span className="text-[#F15B3B]">04</span>
+                <span>PAYMENT METHOD</span>
               </h2>
 
               <div className="p-4 border border-[#DED8CC] bg-white rounded-[2px] flex items-start gap-3 text-xs">
-                <div className="w-4 h-4 rounded-full border-2 border-[#1F211D] flex items-center justify-center mt-0.5 shrink-0">
-                  <div className="w-2 h-2 rounded-full bg-[#1F211D]" />
+                <div className="w-4 h-4 rounded-[1px] bg-[#1F211D] text-[#F4F0E8] flex items-center justify-center mt-0.5 shrink-0">
+                  <Check className="w-3 h-3 stroke-[2.5]" />
                 </div>
                 <div className="space-y-1">
                   <span className="font-semibold text-[#1F211D] block">Cash on Delivery (COD)</span>
@@ -600,7 +604,7 @@ export const CheckoutPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openAuthModal('sign-in', '/checkout')}
-                className="w-full min-h-[48px] py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all cursor-pointer shadow-xs flex items-center justify-center gap-2"
+                className="w-full min-h-[48px] py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all cursor-pointer shadow-xs flex items-center justify-center gap-2 tabular-nums"
               >
                 Sign In to Complete Order · {formatPrice(finalTotal)}
               </button>
@@ -609,7 +613,7 @@ export const CheckoutPage: React.FC = () => {
                 <button
                   type="button"
                   disabled
-                  className="w-full min-h-[48px] py-4 bg-[#DED8CC] text-[#77766C] text-xs font-semibold tracking-wider uppercase rounded-[2px] cursor-not-allowed flex items-center justify-center gap-2 select-none"
+                  className="w-full min-h-[48px] py-4 bg-[#DED8CC] text-[#77766C] text-xs font-semibold tracking-wider uppercase rounded-[2px] cursor-not-allowed flex items-center justify-center gap-2 select-none tabular-nums"
                 >
                   Verify Email to Place Order · {formatPrice(finalTotal)}
                 </button>
@@ -621,7 +625,7 @@ export const CheckoutPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full min-h-[48px] py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all disabled:opacity-50 cursor-pointer shadow-xs disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="w-full min-h-[48px] py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all disabled:opacity-50 cursor-pointer shadow-xs disabled:cursor-not-allowed flex items-center justify-center gap-2 tabular-nums"
               >
                 {submitting ? (
                   <>

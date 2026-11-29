@@ -1,13 +1,17 @@
 import { useState, FormEvent } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { useAuth } from '../lib/AuthContext';
 import { Leaf, ShieldAlert } from 'lucide-react';
 import { motion } from 'motion/react';
 
 export function Login() {
+  const { authError } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const displayError = error || authError || '';
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -35,13 +39,13 @@ export function Login() {
     }
 
     try {
-      const { data, error: authError } = await supabase.auth.signInWithPassword({
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
 
-      if (authError) {
-        throw authError;
+      if (signInError) {
+        throw signInError;
       }
 
       if (data?.user) {
@@ -96,8 +100,9 @@ export function Login() {
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="label">Admin Email</label>
+            <label htmlFor="admin-email" className="label">Admin Email</label>
             <input 
+              id="admin-email"
               type="email" 
               className="input-field" 
               placeholder="sawah.life@gmail.com"
@@ -107,8 +112,9 @@ export function Login() {
             />
           </div>
           <div>
-            <label className="label">Password</label>
+            <label htmlFor="admin-password" className="label">Password</label>
             <input 
+              id="admin-password"
               type="password" 
               className="input-field" 
               placeholder="••••••••"
@@ -118,9 +124,9 @@ export function Login() {
             />
           </div>
 
-          {error && (
+          {displayError && (
             <div className="text-sawah-danger text-xs p-3 bg-sawah-danger/10 border border-sawah-danger/20 rounded-md">
-              {error}
+              {displayError}
             </div>
           )}
 

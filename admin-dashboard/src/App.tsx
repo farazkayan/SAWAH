@@ -27,7 +27,11 @@ import { subscribeToOrders } from './lib/orders';
 import { subscribeToSettings } from './lib/settings';
 import { motion, AnimatePresence } from 'motion/react';
 import { StagedProduct } from './lib/yaml-importer/types';
-import { isCompletedOrderStatus } from './lib/order-analytics';
+import {
+  isActiveOrderStatus,
+  isCancelledOrRefundedStatus,
+  isCompletedOrderStatus,
+} from './lib/order-analytics';
 
 type Page = 
   | 'dashboard' 
@@ -164,7 +168,7 @@ function AppContent() {
               )}
               {currentPage === 'pending' && (
                 <AllOrders 
-                  orders={orders.filter(o => o.status === 'Pending' || o.status === 'Processing')} 
+                  orders={orders.filter(o => isActiveOrderStatus(o.status))} 
                   onOrderClick={setSelectedOrder}
                   title="Pending Orders"
                   showUrgency
@@ -180,7 +184,7 @@ function AppContent() {
               )}
               {currentPage === 'cancelled' && (
                 <AllOrders 
-                  orders={orders.filter(o => o.status === 'Cancelled')} 
+                  orders={orders.filter(o => isCancelledOrRefundedStatus(o.status))} 
                   onOrderClick={setSelectedOrder}
                   title="Cancelled Orders"
                 />
@@ -258,6 +262,7 @@ function AppContent() {
       {selectedOrder && (
         <OrderDetail 
           order={selectedOrder} 
+          isEditing={Boolean(editingOrder)}
           onClose={() => setSelectedOrder(null)} 
           onEdit={(order) => { setEditingOrder(order); }}
         />

@@ -3,7 +3,7 @@ import { useRouter, Link } from '../context/RouterContext';
 import { CatalogListing } from '../types';
 import { searchAndFilterCatalogListings } from '../services/product-service';
 import { ProductCard } from '../components/product/ProductCard';
-import { Search, SlidersHorizontal, X, ArrowRight, Sparkles, ChevronDown } from 'lucide-react';
+import { Search, SlidersHorizontal, X, ArrowRight, ChevronDown } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
 import { SITE_URL } from '../data/seo-config';
 
@@ -209,18 +209,18 @@ export const ShopPage: React.FC = () => {
       </section>
 
       {/* 2. Streamlined Controls Bar with Consolidated Filter Menu */}
-      <section className="sticky top-14 sm:top-17 z-30 bg-[#F4F0E8]/95 backdrop-blur-md border-b border-[#DED8CC]">
+      <section className="sticky top-14 sm:top-16 z-30 bg-[#F4F0E8]/95 backdrop-blur-md border-b border-[#DED8CC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 sm:gap-3 py-3 sm:py-3.5">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 sm:gap-3 py-2.5 sm:py-3">
             {/* View Mode & Collections Direct Link */}
             <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-3">
               <div className="flex items-center gap-1 p-1 bg-[#EBE6DC]/80 rounded-[2px] border border-[#DED8CC] max-w-full">
-                <span className="px-2 sm:px-3 min-h-[34px] inline-flex items-center text-[11px] sm:text-xs font-mono font-medium rounded-[1px] bg-[#1F211D] text-white shadow-xs whitespace-nowrap">
+                <span className="px-2.5 sm:px-3 min-h-[32px] sm:min-h-[34px] inline-flex items-center text-[11px] sm:text-xs font-mono font-medium rounded-[1px] bg-[#1F211D] text-white tabular-nums whitespace-nowrap">
                   All ({listings.length})
                 </span>
                 <Link
                   href="/collections"
-                  className="px-2 sm:px-3 min-h-[34px] inline-flex items-center gap-1 text-[11px] sm:text-xs font-mono font-medium rounded-[1px] text-[#1F211D] hover:bg-white/60 transition-colors whitespace-nowrap"
+                  className="px-2.5 sm:px-3 min-h-[32px] sm:min-h-[34px] inline-flex items-center gap-1 text-[11px] sm:text-xs font-mono font-medium rounded-[1px] text-[#1F211D] hover:bg-white/60 transition-colors whitespace-nowrap"
                 >
                   <span>Curated Sets</span>
                   <ArrowRight className="w-3 h-3 text-[#77766C]" />
@@ -235,7 +235,7 @@ export const ShopPage: React.FC = () => {
                   aria-expanded={isFilterOpen}
                   aria-haspopup="dialog"
                   aria-label="Filter catalogue by finish and format"
-                  className={`flex items-center gap-1.5 sm:gap-2 px-3 min-h-[42px] sm:min-h-[38px] border text-xs font-mono transition-colors cursor-pointer rounded-[2px] select-none ${
+                  className={`flex items-center gap-1.5 sm:gap-2 px-3 min-h-[40px] sm:min-h-[38px] border text-xs font-mono transition-colors cursor-pointer rounded-[2px] select-none ${
                     isFilterOpen || activeFilterCount > 0
                       ? 'border-[#1F211D] bg-[#1F211D] text-[#F4F0E8]'
                       : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
@@ -244,7 +244,7 @@ export const ShopPage: React.FC = () => {
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   <span>Filters</span>
                   {activeFilterCount > 0 && (
-                    <span className="w-4 h-4 rounded-full bg-[#F15B3B] text-white text-[10px] font-bold flex items-center justify-center leading-none">
+                    <span className="min-w-[16px] h-4 px-1 rounded-[1px] bg-[#F15B3B] text-white text-[10px] font-bold flex items-center justify-center leading-none tabular-nums">
                       {activeFilterCount}
                     </span>
                   )}
@@ -306,10 +306,10 @@ export const ShopPage: React.FC = () => {
                               }`}
                             >
                               {f.id === 'black' && (
-                                <span className="w-2.5 h-2.5 rounded-full bg-[#1F211D] border border-white/50 shrink-0" />
+                                <span className="w-2.5 h-2.5 rounded-[1px] bg-[#1F211D] border border-white/40 shrink-0" />
                               )}
                               {f.id === 'white' && (
-                                <span className="w-2.5 h-2.5 rounded-full bg-white border border-[#DED8CC] shrink-0" />
+                                <span className="w-2.5 h-2.5 rounded-[1px] bg-white border border-[#DED8CC] shrink-0" />
                               )}
                               <span>{f.label}</span>
                             </button>
@@ -504,8 +504,8 @@ export const ShopPage: React.FC = () => {
         {/* Feature Prompt Banner for Custom Frame Studio */}
         <div className="mt-14 sm:mt-20 border border-[#DED8CC] bg-sage/50 p-6 sm:p-12 flex flex-col sm:flex-row items-center justify-between gap-6 sm:gap-8 rounded-[2px]">
           <div className="space-y-2 text-center sm:text-left max-w-xl">
-            <div className="flex items-center justify-center sm:justify-start gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#F15B3B]">
-              <Sparkles className="w-3.5 h-3.5" />
+            <div className="flex items-center justify-center sm:justify-start gap-2 text-[11px] font-mono tracking-[0.16em] uppercase text-[#77766C]">
+              <span className="text-[#F15B3B]">/</span>
               <span>CUSTOM PHOTO MOUNTING</span>
             </div>
             <h3 className="font-serif text-2xl sm:text-3xl font-normal text-[#1F211D]">
@@ -517,7 +517,7 @@ export const ShopPage: React.FC = () => {
           </div>
           <Link
             href="/custom-frame"
-            className="w-full sm:w-auto px-7 min-h-[48px] bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors shrink-0 inline-flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-7 min-h-[48px] bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors shrink-0 inline-flex items-center justify-center gap-2"
           >
             <span>Create a Frame</span>
             <ArrowRight className="w-3.5 h-3.5" />

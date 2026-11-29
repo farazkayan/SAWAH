@@ -1,4 +1,4 @@
-import { supabase, isSupabaseConfigured } from './supabase';
+import { supabase, isSupabaseConfigured, resolvedUrl, resolvedKey } from './supabase';
 import { Order, OrderStatus } from '../types';
 
 const LOCAL_STORAGE_ORDERS_KEY = 'sawah_admin_orders';
@@ -62,17 +62,15 @@ export async function createOrder(
 
     // 1. Authoritative Edge Function manual order creation (uses service_role atomic transaction)
     try {
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://iwfcwwzbijwanxyucwru.supabase.co';
-      const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
       const { data: { session } } = await supabase.auth.getSession();
-      const authToken = session?.access_token || supabaseKey;
+      const authToken = session?.access_token || resolvedKey;
 
-      const fnUrl = `${supabaseUrl.replace(/\/+$/, '')}/functions/v1/order-operations`;
+      const fnUrl = `${resolvedUrl.replace(/\/+$/, '')}/functions/v1/order-operations`;
       const res = await fetch(fnUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          apikey: supabaseKey,
+          apikey: resolvedKey,
           Authorization: `Bearer ${authToken}`,
         },
         body: JSON.stringify({
@@ -184,7 +182,10 @@ export async function createOrder(
     updatedAt: timestamp,
   };
 
-  saveLocalOrders([fullOrder, ...localOrders]);
+  const nextOrders = [fullOrder, ...localOrders];
+  cachedOrders = nextOrders;
+  saveLocalOrders(nextOrders);
+  notifyOrdersListeners(nextOrders);
   return fullOrder;
 }
 
@@ -194,13 +195,18 @@ export async function updateOrderStatus(
   options?: { courier?: string; trackingNumber?: string }
 ): Promise<void> {
   const timestamp = Date.now();
+  const normalizedCourier =
+    options?.courier !== undefined ? options.courier.trim() || undefined : undefined;
+  const normalizedTracking =
+    options?.trackingNumber !== undefined ? options.trackingNumber.trim() || undefined : undefined;
+
   if (isSupabaseConfigured()) {
     const updatePayload: any = {
       status,
       updated_at: new Date(timestamp).toISOString(),
     };
-    if (options?.courier !== undefined) updatePayload.courier = options.courier;
-    if (options?.trackingNumber !== undefined) updatePayload.tracking_number = options.trackingNumber;
+    if (options?.courier !== undefined) updatePayload.courier = normalizedCourier ?? null;
+    if (options?.trackingNumber !== undefined) updatePayload.tracking_number = normalizedTracking ?? null;
 
     const { error } = await supabase
       .from('orders')
@@ -210,51 +216,68 @@ export async function updateOrderStatus(
     if (error) throw error;
   }
 
-  // Update local cache
-  const local = getLocalOrders();
-  const updated = local.map(o =>
+  // Update in-memory and local cache immediately and notify subscribers
+  const base = cachedOrders.length > 0 ? cachedOrders : getLocalOrders();
+  const updated = base.map((o) =>
     o.id === orderId
       ? {
           ...o,
           status,
-          ...(options?.courier ? { courier: options.courier } : {}),
-          ...(options?.trackingNumber ? { trackingNumber: options.trackingNumber } : {}),
+          ...(options?.courier !== undefined ? { courier: normalizedCourier } : {}),
+          ...(options?.trackingNumber !== undefined ? { trackingNumber: normalizedTracking } : {}),
           updatedAt: timestamp,
         }
       : o
   );
+  cachedOrders = updated;
   saveLocalOrders(updated);
+  notifyOrdersListeners(updated);
 }
 
 export async function updateOrder(orderId: string, orderData: Partial<Order>): Promise<void> {
   const timestamp = Date.now();
+  const sanitizedData: Partial<Order> = {
+    ...orderData,
+    ...(orderData.specialNotes !== undefined
+      ? { specialNotes: orderData.specialNotes.trim() || undefined }
+      : {}),
+    ...(orderData.courier !== undefined
+      ? { courier: orderData.courier.trim() || undefined }
+      : {}),
+    ...(orderData.trackingNumber !== undefined
+      ? { trackingNumber: orderData.trackingNumber.trim() || undefined }
+      : {}),
+  };
+
   if (isSupabaseConfigured()) {
     const dbUpdates: any = {
       updated_at: new Date(timestamp).toISOString(),
     };
 
-    if (orderData.customerName !== undefined) dbUpdates.customer_name = orderData.customerName;
-    if (orderData.phone !== undefined) dbUpdates.phone = orderData.phone;
-    if (orderData.address !== undefined) dbUpdates.address = orderData.address;
-    if (orderData.district !== undefined) dbUpdates.district = orderData.district;
-    if (orderData.productType !== undefined) dbUpdates.product_type = orderData.productType;
-    if (orderData.frameColor !== undefined) dbUpdates.frame_color = orderData.frameColor;
-    if (orderData.designSelected !== undefined) dbUpdates.design_selected = orderData.designSelected;
-    if (orderData.quantity !== undefined) dbUpdates.quantity = orderData.quantity;
-    if (orderData.unitPrice !== undefined) dbUpdates.unit_price = orderData.unitPrice;
-    if (orderData.totalPrice !== undefined) dbUpdates.total_price = orderData.totalPrice;
-    if (orderData.deliveryCharge !== undefined) dbUpdates.delivery_charge = orderData.deliveryCharge;
-    if (orderData.grandTotal !== undefined) dbUpdates.grand_total = orderData.grandTotal;
-    if (orderData.amountReceived !== undefined) dbUpdates.amount_received = orderData.amountReceived;
-    if (orderData.balanceDue !== undefined) dbUpdates.balance_due = orderData.balanceDue;
-    if (orderData.status !== undefined) dbUpdates.status = orderData.status;
-    if (orderData.paymentStatus !== undefined) dbUpdates.payment_status = orderData.paymentStatus;
-    if (orderData.packagingChecklist !== undefined) dbUpdates.packaging_checklist = orderData.packagingChecklist;
-    if (orderData.specialNotes !== undefined) dbUpdates.special_notes = orderData.specialNotes;
-    if (orderData.deliveryMethod !== undefined) dbUpdates.delivery_method = orderData.deliveryMethod;
-    if (orderData.estimatedDeliveryDate !== undefined) dbUpdates.estimated_delivery_date = orderData.estimatedDeliveryDate;
-    if (orderData.courier !== undefined) dbUpdates.courier = orderData.courier;
-    if (orderData.trackingNumber !== undefined) dbUpdates.tracking_number = orderData.trackingNumber;
+    if (sanitizedData.customerName !== undefined) dbUpdates.customer_name = sanitizedData.customerName;
+    if (sanitizedData.phone !== undefined) dbUpdates.phone = sanitizedData.phone;
+    if (sanitizedData.address !== undefined) dbUpdates.address = sanitizedData.address;
+    if (sanitizedData.district !== undefined) dbUpdates.district = sanitizedData.district;
+    if (sanitizedData.productType !== undefined) dbUpdates.product_type = sanitizedData.productType;
+    if (sanitizedData.frameColor !== undefined) dbUpdates.frame_color = sanitizedData.frameColor;
+    if (sanitizedData.designSelected !== undefined) dbUpdates.design_selected = sanitizedData.designSelected;
+    if (sanitizedData.quantity !== undefined) dbUpdates.quantity = sanitizedData.quantity;
+    if (sanitizedData.unitPrice !== undefined) dbUpdates.unit_price = sanitizedData.unitPrice;
+    if (sanitizedData.totalPrice !== undefined) dbUpdates.total_price = sanitizedData.totalPrice;
+    if (sanitizedData.deliveryCharge !== undefined) dbUpdates.delivery_charge = sanitizedData.deliveryCharge;
+    if (sanitizedData.grandTotal !== undefined) dbUpdates.grand_total = sanitizedData.grandTotal;
+    if (sanitizedData.amountReceived !== undefined) dbUpdates.amount_received = sanitizedData.amountReceived;
+    if (sanitizedData.balanceDue !== undefined) dbUpdates.balance_due = sanitizedData.balanceDue;
+    if (sanitizedData.status !== undefined) dbUpdates.status = sanitizedData.status;
+    if (sanitizedData.paymentStatus !== undefined) dbUpdates.payment_status = sanitizedData.paymentStatus;
+    if (sanitizedData.packagingChecklist !== undefined) dbUpdates.packaging_checklist = sanitizedData.packagingChecklist;
+    if (orderData.specialNotes !== undefined) dbUpdates.special_notes = sanitizedData.specialNotes || null;
+    if (sanitizedData.deliveryMethod !== undefined) dbUpdates.delivery_method = sanitizedData.deliveryMethod;
+    if (sanitizedData.estimatedDeliveryDate !== undefined) {
+      dbUpdates.estimated_delivery_date = sanitizedData.estimatedDeliveryDate.trim() || null;
+    }
+    if (orderData.courier !== undefined) dbUpdates.courier = sanitizedData.courier || null;
+    if (orderData.trackingNumber !== undefined) dbUpdates.tracking_number = sanitizedData.trackingNumber || null;
 
     const { error } = await supabase
       .from('orders')
@@ -264,10 +287,12 @@ export async function updateOrder(orderId: string, orderData: Partial<Order>): P
     if (error) throw error;
   }
 
-  // Update local cache
-  const local = getLocalOrders();
-  const updated = local.map(o => o.id === orderId ? { ...o, ...orderData, updatedAt: timestamp } : o);
+  // Update in-memory and local cache immediately and notify subscribers
+  const base = cachedOrders.length > 0 ? cachedOrders : getLocalOrders();
+  const updated = base.map((o) => (o.id === orderId ? { ...o, ...sanitizedData, updatedAt: timestamp } : o));
+  cachedOrders = updated;
   saveLocalOrders(updated);
+  notifyOrdersListeners(updated);
 }
 
 export async function deleteOrder(orderId: string): Promise<void> {
@@ -276,8 +301,11 @@ export async function deleteOrder(orderId: string): Promise<void> {
     if (error) throw error;
   }
 
-  const local = getLocalOrders();
-  saveLocalOrders(local.filter(o => o.id !== orderId));
+  const base = cachedOrders.length > 0 ? cachedOrders : getLocalOrders();
+  const remaining = base.filter((o) => o.id !== orderId);
+  cachedOrders = remaining;
+  saveLocalOrders(remaining);
+  notifyOrdersListeners(remaining);
 }
 
 export async function getOrdersByPhone(phone: string): Promise<Order[]> {

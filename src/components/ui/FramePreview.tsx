@@ -157,25 +157,32 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
     ? 'w-full h-full'
     : aspectRatio === 'raw'
     ? isLandscape
-      ? 'w-[250px] sm:w-[360px] h-auto max-w-[92%]'
-      : 'h-[195px] sm:h-[340px] lg:h-[360px] w-auto max-h-[92%]'
+      ? 'w-[265px] sm:w-[375px] h-auto max-w-[94%]'
+      : 'h-[235px] sm:h-[348px] lg:h-[385px] w-auto max-h-[94%]'
     : isLandscape
     ? 'w-[88%] sm:w-[90%] h-auto max-h-[86%]'
     : 'h-[88%] sm:h-[90%] w-auto max-w-[88%]';
 
   const borderSizeClasses = isGalleryFill
     ? 'border-[6px] sm:border-[8px]'
-    : 'border-[8px] sm:border-[10px] md:border-[11px]';
+    : 'border-[9px] sm:border-[11px] md:border-[12px]';
 
   // Starter catalogue mockups are photos of framed products on walls.
   // Their inner aperture displays the signature SAWAH vector artwork directly.
   const isStarter = isStarterProductMockup(displaySrc);
   const hasCustomUploadedArtwork = Boolean(displaySrc && !isStarter && !imageFailed);
 
+  const cornerHighlight = isBlack
+    ? 'rgba(255, 255, 255, 0.13)'
+    : 'rgba(255, 255, 255, 0.92)';
+  const cornerShade = isBlack
+    ? 'rgba(0, 0, 0, 0.55)'
+    : 'rgba(31, 33, 29, 0.1)';
+
   return (
     <div
       className={`relative w-full overflow-hidden select-none flex items-center justify-center transition-colors duration-300 ${
-        isGalleryFill ? stageClasses : `bg-[#F2EDE4]/70 p-3.5 sm:p-4 md:p-5 ${stageClasses}`
+        isGalleryFill ? stageClasses : `bg-[#EFEAE1]/75 p-4 sm:p-5 md:p-6 ${stageClasses}`
       } ${className}`}
       data-testid="frame-preview-stage"
     >
@@ -185,8 +192,8 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
         className={`relative transition-transform duration-300 ${frameAspectClass} ${frameSizeClasses}`}
         style={{
           boxShadow: isBlack
-            ? '0 2px 5px rgba(20,20,18,0.14), 0 8px 24px -4px rgba(20,20,18,0.28), 0 16px 42px -8px rgba(20,20,18,0.18)'
-            : '0 1px 3px rgba(31,33,29,0.16), 0 6px 20px -2px rgba(31,33,29,0.22), 0 16px 36px -6px rgba(31,33,29,0.16), 0 0 0 1px rgba(31,33,29,0.12)',
+            ? '0 2px 4px rgba(18,18,16,0.18), 8px 14px 28px -6px rgba(18,18,16,0.3), 16px 26px 48px -10px rgba(18,18,16,0.18)'
+            : '0 1px 3px rgba(31,33,29,0.14), 8px 14px 26px -6px rgba(31,33,29,0.2), 14px 22px 42px -10px rgba(31,33,29,0.13), 0 0 0 1px rgba(31,33,29,0.12)',
         }}
       >
         {/* Solid Moulding Structure with authentic contemporary physical profile */}
@@ -195,26 +202,47 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
           data-frame-finish={isBlack ? 'black' : 'white'}
           className={`absolute inset-0 rounded-[1px] transition-colors duration-200 ${
             isBlack
-              ? `bg-[#191A18] ${borderSizeClasses} border-[#191A18]`
+              ? `bg-[#181917] ${borderSizeClasses} border-[#181917]`
               : `bg-[#FAF8F5] ${borderSizeClasses} border-[#FAF8F5] frame-moulding-white`
           }`}
           style={{
-            // Clean edge definition without dirty borders or artificial halos
             outline: isBlack
               ? '1px solid var(--frame-black-outline, rgba(0, 0, 0, 0.85))'
-              : '1px solid var(--frame-white-outline, rgba(31, 33, 29, 0.22))',
+              : '1px solid var(--frame-white-outline, rgba(31, 33, 29, 0.2))',
             boxShadow: isBlack
-              ? 'inset 0 1px 0 rgba(255,255,255,0.09), inset 0 -1px 0 rgba(0,0,0,0.35), inset 1px 0 0 rgba(255,255,255,0.02), inset -1px 0 0 rgba(0,0,0,0.25), var(--frame-black-glow, 0 0 0 transparent)'
-              : 'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(31,33,29,0.08), inset 1px 0 0 rgba(255,255,255,0.6), inset -1px 0 0 rgba(31,33,29,0.06)',
+              ? 'inset 0 1px 0 rgba(255,255,255,0.11), inset 1px 0 0 rgba(255,255,255,0.05), inset 0 -1px 0 rgba(0,0,0,0.48), inset -1px 0 0 rgba(0,0,0,0.34), var(--frame-black-glow, 0 0 0 transparent)'
+              : 'inset 0 1px 0 rgba(255,255,255,0.98), inset 1px 0 0 rgba(255,255,255,0.75), inset 0 -1px 0 rgba(31,33,29,0.1), inset -1px 0 0 rgba(31,33,29,0.08)',
           }}
         >
-          {/* Inner Rabbet Opening: Narrow, Controlled Physical Bevel (No thick black hole or dirty line) */}
+          {/* Subtle 45° mitred corner join highlights (outer moulding craftsmanship) */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-[10px] -left-[10px] w-3.5 h-3.5 opacity-80"
+            style={{ background: `linear-gradient(135deg, ${cornerHighlight} 0%, transparent 55%)` }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-[10px] -right-[10px] w-3.5 h-3.5 opacity-70"
+            style={{ background: `linear-gradient(225deg, ${cornerShade} 0%, transparent 55%)` }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-[10px] -left-[10px] w-3.5 h-3.5 opacity-60"
+            style={{ background: `linear-gradient(45deg, ${cornerShade} 0%, transparent 55%)` }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-[10px] -right-[10px] w-3.5 h-3.5 opacity-85"
+            style={{ background: `linear-gradient(315deg, ${cornerShade} 0%, transparent 55%)` }}
+          />
+
+          {/* Inner Rabbet Opening: Crisp Physical Bevel & Glazed Aperture */}
           <div
             className="relative w-full h-full overflow-hidden bg-[#FAF8F5] flex items-center justify-center rounded-[0.5px]"
             style={{
               boxShadow: isBlack
-                ? 'inset 0 1px 2px rgba(0,0,0,0.22), inset 0 0 0 1px rgba(0,0,0,0.24)'
-                : 'inset 0 1px 1.5px rgba(0,0,0,0.04), inset 0 0 0 1px #E8E3DA',
+                ? 'inset 0 1.5px 3px rgba(0,0,0,0.32), inset 1px 0 2px rgba(0,0,0,0.22), inset 0 0 0 1px rgba(0,0,0,0.28)'
+                : 'inset 0 1.5px 3px rgba(31,33,29,0.1), inset 1px 0 2px rgba(31,33,29,0.06), inset 0 0 0 1px #E4DFD5',
             }}
           >
             {/* 1. Real Uploaded Custom Print Artwork (e.g. from Custom Studio or User Upload) */}
@@ -238,13 +266,13 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
               <FallbackArtwork orientation={effectiveOrientation} />
             )}
 
-            {/* 3. Acrylic Glazing: Subtle Ambient Glint (Artwork remains crisp and unobstructed) */}
+            {/* 3. Acrylic Glazing: Restrained Directional Gallery Sheen */}
             {showGlassSheen && (
               <div
                 className="absolute inset-0 pointer-events-none z-20"
                 style={{
                   background:
-                    'linear-gradient(135deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 20%, transparent 45%)',
+                    'linear-gradient(132deg, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0.025) 26%, transparent 52%)',
                 }}
                 aria-hidden="true"
               />

@@ -79,7 +79,9 @@ export async function updateAdminSettings(settings: AdminSettings): Promise<void
     if (error) throw error;
   }
 
+  cachedSettings = settings;
   saveLocalSettings(settings);
+  notifySettingsListeners(settings);
 }
 
 type SettingsListener = (settings: AdminSettings) => void;
@@ -87,6 +89,16 @@ const settingsListeners = new Set<SettingsListener>();
 let cachedSettings: AdminSettings | null = null;
 let settingsChannel: any = null;
 let isFetchingSettings = false;
+
+function notifySettingsListeners(settings: AdminSettings) {
+  for (const listener of settingsListeners) {
+    try {
+      listener(settings);
+    } catch (err) {
+      console.error('Error invoking settings listener:', err);
+    }
+  }
+}
 
 export async function refreshSettings(): Promise<AdminSettings> {
   if (isFetchingSettings && cachedSettings) {
@@ -96,13 +108,7 @@ export async function refreshSettings(): Promise<AdminSettings> {
   try {
     const current = await getAdminSettings();
     cachedSettings = current;
-    for (const listener of settingsListeners) {
-      try {
-        listener(current);
-      } catch (err) {
-        console.error('Error invoking settings listener:', err);
-      }
-    }
+    notifySettingsListeners(current);
     return current;
   } finally {
     isFetchingSettings = false;

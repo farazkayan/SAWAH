@@ -11,6 +11,7 @@ export interface AdminAuthUser {
 interface AuthContextType {
   user: AdminAuthUser | null;
   loading: boolean;
+  authError: string | null;
   logout: () => Promise<void>;
   isConfigured: boolean;
 }
@@ -37,10 +38,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return true;
     }
   });
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!configured) {
-      // In local dev without Supabase configured yet, check demo session or remain unauthenticated
       try {
         const localAdmin = localStorage.getItem('sawah_admin_session');
         setUser(localAdmin ? JSON.parse(localAdmin) : null);
@@ -51,33 +52,73 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user && session.user.email) {
+    let isMounted = true;
+    let verifyCounter = 0;
+
+    const verifyAdminSession = async (session: { user?: { id: string; email?: string | null } } | null) => {
+      const currentAttempt = ++verifyCounter;
+
+      if (!session?.user || !session.user.email) {
+        if (isMounted && currentAttempt === verifyCounter) {
+          setUser(null);
+          setLoading(false);
+        }
+        return;
+      }
+
+      try {
+        const { data: adminRecord, error: adminCheckError } = await supabase
+          .from('admin_users')
+          .select('id, role')
+          .eq('user_id', session.user.id)
+          .maybeSingle();
+
+        if (!isMounted || currentAttempt !== verifyCounter) return;
+
+        if (adminCheckError || !adminRecord) {
+          await supabase.auth.signOut();
+          if (!isMounted || currentAttempt !== verifyCounter) return;
+          setUser(null);
+          setAuthError('Access restricted: This account is not listed in authorized admin records.');
+          setLoading(false);
+          return;
+        }
+
+        setAuthError(null);
         setUser({
           id: session.user.id,
           uid: session.user.id,
           email: session.user.email,
+          role: adminRecord.role || 'admin',
         });
-      } else {
+        setLoading(false);
+      } catch {
+        if (!isMounted || currentAttempt !== verifyCounter) return;
+        await supabase.auth.signOut().catch(() => {});
         setUser(null);
+        setAuthError('Unable to verify administrator permissions. Please sign in again.');
+        setLoading(false);
       }
-      setLoading(false);
+    };
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      verifyAdminSession(session);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user && session.user.email) {
-        setUser({
-          id: session.user.id,
-          uid: session.user.id,
-          email: session.user.email,
-        });
-      } else {
-        setUser(null);
+      if (!session?.user) {
+        verifyCounter++;
+        if (isMounted) {
+          setUser(null);
+          setLoading(false);
+        }
+        return;
       }
-      setLoading(false);
+      verifyAdminSession(session);
     });
 
     return () => {
+      isMounted = false;
       subscription.unsubscribe();
     };
   }, [configured]);
@@ -87,11 +128,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await supabase.auth.signOut();
     }
     localStorage.removeItem('sawah_admin_session');
+    setAuthError(null);
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, logout, isConfigured: isSupabaseConfigured() }}>
+    <AuthContext.Provider value={{ user, loading, authError, logout, isConfigured: isSupabaseConfigured() }}>
       {children}
     </AuthContext.Provider>
   );

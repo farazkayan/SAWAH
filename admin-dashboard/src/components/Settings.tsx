@@ -55,7 +55,22 @@ export function Settings() {
     if (!settings) return;
     setSaving(true);
     try {
-      await updateAdminSettings(settings);
+      const cleanedPackaging = (settings.packagingItems || [])
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0);
+      const validProductSet = new Set(settings.productTypes);
+      const cleanedProductCosts = Object.fromEntries(
+        Object.entries(settings.productCosts || {}).filter(([key]) => validProductSet.has(key))
+      );
+      const cleanedSettings: AdminSettings = {
+        ...settings,
+        businessName: (settings.businessName || '').trim() || 'Sawah',
+        instagramHandle: (settings.instagramHandle || '').trim().replace(/^@+/, ''),
+        packagingItems: cleanedPackaging,
+        productCosts: cleanedProductCosts,
+      };
+      setSettings(cleanedSettings);
+      await updateAdminSettings(cleanedSettings);
       setSaveSuccess(true);
       toast.success('Settings Saved', 'Your changes have been applied to the dashboard.');
       setTimeout(() => setSaveSuccess(false), 3000);
@@ -102,9 +117,14 @@ export function Settings() {
   const removeItem = (type: 'product' | 'frame' | 'packaging', index: number) => {
     if (!settings) return;
     if (type === 'product') {
+      const removed = settings.productTypes[index];
       const newList = [...settings.productTypes];
       newList.splice(index, 1);
-      setSettings({ ...settings, productTypes: newList });
+      const nextCosts = { ...(settings.productCosts || {}) };
+      if (removed) {
+        delete nextCosts[removed];
+      }
+      setSettings({ ...settings, productTypes: newList, productCosts: nextCosts });
     } else if (type === 'frame') {
       const newList = [...settings.frameColors];
       newList.splice(index, 1);
@@ -205,10 +225,15 @@ export function Settings() {
                 <input 
                   type="text" 
                   className="input-field pl-10"
-                  value={settings.instagramHandle.startsWith('@') ? settings.instagramHandle : `@${settings.instagramHandle}`}
+                  value={
+                    settings.instagramHandle
+                      ? settings.instagramHandle.startsWith('@')
+                        ? settings.instagramHandle
+                        : `@${settings.instagramHandle}`
+                      : ''
+                  }
                   onChange={(e) => {
-                    let val = e.target.value;
-                    if (val.startsWith('@')) val = val.substring(1);
+                    const val = e.target.value.replace(/^@+/, '');
                     setSettings({ ...settings, instagramHandle: val });
                   }}
                   placeholder="sawah.official"

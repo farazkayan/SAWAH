@@ -47,17 +47,17 @@ export const ContactPage: React.FC = () => {
       />
 
       {/* Editorial Header */}
-      <section className="pt-16 sm:pt-24 pb-14 border-b border-[#DED8CC]">
-        <div className="max-w-5xl mx-auto px-5 sm:px-8">
+      <section className="pt-10 sm:pt-20 pb-10 sm:pb-14 border-b border-[#DED8CC]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-8">
           <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-3">
             <span>DIRECT INQUIRIES</span>
-            <span>/</span>
+            <span className="text-[#F15B3B]">/</span>
             <span>CONTACT</span>
           </div>
-          <h1 className="font-serif text-4xl sm:text-6xl font-normal text-[#1F211D] tracking-tight">
+          <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-normal text-[#1F211D] tracking-tight leading-[1.06]">
             Contact Us Directly
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-[#1F211D]/80 max-w-xl leading-relaxed">
+          <p className="mt-4 text-sm sm:text-lg text-[#1F211D]/80 max-w-xl leading-relaxed">
             Handcrafted with care in Dhaka. As an independent founder-led business, we are always available directly to answer questions, discuss custom orders, or assist with your photo uploads.
           </p>
         </div>
@@ -171,7 +171,7 @@ export const ContactPage: React.FC = () => {
 
                   <button
                     type="submit"
-                    className="w-full py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all cursor-pointer shadow-xs"
+                    className="w-full min-h-[48px] py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all cursor-pointer shadow-xs"
                   >
                     Send Message
                   </button>

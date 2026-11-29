@@ -119,12 +119,12 @@ export const CustomFramingSpotlight: React.FC = () => {
           {/* Focused Copy & Direct Action */}
           <div className="lg:col-span-6 space-y-5 sm:space-y-6">
             <p className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#77766C]">
-              Custom Studio
+              CUSTOM STUDIO · DHAKA
             </p>
 
             <h2
               id="custom-framing-heading"
-              className="font-serif text-3xl sm:text-4xl lg:text-5xl text-[#1F211D] font-normal leading-[1.06] tracking-[-0.01em] text-balance"
+              className="font-serif text-3xl sm:text-4xl lg:text-5xl text-[#1F211D] font-normal leading-[1.06] tracking-[-0.015em] text-balance"
             >
               Make something <span className="italic">personal.</span>
             </h2>
@@ -133,7 +133,23 @@ export const CustomFramingSpotlight: React.FC = () => {
               Upload any photograph directly in our Studio, set your portrait or landscape crop, and preview it inside your frame in real time. Every custom order includes complimentary glossy photo paper printing, 2mm shatterproof acrylic glazing, and hand-mounted finishing in Dhaka.
             </p>
 
-            <div className="pt-1 sm:pt-2 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-6">
+            {/* Studio Craft Ledger */}
+            <div className="grid grid-cols-3 gap-3 border-y border-[#DED8CC] dark:border-[#2D302A] py-3.5 text-[11px] font-mono">
+              <div>
+                <span className="block text-[#77766C] uppercase text-[9px] tracking-[0.14em]">Print</span>
+                <span className="text-[#1F211D] font-medium mt-0.5 block">Glossy Included</span>
+              </div>
+              <div className="border-l border-[#DED8CC] dark:border-[#2D302A] pl-3">
+                <span className="block text-[#77766C] uppercase text-[9px] tracking-[0.14em]">Glazing</span>
+                <span className="text-[#1F211D] font-medium mt-0.5 block">2mm Acrylic</span>
+              </div>
+              <div className="border-l border-[#DED8CC] dark:border-[#2D302A] pl-3">
+                <span className="block text-[#77766C] uppercase text-[9px] tracking-[0.14em]">Starting</span>
+                <span className="text-[#1F211D] font-medium mt-0.5 block tabular-nums">৳499 / ৳400+</span>
+              </div>
+            </div>
+
+            <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-6">
               <Link
                 href="/custom-frame"
                 className="min-h-[48px] justify-center px-7 py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all inline-flex items-center gap-2.5 cursor-pointer whitespace-nowrap"
@@ -142,9 +158,12 @@ export const CustomFramingSpotlight: React.FC = () => {
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
 
-              <span className="text-[11px] font-mono text-[#77766C] tabular-nums text-center sm:text-left">
-                From ৳499 · Complimentary glossy print
-              </span>
+              <Link
+                href="/framing-guide"
+                className="text-xs font-mono text-[#77766C] hover:text-[#1F211D] underline underline-offset-4 text-center sm:text-left transition-colors"
+              >
+                Print &amp; DPI Guide &rarr;
+              </Link>
             </div>
           </div>
         </div>
