@@ -176,8 +176,12 @@ export interface CustomerOrder {
   bundleTierLabel?: string;
   shippingAddress: ShippingDetails;
   deliverySpeed: DeliverySpeed;
+  deliveryMethod?: string;
+  district?: string;
   paymentMethod: 'cash_on_delivery' | 'bank_transfer';
   paymentStatus?: 'Unpaid' | 'Partially Paid' | 'Paid';
+  amountReceived?: number;
+  balanceDue?: number;
   status: OrderStatus;
   trackingNumber?: string;
   courier?: string;

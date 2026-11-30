@@ -27,8 +27,10 @@ import {
   XCircle,
   Copy,
   Check,
+  Printer,
 } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
+import { printOrderReceipt } from '../utils/order-receipt';
 
 interface AccountPageProps {
   initialOrderId?: string;
@@ -610,14 +612,24 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
                     </p>
                   </div>
 
-                  <div className="text-left md:text-right">
-                    <p className="text-xs uppercase tracking-wider text-[#77766C]">Total Amount</p>
-                    <p className="text-lg font-semibold text-[#1F211D] font-mono">
-                      {formatPrice(selectedOrder.total)}
-                    </p>
-                    <p className="text-[11px] text-[#77766C]">
-                      {selectedOrder.paymentMethod === 'cash_on_delivery' ? 'Cash on Delivery' : 'Bank Transfer'} • {selectedOrder.paymentStatus || 'Unpaid'}
-                    </p>
+                  <div className="flex flex-col sm:flex-row sm:items-center md:flex-col md:items-end gap-3 text-left md:text-right">
+                    <div>
+                      <p className="text-xs uppercase tracking-wider text-[#77766C]">Total Amount</p>
+                      <p className="text-lg font-semibold text-[#1F211D] font-mono">
+                        {formatPrice(selectedOrder.total)}
+                      </p>
+                      <p className="text-[11px] text-[#77766C]">
+                        {selectedOrder.paymentMethod === 'cash_on_delivery' ? 'Cash on Delivery' : 'Bank Transfer'} • {selectedOrder.paymentStatus || 'Unpaid'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => printOrderReceipt(selectedOrder)}
+                      className="self-start md:self-end px-3 py-1.5 border border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer rounded-[2px]"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>Print Receipt</span>
+                    </button>
                   </div>
                 </div>
 

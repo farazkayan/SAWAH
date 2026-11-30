@@ -566,3 +566,15 @@ html.dark button[aria-label="Expand image view"] svg {
   color: inherit !important;
 }
 
+/* 15. Physical Paper Receipt Invariance (Light & Dark Theme) */
+.sawah-paper-receipt,
+html.dark .sawah-paper-receipt {
+  background-color: #FFFFFF !important;
+  color: #2E3328 !important;
+}
+
+html.dark .sawah-paper-receipt {
+  border-color: #363A32 !important;
+  box-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.75) !important;
+}
+
