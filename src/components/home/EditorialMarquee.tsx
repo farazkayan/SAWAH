@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { m, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { computeParallaxRange } from '../../utils/scroll-motion';
+import { ScrollTargetProgressDriver, useScrollActivated } from '../ui/ScrollMotion';
 
 const IS_SERVER = typeof window === 'undefined';
 
@@ -40,10 +41,8 @@ export const EditorialMarquee: React.FC<EditorialMarqueeProps> = ({
   const [isPaused, setIsPaused] = useState(false);
   const regionRef = useRef<HTMLDivElement>(null);
   const reducedMotion = Boolean(useReducedMotion());
-  const { scrollYProgress } = useScroll({
-    target: regionRef,
-    offset: ['start end', 'end start'],
-  });
+  const scrollActivated = useScrollActivated(reducedMotion);
+  const scrollYProgress = useMotionValue(0.5);
   const [driftStart, driftEnd] = computeParallaxRange(26, reducedMotion || IS_SERVER);
   const scrollDriftX = useTransform(scrollYProgress, [0, 1], [driftStart, driftEnd]);
 
@@ -63,6 +62,13 @@ export const EditorialMarquee: React.FC<EditorialMarqueeProps> = ({
       className={`group/marquee relative w-full overflow-hidden bg-[#FAF7F2] dark:bg-[#171916] border-y border-[#DED8CC] dark:border-[#2D302A] py-3.5 sm:py-4 select-none focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-[#F15B3B] ${className}`}
       data-testid="editorial-marquee"
     >
+      {!IS_SERVER && !reducedMotion && scrollActivated && (
+        <ScrollTargetProgressDriver
+          targetRef={regionRef}
+          offset={['start end', 'end start']}
+          progressValue={scrollYProgress}
+        />
+      )}
       {/* Screen-reader accessible announcement (announced once, clean and non-repeating) */}
       <span className="sr-only">
         {phrases.join('. ')}
@@ -79,7 +85,7 @@ export const EditorialMarquee: React.FC<EditorialMarqueeProps> = ({
       />
 
       {/* Scroll-responsive horizontal drift wrapper */}
-      <motion.div
+      <m.div
         style={IS_SERVER || reducedMotion ? undefined : { x: scrollDriftX }}
         className="will-change-transform"
       >
@@ -126,7 +132,7 @@ export const EditorialMarquee: React.FC<EditorialMarqueeProps> = ({
             ))}
           </div>
         </div>
-      </motion.div>
+      </m.div>
     </div>
   );
 };

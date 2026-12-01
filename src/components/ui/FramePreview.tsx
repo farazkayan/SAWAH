@@ -61,7 +61,7 @@ function FallbackArtwork({ orientation }: { orientation: 'portrait' | 'landscape
         <text x="32" y="194" fontFamily="Georgia, serif" fontSize="8" fill="#1F211D" letterSpacing="0.12em">
           SAWAH
         </text>
-        <text x="76" y="194" fontFamily="monospace" fontSize="5.5" fill="#77766C" letterSpacing="0.16em">
+        <text x="76" y="194" fontFamily="monospace" fontSize="5.5" fill="#6B695E" letterSpacing="0.16em">
           A4 · 297 × 210 MM
         </text>
       </svg>
@@ -87,7 +87,7 @@ function FallbackArtwork({ orientation }: { orientation: 'portrait' | 'landscape
       <text x="38" y="258" fontFamily="Georgia, serif" fontSize="8.5" fill="#1F211D" letterSpacing="0.12em">
         SAWAH
       </text>
-      <text x="122" y="258" fontFamily="monospace" fontSize="5.5" fill="#77766C" letterSpacing="0.16em">
+      <text x="122" y="258" fontFamily="monospace" fontSize="5.5" fill="#6B695E" letterSpacing="0.16em">
         210 × 297 MM
       </text>
     </svg>
@@ -252,6 +252,7 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
                 alt={alt}
                 referrerPolicy="no-referrer"
                 loading={priority ? 'eager' : 'lazy'}
+                fetchPriority={priority ? 'high' : undefined}
                 decoding="async"
                 draggable={false}
                 onError={handleImageError}

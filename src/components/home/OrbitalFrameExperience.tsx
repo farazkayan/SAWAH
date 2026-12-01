@@ -152,7 +152,7 @@ const StaticWallFramePresentation: React.FC = () => {
         {/* Same Brand Message, Craft Details & Direct CTA */}
         <ScrollStaggerGroup className="md:col-span-5 space-y-4 sm:space-y-5">
           <ScrollStaggerItem distance={12}>
-            <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.18em] uppercase text-[#77766C]">
+            <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.18em] uppercase text-[#6B695E]">
               CRAFTED IN DHAKA · ISO A4
             </p>
           </ScrollStaggerItem>
@@ -179,7 +179,7 @@ const StaticWallFramePresentation: React.FC = () => {
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
 
-              <p className="text-[11px] font-mono text-[#77766C] tabular-nums">
+              <p className="text-[11px] font-mono text-[#6B695E] tabular-nums">
                 210 × 297 mm · Shatterproof Acrylic · Ready to Hang
               </p>
             </div>
@@ -204,6 +204,7 @@ const StaticWallFramePresentation: React.FC = () => {
 export const OrbitalFrameExperience: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef(0);
   const { isDark } = useTheme();
 
@@ -212,7 +213,7 @@ export const OrbitalFrameExperience: React.FC = () => {
   const [shouldMountCanvas, setShouldMountCanvas] = useState(false);
   const [webGLFailed, setWebGLFailed] = useState(false);
   const [activeStageIndex, setActiveStageIndex] = useState(0);
-  const [scrubFraction, setScrubFraction] = useState(0);
+  const [reachedFinalWall, setReachedFinalWall] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -285,24 +286,72 @@ export const OrbitalFrameExperience: React.FC = () => {
   useEffect(() => {
     if (!use3DDesktop || typeof window === 'undefined') return;
 
-    const updateProgress = () => {
+    let rafId = 0;
+    let cachedScrollable = 0;
+
+    const measureScrollable = () => {
       const el = trackRef.current;
       if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const scrollable = Math.max(1, el.offsetHeight - window.innerHeight);
-      const next = Math.max(0, Math.min(1, -rect.top / scrollable));
-      progressRef.current = next;
-      const nextIdx = getOrbitalStageIndex(next);
-      setActiveStageIndex((prev) => (prev === nextIdx ? prev : nextIdx));
-      setScrubFraction(next);
+      cachedScrollable = Math.max(1, el.offsetHeight - window.innerHeight);
     };
 
-    updateProgress();
-    window.addEventListener('scroll', updateProgress, { passive: true });
-    window.addEventListener('resize', updateProgress, { passive: true });
+    const runUpdate = () => {
+      rafId = 0;
+      const el = trackRef.current;
+      if (!el) return;
+      if (cachedScrollable <= 0) {
+        cachedScrollable = Math.max(1, el.offsetHeight - window.innerHeight);
+      }
+      const rect = el.getBoundingClientRect();
+      const next = Math.max(0, Math.min(1, -rect.top / cachedScrollable));
+      progressRef.current = next;
+
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${Math.max(0.04, next)})`;
+      }
+
+      const nextIdx = getOrbitalStageIndex(next);
+      setActiveStageIndex((prev) => (prev === nextIdx ? prev : nextIdx));
+      const nextFinal = next >= 0.74;
+      setReachedFinalWall((prev) => (prev === nextFinal ? prev : nextFinal));
+    };
+
+    const scheduleUpdate = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(runUpdate);
+      }
+    };
+
+    const handleResize = () => {
+      cachedScrollable = 0;
+      scheduleUpdate();
+    };
+
+    // Defer initial measurement to rAF so mount never triggers a synchronous forced reflow
+    if (window.scrollY > 0) {
+      scheduleUpdate();
+    }
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && trackRef.current) {
+      ro = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (entry) {
+          cachedScrollable = Math.max(1, entry.contentRect.height - window.innerHeight);
+        }
+      });
+      ro.observe(trackRef.current);
+    } else {
+      measureScrollable();
+    }
+
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
     return () => {
-      window.removeEventListener('scroll', updateProgress);
-      window.removeEventListener('resize', updateProgress);
+      if (rafId) cancelAnimationFrame(rafId);
+      ro?.disconnect();
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', handleResize);
     };
   }, [use3DDesktop]);
 
@@ -322,7 +371,7 @@ export const OrbitalFrameExperience: React.FC = () => {
   };
 
   const activeStage = ORBITAL_STAGES[activeStageIndex] ?? ORBITAL_STAGES[0];
-  const isFinalWallStage = activeStageIndex === 4 || scrubFraction >= 0.74;
+  const isFinalWallStage = activeStageIndex === 4 || reachedFinalWall;
 
   return (
     <section
@@ -341,7 +390,7 @@ export const OrbitalFrameExperience: React.FC = () => {
                 <Suspense
                   fallback={
                     <div className="absolute inset-0 flex items-center justify-center bg-[#F2EDE4] dark:bg-[#1B1D19]">
-                      <span className="text-xs font-mono tracking-[0.18em] uppercase text-[#77766C]">
+                      <span className="text-xs font-mono tracking-[0.18em] uppercase text-[#6B695E]">
                         Preparing Studio Scene…
                       </span>
                     </div>
@@ -356,7 +405,7 @@ export const OrbitalFrameExperience: React.FC = () => {
               </WebGLErrorBoundary>
             ) : (
               <div className="absolute inset-0 flex items-center justify-center bg-[#F2EDE4] dark:bg-[#1B1D19]">
-                <span className="text-xs font-mono tracking-[0.18em] uppercase text-[#77766C]">
+                <span className="text-xs font-mono tracking-[0.18em] uppercase text-[#6B695E]">
                   Preparing Studio Scene…
                 </span>
               </div>
@@ -372,8 +421,8 @@ export const OrbitalFrameExperience: React.FC = () => {
                 <p
                   className={`text-[10px] font-mono tracking-[0.18em] uppercase ${
                     isFinalWallStage && !isDark
-                      ? 'text-[#1F211D]/65'
-                      : 'text-[#77766C] dark:text-[#B4B0A3]'
+                      ? 'text-[#1F211D]/70'
+                      : 'text-[#6B695E] dark:text-[#B4B0A3]'
                   }`}
                 >
                   {activeStage.indexLabel}
@@ -411,13 +460,14 @@ export const OrbitalFrameExperience: React.FC = () => {
                     }`}
                   >
                     <div
-                      className={`h-full transition-transform duration-150 ease-out origin-left ${
+                      ref={progressBarRef}
+                      className={`h-full transition-transform duration-150 ease-out origin-left will-change-transform ${
                         isFinalWallStage && !isDark
                           ? 'bg-[#1F211D]'
                           : 'bg-[#1F211D] dark:bg-[#F5F0DC]'
                       }`}
                       style={{
-                        transform: `scaleX(${Math.max(0.04, scrubFraction)})`,
+                        transform: 'scaleX(0.04)',
                       }}
                     />
                   </div>
@@ -436,14 +486,14 @@ export const OrbitalFrameExperience: React.FC = () => {
                           role="tab"
                           aria-selected={active}
                           onClick={() => jumpToStage(idx)}
-                          className={`text-[10px] font-mono tracking-[0.14em] uppercase transition-colors cursor-pointer whitespace-nowrap ${
+                          className={`min-h-[28px] text-[10px] font-mono tracking-[0.14em] uppercase transition-colors cursor-pointer whitespace-nowrap ${
                             active
                               ? isFinalWallStage && !isDark
                                 ? 'text-[#1F211D] font-semibold'
                                 : 'text-[#1F211D] dark:text-[#F5F0DC] font-semibold'
                               : isFinalWallStage && !isDark
-                              ? 'text-[#1F211D]/50 hover:text-[#1F211D]'
-                              : 'text-[#77766C] dark:text-[#B4B0A3] hover:text-[#1F211D] dark:hover:text-[#F5F0DC]'
+                              ? 'text-[#1F211D]/65 hover:text-[#1F211D]'
+                              : 'text-[#6B695E] dark:text-[#B4B0A3] hover:text-[#1F211D] dark:hover:text-[#F5F0DC]'
                           }`}
                         >
                           0{idx + 1} · {STAGE_SHORT_LABELS[idx]}

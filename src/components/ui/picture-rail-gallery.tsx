@@ -12,26 +12,16 @@ import { Link, useRouter } from '../../context/RouterContext';
 import { Product } from '../../types';
 import { getProductMediaUrl } from '../../utils/media';
 import { formatPrice } from '../../utils/pricing';
+import {
+  PictureRailItem,
+  adaptProductsToPictureRailItems,
+} from '../../utils/picture-rail-adapter';
 import { FramePreview } from './FramePreview';
 import { ScrollReveal } from './ScrollMotion';
 import { ArrowRight, ArrowLeft, ChevronLeft, ChevronRight, X, ExternalLink } from 'lucide-react';
 
-export interface PictureRailItem {
-  id: string;
-  title: string;
-  artist?: string;
-  year?: string | number;
-  image: string;
-  aspect?: number;
-  frame?: 'black' | 'white' | 'oak' | string;
-  mat?: boolean;
-  drop?: number;
-  tag?: string;
-  details?: string[];
-  productId?: string;
-  slug?: string;
-  product?: Product;
-}
+export type { PictureRailItem };
+export { adaptProductsToPictureRailItems };
 
 export interface PictureRailGalleryLabels {
   front?: string;
@@ -522,7 +512,7 @@ function FallbackArt({ aspect }: { aspect: number }) {
           y={isLandscape ? 188 : 258}
           fontFamily="monospace"
           fontSize="6"
-          fill="#77766C"
+          fill="#6B695E"
           letterSpacing="0.16em"
         >
           {isLandscape ? '297 × 210 MM' : '210 × 297 MM'}
@@ -702,7 +692,7 @@ function FrameBack({ item, shape, unit }: { item: PictureRailItem; shape: ItemSh
           }}
         >
           <div className="flex items-center justify-between pb-1 mb-1 border-b border-[#DED8CC]">
-            <p className="uppercase text-[0.68em] tracking-[0.2em] text-[#77766C] font-mono">
+            <p className="uppercase text-[0.68em] tracking-[0.2em] text-[#6B695E] font-mono">
               SAWAH · FRAME SPEC
             </p>
             {item.tag && <span className="text-[0.72em] font-mono text-[#F15B3B] font-semibold">{item.tag}</span>}
@@ -710,7 +700,7 @@ function FrameBack({ item, shape, unit }: { item: PictureRailItem; shape: ItemSh
 
           <p className="font-serif font-normal text-[1.22em] leading-snug">{item.title}</p>
           {(item.artist || item.year) && (
-            <p className="text-[0.85em] text-[#77766C] mt-0.5 font-mono">
+            <p className="text-[0.85em] text-[#6B695E] mt-0.5 font-mono">
               {[item.artist, item.year].filter(Boolean).join(' · ')}
             </p>
           )}
@@ -727,7 +717,7 @@ function FrameBack({ item, shape, unit }: { item: PictureRailItem; shape: ItemSh
           )}
 
           {/* Genuine Signature Seal */}
-          <div className="mt-2 pt-1 border-t border-[#DED8CC] flex items-center justify-between text-[0.7em] text-[#77766C]">
+          <div className="mt-2 pt-1 border-t border-[#DED8CC] flex items-center justify-between text-[0.7em] text-[#6B695E]">
             <span className="font-mono tracking-wider">A4 CONTEMPORARY</span>
             <span className="font-serif italic">Handcrafted</span>
           </div>
@@ -849,14 +839,15 @@ function DetailModal({
 
   useLayoutEffect(() => {
     const fig = figureRef.current;
+    // Batch all DOM layout reads BEFORE writing body overflow to avoid forced reflow
     const src = sourceRect();
+    const targetRect = fig && src && !reduced && src.width > 0 ? fig.getBoundingClientRect() : null;
     closeBtnRef.current?.focus({ preventScroll: true });
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     let anim: Animation | null = null;
-    if (fig && src && !reduced && src.width > 0) {
-      const targetRect = fig.getBoundingClientRect();
+    if (fig && src && targetRect && targetRect.width > 0) {
       const scale = src.width / targetRect.width;
       const dx = src.left + src.width / 2 - (targetRect.left + targetRect.width / 2);
       const dy = src.top + src.height / 2 - (targetRect.top + targetRect.height / 2);
@@ -1038,7 +1029,7 @@ function DetailModal({
             activeAnim ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
           }`}
         >
-          <div className="flex items-center justify-center md:justify-start gap-2 text-xs font-mono tracking-[0.2em] uppercase text-[#77766C]">
+          <div className="flex items-center justify-center md:justify-start gap-2 text-xs font-mono tracking-[0.2em] uppercase text-[#6B695E]">
             <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
             <span>
               {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
@@ -1050,14 +1041,12 @@ function DetailModal({
           </h3>
 
           {metaSubtitle && (
-            <p className="text-xs font-mono tracking-wide text-[#77766C]">{metaSubtitle}</p>
+            <p className="text-xs font-mono tracking-wide text-[#6B695E]">{metaSubtitle}</p>
           )}
 
           {item.tag && (
             <p className="font-serif text-2xl font-normal text-[#1F211D] tabular-nums">{item.tag}</p>
           )}
-
-
 
           {/* Explicit Front / Back View Toggle for effortless mobile touch inspection */}
           <div
@@ -1072,7 +1061,7 @@ function DetailModal({
               className={`min-h-[40px] px-4 py-2 text-[11px] font-mono tracking-[0.14em] uppercase rounded-[1px] transition-colors cursor-pointer ${
                 face === 'front'
                   ? 'bg-[#1F211D] text-[#F4F0E8]'
-                  : 'text-[#77766C] hover:text-[#1F211D]'
+                  : 'text-[#6B695E] hover:text-[#1F211D]'
               }`}
             >
               {labels.front} View
@@ -1084,7 +1073,7 @@ function DetailModal({
               className={`min-h-[40px] px-4 py-2 text-[11px] font-mono tracking-[0.14em] uppercase rounded-[1px] transition-colors cursor-pointer ${
                 face === 'back'
                   ? 'bg-[#1F211D] text-[#F4F0E8]'
-                  : 'text-[#77766C] hover:text-[#1F211D]'
+                  : 'text-[#6B695E] hover:text-[#1F211D]'
               }`}
             >
               {labels.back} &amp; Specs
@@ -1133,8 +1122,11 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
   const isControlled = active !== undefined;
 
   const stageRef = useRef<HTMLDivElement>(null);
+  const stageLeftRef = useRef<number | null>(null);
   const mobileTrackRef = useRef<HTMLDivElement>(null);
   const mobileCardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const mobileCardCentersRef = useRef<number[]>([]);
+  const mobileTrackHalfWidthRef = useRef<number>(0);
   const mobileScrollRafRef = useRef<number>(0);
   const hangRefs = useRef<(HTMLDivElement | null)[]>([]);
   const shadowRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -1220,19 +1212,49 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
     setAutoPlayEnabled(autoplay);
   }, [autoplay]);
 
-  // Measure stage width
-  useLayoutEffect(() => {
+  // Measure stage width via ResizeObserver (avoids synchronous clientWidth forced reflow on mount)
+  useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
-    const measure = (w: number) => setContainerWidth((prev) => (Math.abs(prev - w) < 0.5 ? prev : Math.round(w * 100) / 100));
-    measure(stage.clientWidth);
-    const ro = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (entry) measure(entry.contentRect.width);
+    const measure = (w: number) => {
+      stageLeftRef.current = null;
+      setContainerWidth((prev) => (Math.abs(prev - w) < 0.5 ? prev : Math.round(w * 100) / 100));
+    };
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (entry) measure(entry.contentRect.width);
+      });
+      ro.observe(stage);
+      return () => ro.disconnect();
+    }
+
+    const rafId = requestAnimationFrame(() => {
+      if (stageRef.current) measure(stageRef.current.clientWidth);
     });
-    ro.observe(stage);
-    return () => ro.disconnect();
+    return () => cancelAnimationFrame(rafId);
   }, []);
+
+  // Cache mobile card centers after layout so scroll handling avoids per-card offsetLeft/offsetWidth reads
+  useEffect(() => {
+    if (!isMobileRail || typeof window === 'undefined') {
+      mobileCardCentersRef.current = [];
+      return;
+    }
+    const rafId = requestAnimationFrame(() => {
+      const track = mobileTrackRef.current;
+      if (!track) return;
+      mobileTrackHalfWidthRef.current = track.clientWidth / 2;
+      const centers: number[] = [];
+      for (let i = 0; i < count; i++) {
+        const card = mobileCardRefs.current[i];
+        centers[i] = card ? card.offsetLeft + card.offsetWidth / 2 : 0;
+      }
+      mobileCardCentersRef.current = centers;
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [isMobileRail, count, containerWidth]);
 
   useEffect(() => {
     return () => {
@@ -1536,14 +1558,19 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
         return;
       }
 
-      // Gentle perspective tilt on active frame when cursor hovers
+      // Gentle perspective tilt on active frame when cursor hovers (uses cached stage offset + physics x, zero per-move DOM reflow)
       if (e.pointerType === 'mouse' && ps.id < 0) {
         const curActive = stateRef.current.active ?? stateRef.current.carouselIndex;
-        const btn = btnRefs.current[curActive];
-        if (btn) {
-          const bRect = btn.getBoundingClientRect();
-          if (e.clientX >= bRect.left && e.clientX <= bRect.right) {
-            const relX = clamp((e.clientX - (bRect.left + bRect.width / 2)) / (bRect.width / 2), -1, 1);
+        const activeShape = stateRef.current.shapes[curActive];
+        if (activeShape) {
+          if (stageLeftRef.current === null && stageRef.current) {
+            stageLeftRef.current = stageRef.current.getBoundingClientRect().left;
+          }
+          const stageLeft = stageLeftRef.current ?? 0;
+          const centerX = stageLeft + (sim.x[curActive] ?? curLayout.width / 2);
+          const halfW = (activeShape.w * curLayout.unit) / 2;
+          if (halfW > 0 && e.clientX >= centerX - halfW && e.clientX <= centerX + halfW) {
+            const relX = clamp((e.clientX - centerX) / halfW, -1, 1);
             sim.tty[curActive] = relX * 6;
             startPhysics();
           } else if (sim.tty[curActive] !== 0) {
@@ -1684,26 +1711,27 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       mobileScrollRafRef.current = 0;
       const track = mobileTrackRef.current;
       if (!track) return;
-      const trackCenter = track.scrollLeft + track.clientWidth / 2;
+      const centers = mobileCardCentersRef.current;
+      const halfWidth = mobileTrackHalfWidthRef.current || track.clientWidth / 2;
+      const trackCenter = track.scrollLeft + halfWidth;
       let bestIdx = 0;
       let bestDist = Infinity;
       for (let i = 0; i < count; i++) {
-        const card = mobileCardRefs.current[i];
-        if (!card) continue;
-        const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+        const cardCenter = centers[i];
+        if (cardCenter === undefined) continue;
         const dist = Math.abs(cardCenter - trackCenter);
         if (dist < bestDist) {
           bestDist = dist;
           bestIdx = i;
         }
       }
-      if (bestIdx !== focusIndex) {
+      if (bestIdx !== stateRef.current.carouselIndex) {
         setFocusIndex(bestIdx);
         stateRef.current.carouselIndex = bestIdx;
         setActive(bestIdx);
       }
     });
-  }, [isMobileRail, count, focusIndex, setActive]);
+  }, [isMobileRail, count, setActive]);
 
   const selectIndex = useCallback(
     (idx: number) => {
@@ -1747,7 +1775,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
         <header className="relative z-10 flex flex-col items-center gap-2 px-5 sm:px-6 pt-8 sm:pt-10 text-center">
           {eyebrow && (
             <ScrollReveal distance={12} duration={0.55}>
-              <div className="flex items-center gap-2 text-xs font-mono tracking-[0.24em] uppercase text-[#77766C]">
+              <div className="flex items-center gap-2 text-xs font-mono tracking-[0.24em] uppercase text-[#6B695E]">
                 <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
                 <span>{eyebrow}</span>
               </div>
@@ -1773,6 +1801,15 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
           isMobileRail ? '' : 'touch-pan-y cursor-grab active:cursor-grabbing'
         }`}
         style={isMobileRail ? undefined : { height: layout.stageH, overflowX: 'clip' }}
+        onPointerEnter={
+          isMobileRail
+            ? undefined
+            : () => {
+                if (stageRef.current) {
+                  stageLeftRef.current = stageRef.current.getBoundingClientRect().left;
+                }
+              }
+        }
         onPointerMove={isMobileRail ? undefined : onPointerMove}
         onPointerDown={isMobileRail ? undefined : onPointerDown}
         onPointerUp={isMobileRail ? undefined : (e) => onPointerUp(e, false)}
@@ -1909,7 +1946,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
                       <span
                         data-label
                         className={`whitespace-nowrap rounded-[2px] border border-[#DED8CC] bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-mono leading-none tabular-nums shadow-xs ${
-                          isCurrent ? 'text-[#F15B3B] border-[#1F211D]' : 'text-[#77766C]'
+                          isCurrent ? 'text-[#F15B3B] border-[#1F211D]' : 'text-[#6B695E]'
                         }`}
                       >
                         {isCurrent && (
@@ -2000,7 +2037,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
                     <span
                       data-label
                       className={`absolute whitespace-nowrap rounded-[2px] border border-[#DED8CC] bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-mono leading-none tabular-nums shadow-xs transition-colors ${
-                        isCurrent ? 'text-[#F15B3B] border-[#1F211D]' : 'text-[#77766C]'
+                        isCurrent ? 'text-[#F15B3B] border-[#1F211D]' : 'text-[#6B695E]'
                       }`}
                       style={{ top: topY + frameH + 12, right: 0 }}
                     >
@@ -2174,7 +2211,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
       {/* Carousel Navigation Controls (Arrows & Active Indicator Dots for All Viewports) */}
       {count > 1 && (
         <div
-          className="relative z-10 mt-2 sm:mt-3 flex items-center justify-center gap-1.5 sm:gap-2 px-4"
+          className="relative z-10 mt-2 sm:mt-3 flex items-center justify-center gap-1 sm:gap-2 px-4"
           role="group"
           aria-label={typeof heading === 'string' ? heading : 'Frames'}
         >
@@ -2183,28 +2220,41 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
             aria-label="Previous frame"
             disabled={(carouselActiveIndex ?? 0) <= 0}
             onClick={() => selectIndex((carouselActiveIndex ?? 0) - 1)}
-            className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] inline-flex items-center justify-center text-[#77766C] hover:text-[#1F211D] disabled:opacity-20 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center text-[#6B695E] hover:text-[#1F211D] disabled:opacity-20 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
 
-          <div className="flex items-center gap-0.5 sm:gap-1 flex-wrap justify-center">
-            {items.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-label={item.title}
-                aria-current={carouselActiveIndex === idx}
-                onClick={() => selectIndex(idx)}
-                className="min-h-[32px] px-1 flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-[#F15B3B] cursor-pointer"
-              >
-                <span
-                  className={`h-1.5 rounded-full block transition-[width,background-color] duration-300 motion-reduce:transition-none ${
-                    carouselActiveIndex === idx ? 'w-6 bg-[#1F211D]' : 'w-1.5 bg-[#1F211D]/25 hover:bg-[#1F211D]/45'
-                  }`}
-                />
-              </button>
-            ))}
+          <div
+            className={`flex items-center flex-wrap justify-center ${
+              count > 8 ? 'max-w-[216px] sm:max-w-full' : 'max-w-full'
+            }`}
+          >
+            {items.map((item, idx) => {
+              const isCurrent = carouselActiveIndex === idx;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-label={item.title}
+                  aria-current={isCurrent}
+                  onClick={() => selectIndex(idx)}
+                  className={`group/dot min-w-[24px] w-6 ${
+                    count > 8
+                      ? 'min-h-[28px] h-7 sm:min-h-[36px] sm:h-9'
+                      : 'min-w-[28px] w-7 min-h-[44px] sm:min-w-[24px] sm:w-6 sm:min-h-[36px]'
+                  } flex items-center justify-center rounded-[2px] outline-none focus-visible:ring-2 focus-visible:ring-[#F15B3B] cursor-pointer`}
+                >
+                  <span
+                    className={`h-1.5 w-5 origin-center rounded-full block transition-[transform,background-color] duration-300 motion-reduce:transition-none ${
+                      isCurrent
+                        ? 'scale-x-100 bg-[#1F211D]'
+                        : 'scale-x-[0.3] bg-[#1F211D]/25 group-hover/dot:bg-[#1F211D]/45'
+                    }`}
+                  />
+                </button>
+              );
+            })}
           </div>
 
           <button
@@ -2212,7 +2262,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
             aria-label="Next frame"
             disabled={(carouselActiveIndex ?? 0) >= count - 1}
             onClick={() => selectIndex((carouselActiveIndex ?? 0) + 1)}
-            className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] inline-flex items-center justify-center text-[#77766C] hover:text-[#1F211D] disabled:opacity-20 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center text-[#6B695E] hover:text-[#1F211D] disabled:opacity-20 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -2227,7 +2277,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
               {activeItem ? activeItem.title : caption}
             </p>
             {activeItem && (
-              <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-mono text-[#77766C]">
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-mono text-[#6B695E]">
                 {activeSubtitle && <span>{activeSubtitle}</span>}
                 <button
                   type="button"
@@ -2265,47 +2315,5 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
     </section>
   );
 };
-
-// ---------------------------------------------------------------------------
-// ADAPTER UTILITY
-// ---------------------------------------------------------------------------
-
-/**
- * Transforms SAWAH live published catalog products into PictureRailItems.
- * Enforces SAWAH's established rule: The first image in a product's ordered
- * gallery is ALWAYS its cover image.
- */
-export function adaptProductsToPictureRailItems(products: Product[]): PictureRailItem[] {
-  // Rhythm drops for natural physical gallery hanging aesthetic
-  const drops = [0.04, -0.02, 0.08, 0.02, -0.04, 0.06];
-
-  return products.map((prod, idx) => {
-    const isLandscape = prod.orientation === 'landscape';
-    const isWhite = prod.finish === 'white';
-
-    return {
-      id: prod.id,
-      productId: prod.id,
-      slug: prod.slug,
-      title: prod.name,
-      artist: isWhite ? 'Studio Satin White' : 'Matte Charcoal Black',
-      year: isLandscape ? '297 × 210 MM' : '210 × 297 MM',
-      image: prod.imagePath,
-      aspect: isLandscape ? 297 / 210 : 210 / 297,
-      frame: isWhite ? 'white' : 'black',
-      mat: false,
-      drop: drops[idx % drops.length],
-      tag: formatPrice(prod.basePrice),
-      details: [
-        `A4 ${isLandscape ? 'Landscape' : 'Portrait'}`,
-        prod.dimensions || (isLandscape ? '297 × 210 mm' : '210 × 297 mm'),
-        isWhite ? 'Studio Satin White' : 'Matte Charcoal Black',
-        prod.specs?.glazing || 'Shatterproof Acrylic Front Protection',
-        'Pre-Installed Wall-Hanging Hook',
-      ],
-      product: prod,
-    };
-  });
-}
 
 export default PictureRailGallery;

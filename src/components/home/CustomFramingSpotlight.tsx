@@ -130,7 +130,7 @@ export const CustomFramingSpotlight: React.FC = () => {
           {/* Focused Copy & Direct Action */}
           <ScrollStaggerGroup className="lg:col-span-6 space-y-5 sm:space-y-6">
             <ScrollStaggerItem distance={12}>
-              <p className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#77766C]">
+              <p className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#6B695E]">
                 CUSTOM STUDIO · DHAKA
               </p>
             </ScrollStaggerItem>
@@ -155,15 +155,15 @@ export const CustomFramingSpotlight: React.FC = () => {
               <ScrollRule delay={0.08} />
               <div className="grid grid-cols-3 gap-3 py-3.5 text-[11px] font-mono">
                 <div>
-                  <span className="block text-[#77766C] uppercase text-[9px] tracking-[0.14em]">Print</span>
+                  <span className="block text-[#6B695E] uppercase text-[9px] tracking-[0.14em]">Print</span>
                   <span className="text-[#1F211D] font-medium mt-0.5 block">Glossy Included</span>
                 </div>
                 <div className="border-l border-[#DED8CC] dark:border-[#2D302A] pl-3">
-                  <span className="block text-[#77766C] uppercase text-[9px] tracking-[0.14em]">Glazing</span>
+                  <span className="block text-[#6B695E] uppercase text-[9px] tracking-[0.14em]">Glazing</span>
                   <span className="text-[#1F211D] font-medium mt-0.5 block">2mm Acrylic</span>
                 </div>
                 <div className="border-l border-[#DED8CC] dark:border-[#2D302A] pl-3">
-                  <span className="block text-[#77766C] uppercase text-[9px] tracking-[0.14em]">Starting</span>
+                  <span className="block text-[#6B695E] uppercase text-[9px] tracking-[0.14em]">Starting</span>
                   <span className="text-[#1F211D] font-medium mt-0.5 block tabular-nums">৳499 / ৳400+</span>
                 </div>
               </div>
@@ -182,7 +182,7 @@ export const CustomFramingSpotlight: React.FC = () => {
 
                 <Link
                   href="/framing-guide"
-                  className="text-xs font-mono text-[#77766C] hover:text-[#1F211D] underline underline-offset-4 text-center sm:text-left transition-colors"
+                  className="text-xs font-mono text-[#6B695E] hover:text-[#1F211D] underline underline-offset-4 text-center sm:text-left transition-colors"
                 >
                   Print &amp; DPI Guide &rarr;
                 </Link>

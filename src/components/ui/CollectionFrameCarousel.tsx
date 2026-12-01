@@ -822,16 +822,16 @@ export const CollectionFrameCarousel: React.FC<CollectionFrameCarouselProps> = (
       {/* Architectural Minimalist Pagination Dashes */}
       {count > 1 && (
         <div
-          className="absolute bottom-2.5 inset-x-0 flex items-center justify-center gap-1.5 z-20 pointer-events-none"
+          className="absolute bottom-2.5 inset-x-0 flex items-center justify-center gap-1 z-20 pointer-events-none"
           aria-hidden="true"
         >
           {eligibleProducts.map((_, dotIdx) => (
             <span
               key={dotIdx}
-              className={`h-1 rounded-full transition-all duration-300 ${
+              className={`h-1 w-4 origin-center rounded-full transition-[transform,background-color] duration-300 motion-reduce:transition-none ${
                 dotIdx === activeDotIndex
-                  ? 'w-4 bg-[#1F211D]/80'
-                  : 'w-1 bg-[#1F211D]/25'
+                  ? 'scale-x-100 bg-[#1F211D]/80'
+                  : 'scale-x-[0.25] bg-[#1F211D]/25'
               }`}
             />
           ))}

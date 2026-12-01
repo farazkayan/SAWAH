@@ -13,6 +13,8 @@ interface CacheItem<T> {
 
 let cachedProducts: CacheItem<Product[]> | null = null;
 let cachedCollections: CacheItem<Collection[]> | null = null;
+let inFlightProducts: Promise<Product[]> | null = null;
+let inFlightCollections: Promise<Collection[]> | null = null;
 const CACHE_TTL_MS = 60 * 1000; // 60 seconds
 
 const catalogListeners = new Set<() => void>();
@@ -20,6 +22,8 @@ const catalogListeners = new Set<() => void>();
 export function invalidateCatalogCache(): void {
   cachedProducts = null;
   cachedCollections = null;
+  inFlightProducts = null;
+  inFlightCollections = null;
   catalogListeners.forEach((listener) => {
     try {
       listener();
@@ -189,37 +193,52 @@ export async function getProducts(): Promise<Product[]> {
     return cachedProducts.data;
   }
 
-  if (isSupabaseConfigured()) {
-    try {
-      const { data, error } = await supabase
-        .from('products')
-        .select(`
-          *,
-          product_images(*),
-          collection_products(collection_id, sort_order)
-        `)
-        .eq('status', 'published')
-        .order('sort_order', { ascending: true });
-
-      // An empty array is a successful result: it means there are no published products.
-      if (!error && data) {
-        const mapped = data.map(mapDbProduct);
-        cachedProducts = { data: mapped, timestamp: now };
-        return mapped;
-      }
-
-      if (error) {
-        console.warn('[ProductService] Database fetch failed, using fallback cache:', error);
-      }
-    } catch (err) {
-      console.warn('[ProductService] Database fetch failed, using fallback cache:', err);
-    }
+  if (inFlightProducts) {
+    return inFlightProducts;
   }
 
-  // Pre-activation or offline fallback (only reached when Supabase is unavailable or the query fails)
-  const fallback = INITIAL_PRODUCTS;
-  cachedProducts = { data: fallback, timestamp: now };
-  return fallback;
+  const request = (async (): Promise<Product[]> => {
+    if (isSupabaseConfigured()) {
+      try {
+        const { data, error } = await supabase
+          .from('products')
+          .select(`
+            *,
+            product_images(*),
+            collection_products(collection_id, sort_order)
+          `)
+          .eq('status', 'published')
+          .order('sort_order', { ascending: true });
+
+        // An empty array is a successful result: it means there are no published products.
+        if (!error && data) {
+          const mapped = data.map(mapDbProduct);
+          cachedProducts = { data: mapped, timestamp: Date.now() };
+          return mapped;
+        }
+
+        if (error) {
+          console.warn('[ProductService] Database fetch failed, using fallback cache:', error);
+        }
+      } catch (err) {
+        console.warn('[ProductService] Database fetch failed, using fallback cache:', err);
+      }
+    }
+
+    // Pre-activation or offline fallback (only reached when Supabase is unavailable or the query fails)
+    const fallback = INITIAL_PRODUCTS;
+    cachedProducts = { data: fallback, timestamp: Date.now() };
+    return fallback;
+  })();
+
+  inFlightProducts = request;
+  try {
+    return await request;
+  } finally {
+    if (inFlightProducts === request) {
+      inFlightProducts = null;
+    }
+  }
 }
 
 export async function getFeaturedProducts(): Promise<Product[]> {
@@ -266,36 +285,51 @@ export async function getCollections(): Promise<Collection[]> {
     return cachedCollections.data;
   }
 
-  if (isSupabaseConfigured()) {
-    try {
-      const { data, error } = await supabase
-        .from('collections')
-        .select(`
-          *,
-          collection_products(product_id, sort_order)
-        `)
-        .eq('status', 'published')
-        .order('sort_order', { ascending: true });
-
-      // An empty array is a successful result: it means there are no published collections.
-      if (!error && data) {
-        const mapped = data.map(mapDbCollection);
-        cachedCollections = { data: mapped, timestamp: now };
-        return mapped;
-      }
-
-      if (error) {
-        console.warn('[ProductService] Collections database fetch failed, using fallback cache:', error);
-      }
-    } catch (err) {
-      console.warn('[ProductService] Collections database fetch failed, using fallback cache:', err);
-    }
+  if (inFlightCollections) {
+    return inFlightCollections;
   }
 
-  // Pre-activation or offline fallback (only reached when Supabase is unavailable or the query fails)
-  const fallback = INITIAL_COLLECTIONS;
-  cachedCollections = { data: fallback, timestamp: now };
-  return fallback;
+  const request = (async (): Promise<Collection[]> => {
+    if (isSupabaseConfigured()) {
+      try {
+        const { data, error } = await supabase
+          .from('collections')
+          .select(`
+            *,
+            collection_products(product_id, sort_order)
+          `)
+          .eq('status', 'published')
+          .order('sort_order', { ascending: true });
+
+        // An empty array is a successful result: it means there are no published collections.
+        if (!error && data) {
+          const mapped = data.map(mapDbCollection);
+          cachedCollections = { data: mapped, timestamp: Date.now() };
+          return mapped;
+        }
+
+        if (error) {
+          console.warn('[ProductService] Collections database fetch failed, using fallback cache:', error);
+        }
+      } catch (err) {
+        console.warn('[ProductService] Collections database fetch failed, using fallback cache:', err);
+      }
+    }
+
+    // Pre-activation or offline fallback (only reached when Supabase is unavailable or the query fails)
+    const fallback = INITIAL_COLLECTIONS;
+    cachedCollections = { data: fallback, timestamp: Date.now() };
+    return fallback;
+  })();
+
+  inFlightCollections = request;
+  try {
+    return await request;
+  } finally {
+    if (inFlightCollections === request) {
+      inFlightCollections = null;
+    }
+  }
 }
 
 export async function getCollectionBySlug(slug: string): Promise<Collection | undefined> {

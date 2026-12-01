@@ -1,14 +1,17 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { m, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { Link } from '../../context/RouterContext';
 import { ArrowRight } from 'lucide-react';
 import { Product, Collection, FrameTone, Orientation } from '../../types';
 import { getProducts, subscribeToCatalog } from '../../services/product-service';
-import { FramePreview } from '../ui/FramePreview';
+import { FramePreview, isStarterProductMockup } from '../ui/FramePreview';
 import { formatPrice } from '../../utils/pricing';
+import { getProductMediaUrl } from '../../utils/media';
 import { computeParallaxRange } from '../../utils/scroll-motion';
+import { ScrollTargetProgressDriver, useScrollActivated } from '../ui/ScrollMotion';
 
 const IS_SERVER = typeof window === 'undefined';
+const CROSSFADE_DURATION_MS = 520;
 
 export interface HeroShowcaseProps {
   products?: Product[];
@@ -39,7 +42,11 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
   const [internalCollections] = useState<Collection[]>([]);
   const [internalLoading, setInternalLoading] = useState(propProducts === undefined);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [outgoingIndex, setOutgoingIndex] = useState<number | null>(null);
   const [isPaused, setIsPaused] = useState(false);
+
+  const transitionTimerRef = useRef<number | null>(null);
+  const preloadedUrlsRef = useRef<Set<string>>(new Set());
 
   // If products prop was not provided, fetch published products dynamically
   useEffect(() => {
@@ -98,14 +105,63 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
     });
   }, [rawProducts]);
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = Boolean(useReducedMotion());
+  const scrollActivated = useScrollActivated(reducedMotion);
+  const scrollYProgress = useMotionValue(0);
+
+  const [, terracottaEnd] = computeParallaxRange(18, reducedMotion || IS_SERVER);
+  const [sageStart] = computeParallaxRange(14, reducedMotion || IS_SERVER);
+  const terracottaY = useTransform(scrollYProgress, [0, 1], [0, terracottaEnd]);
+  const sageY = useTransform(scrollYProgress, [0, 1], [0, sageStart]);
+
+  const activeIndex = items.length > 0 ? Math.min(currentIndex, items.length - 1) : 0;
+  const activeItem = items[activeIndex];
+  const bothEmpty = items.length === 0 && (!rawCollections || rawCollections.length === 0);
+
+  const transitionToIndex = useCallback(
+    (nextIndex: number) => {
+      if (items.length <= 1) return;
+      const clampedNext = ((nextIndex % items.length) + items.length) % items.length;
+      setCurrentIndex((prev) => {
+        if (prev === clampedNext) return prev;
+        if (transitionTimerRef.current !== null && typeof window !== 'undefined') {
+          window.clearTimeout(transitionTimerRef.current);
+          transitionTimerRef.current = null;
+        }
+        if (reducedMotion || typeof window === 'undefined') {
+          setOutgoingIndex(null);
+        } else {
+          setOutgoingIndex(prev);
+          transitionTimerRef.current = window.setTimeout(() => {
+            setOutgoingIndex(null);
+            transitionTimerRef.current = null;
+          }, CROSSFADE_DURATION_MS);
+        }
+        return clampedNext;
+      });
+    },
+    [items.length, reducedMotion]
+  );
+
+  // Clean up crossfade timer on unmount
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current !== null && typeof window !== 'undefined') {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+    };
+  }, []);
+
   // Adjust active index when items count changes
   useEffect(() => {
     if (currentIndex >= items.length && items.length > 0) {
       setCurrentIndex(0);
+      setOutgoingIndex(null);
     }
   }, [items.length, currentIndex]);
 
-  // Exhibition rotation timer
+  // Exhibition rotation timer (preserves 6000ms cadence and reduced-motion pause)
   useEffect(() => {
     if (items.length <= 1 || isPaused) {
       return;
@@ -116,28 +172,55 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
       return;
     }
 
-    const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % items.length);
+    const timer = window.setInterval(() => {
+      transitionToIndex(activeIndex + 1);
     }, 6000);
 
-    return () => clearInterval(timer);
-  }, [items.length, isPaused]);
+    return () => window.clearInterval(timer);
+  }, [items.length, isPaused, activeIndex, transitionToIndex]);
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const reducedMotion = Boolean(useReducedMotion());
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ['start start', 'end start'],
-  });
+  // Preload only the next neighboring artwork image after initial paint so transitions stay seamless
+  // without competing with the active LCP image or mounting all 15 FramePreview slides.
+  useEffect(() => {
+    if (IS_SERVER || items.length <= 1) return;
+    const nextItem = items[(activeIndex + 1) % items.length];
+    if (!nextItem?.imagePath) return;
 
-  const [, terracottaEnd] = computeParallaxRange(18, reducedMotion || IS_SERVER);
-  const [sageStart] = computeParallaxRange(14, reducedMotion || IS_SERVER);
-  const terracottaY = useTransform(scrollYProgress, [0, 1], [0, terracottaEnd]);
-  const sageY = useTransform(scrollYProgress, [0, 1], [0, sageStart]);
+    const resolvedUrl = getProductMediaUrl(nextItem.imagePath);
+    if (!resolvedUrl || isStarterProductMockup(resolvedUrl) || preloadedUrlsRef.current.has(resolvedUrl)) {
+      return;
+    }
 
-  const activeIndex = items.length > 0 ? Math.min(currentIndex, items.length - 1) : 0;
-  const activeItem = items[activeIndex];
-  const bothEmpty = items.length === 0 && (!rawCollections || rawCollections.length === 0);
+    const preloadTimer = window.setTimeout(() => {
+      preloadedUrlsRef.current.add(resolvedUrl);
+      const img = new window.Image();
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      img.src = resolvedUrl;
+    }, 900);
+
+    return () => window.clearTimeout(preloadTimer);
+  }, [activeIndex, items]);
+
+  // Render strictly the active slide, plus at most the outgoing slide during crossfade
+  const renderedSlides = useMemo(() => {
+    const slides: Array<{ item: ShowcaseItem; index: number; role: 'active' | 'outgoing' }> = [];
+    if (
+      outgoingIndex !== null &&
+      outgoingIndex !== activeIndex &&
+      outgoingIndex >= 0 &&
+      outgoingIndex < items.length
+    ) {
+      const outItem = items[outgoingIndex];
+      if (outItem) {
+        slides.push({ item: outItem, index: outgoingIndex, role: 'outgoing' });
+      }
+    }
+    if (activeItem) {
+      slides.push({ item: activeItem, index: activeIndex, role: 'active' });
+    }
+    return slides;
+  }, [items, activeIndex, activeItem, outgoingIndex]);
 
   return (
     <div
@@ -149,13 +232,21 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
       onBlur={() => setIsPaused(false)}
       data-testid="hero-showcase"
     >
+      {!IS_SERVER && !reducedMotion && scrollActivated && (
+        <ScrollTargetProgressDriver
+          targetRef={containerRef}
+          offset={['start start', 'end start']}
+          progressValue={scrollYProgress}
+        />
+      )}
+
       {/* 1. Offset Architectural Accent Planes (Signal Terracotta + Muted Sage) */}
-      <motion.div
+      <m.div
         style={IS_SERVER || reducedMotion ? undefined : { y: terracottaY }}
         className="absolute top-0 right-0 sm:-top-5 sm:-right-5 w-[72%] h-[72%] bg-[#F15B3B] pointer-events-none opacity-95 rounded-[2px] will-change-transform"
         aria-hidden="true"
       />
-      <motion.div
+      <m.div
         style={IS_SERVER || reducedMotion ? undefined : { y: sageY }}
         className="absolute bottom-0 left-0 sm:-bottom-6 sm:-left-6 w-[78%] h-[78%] bg-sage/75 border border-[#1F211D]/15 pointer-events-none rounded-[2px] will-change-transform"
         aria-hidden="true"
@@ -165,7 +256,7 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
       <div className="relative bg-[#FAF8F5] border border-[#DED8CC] p-3.5 sm:p-7 lg:p-8 shadow-sm rounded-[2px]">
         {/* Top Gallery Archive Strip */}
         {items.length > 0 && activeItem && (
-          <div className="flex items-center justify-between gap-2 pb-2 sm:pb-3 mb-1.5 sm:mb-2 border-b border-[#DED8CC]/80 text-[10px] font-mono tracking-[0.16em] uppercase text-[#77766C] tabular-nums">
+          <div className="flex items-center justify-between gap-2 pb-2 sm:pb-3 mb-1.5 sm:mb-2 border-b border-[#DED8CC]/80 text-[10px] font-mono tracking-[0.16em] uppercase text-[#6B695E] tabular-nums">
             <span>
               INDEX {String(activeIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
             </span>
@@ -180,16 +271,26 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
           </div>
         ) : items.length > 0 && activeItem ? (
           <div className="relative h-[228px] sm:h-[380px] lg:h-[420px] w-full flex items-center justify-center overflow-hidden py-1 sm:py-2">
-            {items.map((item, index) => {
-              const isActive = index === activeIndex;
+            {renderedSlides.map(({ item, role }) => {
+              const isActive = role === 'active';
+              const isTransitioning = outgoingIndex !== null && !reducedMotion;
 
               return (
                 <div
                   key={item.id}
                   aria-hidden={!isActive}
-                  className={`absolute inset-0 flex items-center justify-center p-1.5 sm:p-4 transition-opacity duration-500 ease-out ${
-                    isActive ? 'opacity-100 pointer-events-auto z-10' : 'opacity-0 pointer-events-none z-0'
+                  className={`absolute inset-0 flex items-center justify-center p-1.5 sm:p-4 ${
+                    isActive ? 'pointer-events-auto z-10' : 'pointer-events-none z-0'
                   }`}
+                  style={
+                    isTransitioning
+                      ? {
+                          animation: isActive
+                            ? 'sawahSlideFadeIn 500ms ease-out both'
+                            : 'sawahSlideFadeOut 500ms ease-out forwards',
+                        }
+                      : undefined
+                  }
                 >
                   <div className="w-full h-full max-w-[270px] sm:max-w-[390px] max-h-[214px] sm:max-h-[365px] lg:max-h-[400px] flex items-center justify-center">
                     <FramePreview
@@ -215,13 +316,13 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
           >
             <div className="w-[165px] sm:w-[228px] aspect-[210/297] border border-dashed border-[#DED8CC] p-2.5 sm:p-3 flex flex-col items-center justify-center bg-white/70 shadow-xs rounded-[2px] transition-all">
               <div className="w-full h-full border border-[#DED8CC] p-3 sm:p-4 flex flex-col items-center justify-center bg-[#FAF8F5]">
-                <span className="text-[9px] font-mono tracking-[0.18em] uppercase text-[#77766C] mb-1.5">
+                <span className="text-[9px] font-mono tracking-[0.18em] uppercase text-[#6B695E] mb-1.5">
                   A4 CONTEMPORARY
                 </span>
                 <h3 className="font-serif text-base sm:text-lg text-[#1F211D] font-normal leading-tight">
                   No Frames Available Yet
                 </h3>
-                <p className="text-[10px] sm:text-[11px] text-[#77766C] mt-1.5 sm:mt-2 leading-relaxed max-w-[160px]">
+                <p className="text-[10px] sm:text-[11px] text-[#6B695E] mt-1.5 sm:mt-2 leading-relaxed max-w-[160px]">
                   There aren't any frames to showcase right now. Check back soon for new designs.
                 </p>
                 {bothEmpty && (
@@ -235,7 +336,7 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
         )}
 
         {/* 4. Exhibition Placard Bar: Active Item Details or Empty Actions */}
-        <div className="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-[#DED8CC] flex flex-col gap-2.5">
+        <div className="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-[#DED8CC] flex flex-col gap-2">
           {items.length > 0 && activeItem ? (
             <>
               <div className="flex items-baseline justify-between gap-3">
@@ -243,7 +344,7 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
                   <span className="block text-sm sm:text-base font-serif font-normal text-[#1F211D] truncate leading-snug">
                     {activeItem.name}
                   </span>
-                  <span className="block text-[10px] font-mono tracking-[0.1em] uppercase text-[#77766C] truncate mt-0.5">
+                  <span className="block text-[10px] font-mono tracking-[0.1em] uppercase text-[#6B695E] truncate mt-0.5">
                     {activeItem.finishLabel} · {activeItem.orientationLabel}
                   </span>
                 </div>
@@ -252,42 +353,49 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-0.5">
                 {items.length > 1 ? (
                   <div
-                    className="flex items-center gap-0.5 flex-wrap sm:flex-nowrap min-w-0"
+                    className={`flex items-center flex-wrap min-w-0 ${
+                      items.length > 8 ? 'max-w-[192px] sm:max-w-none' : 'max-w-full'
+                    }`}
                     role="tablist"
                     aria-label="Showcase slides"
                   >
-                    {items.map((item, idx) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={activeIndex === idx}
-                        aria-label={`View ${item.name}`}
-                        onClick={() => setCurrentIndex(idx)}
-                        className="min-h-[26px] px-[2px] flex items-center justify-center cursor-pointer"
-                      >
-                        <span
-                          className={`h-[2.5px] transition-all duration-300 rounded-[1px] block ${
-                            activeIndex === idx
-                              ? 'w-5 sm:w-6 bg-[#1F211D]'
-                              : 'w-1.5 sm:w-2 bg-[#DED8CC] hover:bg-[#77766C]'
-                          }`}
-                        />
-                      </button>
-                    ))}
+                    {items.map((item, idx) => {
+                      const isSelected = activeIndex === idx;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isSelected}
+                          aria-label={`View ${item.name}`}
+                          onClick={() => transitionToIndex(idx)}
+                          className={`group/tab min-w-[24px] w-6 ${
+                            items.length > 8 ? 'min-h-[28px] h-7 sm:min-h-[36px] sm:h-9' : 'min-h-[44px] sm:min-h-[36px]'
+                          } flex items-center justify-center rounded-[2px] cursor-pointer`}
+                        >
+                          <span
+                            className={`h-[2.5px] w-4 sm:w-5 origin-center rounded-[1px] block transition-[transform,background-color] duration-300 motion-reduce:transition-none ${
+                              isSelected
+                                ? 'scale-x-100 bg-[#1F211D]'
+                                : 'scale-x-[0.35] bg-[#DED8CC] group-hover/tab:bg-[#6B695E]'
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
                   </div>
                 ) : (
-                  <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#77766C]">
+                  <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#6B695E]">
                     Ready to hang
                   </span>
                 )}
 
                 <Link
                   href={`/products/${activeItem.slug}`}
-                  className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold tracking-[0.14em] uppercase text-[#1F211D] hover:text-[#F15B3B] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                  className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold tracking-[0.14em] uppercase text-[#1F211D] hover:text-[#F15B3B] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   <span>View Frame</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -296,12 +404,12 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
             </>
           ) : (
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-              <span className="text-[11px] font-mono text-[#77766C]">
+              <span className="text-[11px] font-mono text-[#6B695E]">
                 Complimentary glossy photo printing is always included
               </span>
               <Link
                 href="/custom-frame"
-                className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase text-[#1F211D] hover:text-[#F15B3B] transition-colors cursor-pointer shrink-0"
+                className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase text-[#1F211D] hover:text-[#F15B3B] transition-colors cursor-pointer shrink-0"
               >
                 <span>Custom Studio</span>
                 <ArrowRight className="w-3.5 h-3.5" />

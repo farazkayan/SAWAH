@@ -242,13 +242,13 @@ export const CuratedCollectionsSection: React.FC<CuratedCollectionsSectionProps>
             className="border border-[#DED8CC] bg-[#FAF8F5] p-8 sm:p-14 text-center rounded-[2px] max-w-2xl mx-auto my-4 space-y-4"
             data-testid="curated-collections-empty-state"
           >
-            <div className="flex items-center justify-center gap-2 text-[10px] sm:text-xs font-mono tracking-[0.16em] uppercase text-[#77766C]">
+            <div className="flex items-center justify-center gap-2 text-[10px] sm:text-xs font-mono tracking-[0.16em] uppercase text-[#6B695E]">
               <span>CURATED SUITES</span>
             </div>
             <h3 className="font-serif text-2xl sm:text-3xl text-[#1F211D] font-normal tracking-tight">
               No Collections Available Yet
             </h3>
-            <p className="text-xs sm:text-sm text-[#77766C] leading-relaxed max-w-md mx-auto">
+            <p className="text-xs sm:text-sm text-[#6B695E] leading-relaxed max-w-md mx-auto">
               Our curated collections will appear here when they're ready.
             </p>
             <div className="pt-2 flex flex-wrap items-center justify-center gap-3">

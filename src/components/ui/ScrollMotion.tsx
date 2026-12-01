@@ -1,10 +1,12 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  motion,
+  m,
+  MotionValue,
+  useMotionValue,
+  useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useSpring,
-  useTransform,
 } from 'motion/react';
 import {
   GALLERY_EASE,
@@ -16,11 +18,64 @@ import {
 const IS_SERVER = typeof window === 'undefined';
 
 /**
- * ScrollProgressRule — Ultra-thin architectural reading progress line pinned at top of viewport.
- * Uses GPU-composited scaleX with smooth spring damping and automatically hides under reduced motion.
+ * Activates scroll-linked Motion observers only after the user begins scrolling
+ * (or immediately if the document loaded already scrolled). Prevents Motion's
+ * useScroll({ target }) from forcing synchronous layout measurements during initial paint.
  */
-export const ScrollProgressRule: React.FC<{ className?: string }> = ({ className = '' }) => {
-  const reducedMotion = Boolean(useReducedMotion());
+export function useScrollActivated(disabled = false): boolean {
+  const [activated, setActivated] = useState(false);
+
+  useEffect(() => {
+    if (IS_SERVER || disabled) {
+      setActivated(false);
+      return;
+    }
+
+    if (window.scrollY > 0) {
+      setActivated(true);
+      return;
+    }
+
+    const onFirstScroll = () => setActivated(true);
+    window.addEventListener('scroll', onFirstScroll, { passive: true, once: true });
+    return () => window.removeEventListener('scroll', onFirstScroll);
+  }, [disabled]);
+
+  return activated;
+}
+
+export interface ScrollTargetProgressDriverProps {
+  targetRef: React.RefObject<HTMLElement | null>;
+  offset?: NonNullable<Parameters<typeof useScroll>[0]>['offset'];
+  progressValue: MotionValue<number>;
+}
+
+/**
+ * Null-rendering bridge that attaches Motion's useScroll({ target }) only when mounted,
+ * piping progress into a parent MotionValue without ever remounting animated children.
+ */
+export const ScrollTargetProgressDriver: React.FC<ScrollTargetProgressDriverProps> = ({
+  targetRef,
+  offset = ['start end', 'end start'],
+  progressValue,
+}) => {
+  const { scrollYProgress } = useScroll({
+    target: targetRef,
+    offset,
+  });
+
+  useEffect(() => {
+    progressValue.set(scrollYProgress.get());
+  }, [scrollYProgress, progressValue]);
+
+  useMotionValueEvent(scrollYProgress, 'change', (latest) => {
+    progressValue.set(latest);
+  });
+
+  return null;
+};
+
+const ActiveScrollProgressRule: React.FC<{ className?: string }> = ({ className = '' }) => {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 240,
@@ -28,18 +83,29 @@ export const ScrollProgressRule: React.FC<{ className?: string }> = ({ className
     restDelta: 0.001,
   });
 
-  if (IS_SERVER || reducedMotion) {
-    return null;
-  }
-
   return (
-    <motion.div
+    <m.div
       aria-hidden="true"
       data-testid="scroll-progress-rule"
       style={{ scaleX }}
       className={`fixed top-0 left-0 right-0 z-50 h-[2px] origin-left bg-[#F15B3B] pointer-events-none will-change-transform ${className}`}
     />
   );
+};
+
+/**
+ * ScrollProgressRule — Ultra-thin architectural reading progress line pinned at top of viewport.
+ * Uses GPU-composited scaleX with smooth spring damping and automatically hides under reduced motion.
+ */
+export const ScrollProgressRule: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const reducedMotion = Boolean(useReducedMotion());
+  const scrollActivated = useScrollActivated(reducedMotion);
+
+  if (IS_SERVER || reducedMotion || !scrollActivated) {
+    return null;
+  }
+
+  return <ActiveScrollProgressRule className={className} />;
 };
 
 export interface MountEntranceProps {
@@ -74,7 +140,7 @@ export const MountEntrance: React.FC<MountEntranceProps> = ({
   }
 
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: behavior.initialOpacity, y: behavior.initialY }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
@@ -85,7 +151,7 @@ export const MountEntrance: React.FC<MountEntranceProps> = ({
       className={className}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 };
 
@@ -129,7 +195,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   }
 
   return (
-    <motion.div
+    <m.div
       initial={{
         opacity: behavior.initialOpacity,
         y: behavior.initialY,
@@ -152,7 +218,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
       className={className}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 };
 
@@ -177,7 +243,7 @@ export const ScrollRule: React.FC<ScrollRuleProps> = ({
   }
 
   return (
-    <motion.div
+    <m.div
       aria-hidden="true"
       initial={{ scaleX: 0, opacity: 0.4 }}
       whileInView={{ scaleX: 1, opacity: 1 }}
@@ -200,6 +266,29 @@ export interface ScrollParallaxProps {
   ariaHidden?: boolean;
 }
 
+const ScrollParallaxDriver: React.FC<{
+  targetRef: React.RefObject<HTMLDivElement | null>;
+  startPx: number;
+  endPx: number;
+  travel: MotionValue<number>;
+}> = ({ targetRef, startPx, endPx, travel }) => {
+  const { scrollYProgress } = useScroll({
+    target: targetRef,
+    offset: ['start end', 'end start'],
+  });
+
+  useEffect(() => {
+    const latest = scrollYProgress.get();
+    travel.set(startPx + (endPx - startPx) * latest);
+  }, [scrollYProgress, startPx, endPx, travel]);
+
+  useMotionValueEvent(scrollYProgress, 'change', (latest) => {
+    travel.set(startPx + (endPx - startPx) * latest);
+  });
+
+  return null;
+};
+
 /**
  * ScrollParallax — Restrained continuous scroll-linked depth offset for framed artwork
  * and architectural wall planes. Strictly GPU transform-only and disabled under reduced motion.
@@ -213,13 +302,9 @@ export const ScrollParallax: React.FC<ScrollParallaxProps> = ({
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const reducedMotion = Boolean(useReducedMotion());
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ['start end', 'end start'],
-  });
-
+  const scrollActivated = useScrollActivated(reducedMotion);
   const [startPx, endPx] = computeParallaxRange(offset, reducedMotion || IS_SERVER);
-  const travel = useTransform(scrollYProgress, [0, 1], [startPx, endPx]);
+  const travel = useMotionValue(0);
 
   if (IS_SERVER || reducedMotion) {
     return (
@@ -230,14 +315,22 @@ export const ScrollParallax: React.FC<ScrollParallaxProps> = ({
   }
 
   return (
-    <motion.div
+    <m.div
       ref={ref}
       aria-hidden={ariaHidden}
       style={axis === 'x' ? { x: travel } : { y: travel }}
       className={`will-change-transform ${className}`}
     >
+      {scrollActivated && (
+        <ScrollParallaxDriver
+          targetRef={ref}
+          startPx={startPx}
+          endPx={endPx}
+          travel={travel}
+        />
+      )}
       {children}
-    </motion.div>
+    </m.div>
   );
 };
 
@@ -267,7 +360,7 @@ export const ScrollStaggerGroup: React.FC<ScrollStaggerGroupProps> = ({
   }
 
   return (
-    <motion.div
+    <m.div
       initial="hidden"
       whileInView="visible"
       viewport={{ once: true, amount }}
@@ -283,7 +376,7 @@ export const ScrollStaggerGroup: React.FC<ScrollStaggerGroupProps> = ({
       className={className}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 };
 
@@ -307,7 +400,7 @@ export const ScrollStaggerItem: React.FC<ScrollStaggerItemProps> = ({
   }
 
   return (
-    <motion.div
+    <m.div
       variants={{
         hidden: { opacity: 0, y: distance },
         visible: {
@@ -322,7 +415,7 @@ export const ScrollStaggerItem: React.FC<ScrollStaggerItemProps> = ({
       className={className}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 };
 

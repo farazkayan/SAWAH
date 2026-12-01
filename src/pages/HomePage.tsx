@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { Suspense, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { Link } from '../context/RouterContext';
 import { Product, Collection } from '../types';
 import { getProducts, getCollections, subscribeToCatalog } from '../services/product-service';
@@ -7,21 +7,52 @@ import { HeroShowcase } from '../components/home/HeroShowcase';
 import { EditorialMarquee } from '../components/home/EditorialMarquee';
 import { OrbitalFrameExperience } from '../components/home/OrbitalFrameExperience';
 import { ArrowRight } from 'lucide-react';
-import { PictureRailGallery, adaptProductsToPictureRailItems } from '../components/ui/picture-rail-gallery';
+import { adaptProductsToPictureRailItems } from '../utils/picture-rail-adapter';
 import { CuratedCollectionsSection } from '../components/home/CuratedCollectionsSection';
 import { CustomFramingSpotlight } from '../components/home/CustomFramingSpotlight';
 import { FinalConversionSection } from '../components/home/FinalConversionSection';
 import { SEOHead } from '../components/seo/SEOHead';
 import { MountEntrance, ScrollProgressRule } from '../components/ui/ScrollMotion';
 
+const PictureRailGallery = React.lazy(() =>
+  import('../components/ui/picture-rail-gallery').then((m) => ({
+    default: m.PictureRailGallery,
+  }))
+);
+
 const FOUNDER_STORY_QUOTE =
   'Sawah began with two founders, a simple idea, and bigger ambitions: to help people give their favourite photos a place in everyday life.';
+
+const PictureRailFallback: React.FC = () => (
+  <section
+    aria-label="Hanging picture rail gallery"
+    className="relative w-full bg-[#EFE9DF] dark:bg-[#171916] min-h-[590px] sm:min-h-[620px] flex flex-col items-center justify-between px-5 sm:px-6 pt-8 sm:pt-10 pb-10 sm:pb-12"
+  >
+    <div className="flex flex-col items-center gap-2 text-center">
+      <div className="flex items-center gap-2 text-xs font-mono tracking-[0.24em] uppercase text-[#6B695E]">
+        <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
+        <span>SAWAH · CONTEMPORARY FRAMING</span>
+      </div>
+      <h2 className="font-serif text-3xl sm:text-5xl font-normal text-[#1F211D] tracking-tight leading-tight max-w-2xl">
+        Your walls, in a new light.
+      </h2>
+    </div>
+    <div className="w-full max-w-4xl h-[300px] sm:h-[340px] flex items-center justify-center">
+      <div className="h-[2px] w-full bg-[#DED8CC] dark:bg-[#2D302A]" />
+    </div>
+    <p className="font-serif text-lg sm:text-xl font-normal text-[#1F211D]">
+      Find the frame that feels like yours.
+    </p>
+  </section>
+);
 
 export const HomePage: React.FC = () => {
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
+  const [shouldMountRail, setShouldMountRail] = useState(false);
+  const railSentinelRef = useRef<HTMLDivElement>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -44,6 +75,30 @@ export const HomePage: React.FC = () => {
     return unsubscribe;
   }, [loadData]);
 
+  // Mount the interactive PictureRailGallery lazily when the visitor approaches the section
+  useEffect(() => {
+    if (shouldMountRail || loading) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setShouldMountRail(true);
+      return;
+    }
+    const el = railSentinelRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldMountRail(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px 0px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shouldMountRail, loading]);
+
   const railItems = useMemo(() => {
     const prods = featuredProducts.length > 0 ? featuredProducts : allProducts;
     return adaptProductsToPictureRailItems(prods);
@@ -65,7 +120,7 @@ export const HomePage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-12 lg:gap-14 items-center">
             <div className="lg:col-span-6 space-y-3 sm:space-y-7">
               <MountEntrance delay={0} distance={10} duration={0.52}>
-                <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.2em] uppercase text-[#77766C]">
+                <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.2em] uppercase text-[#6B695E]">
                   THE FRAME INDEX · DHAKA STUDIO
                 </p>
               </MountEntrance>
@@ -104,7 +159,7 @@ export const HomePage: React.FC = () => {
 
               {/* Architectural Studio Facts & Curated Sets Quiet Link */}
               <MountEntrance delay={0.27} distance={10} duration={0.55}>
-                <div className="pt-3 sm:pt-4 border-t border-[#DED8CC] flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[11px] font-mono tracking-[0.06em] text-[#77766C] tabular-nums">
+                <div className="pt-3 sm:pt-4 border-t border-[#DED8CC] flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[11px] font-mono tracking-[0.06em] text-[#6B695E] tabular-nums">
                   <span>First frame ৳499 · Extra ৳400 · ISO A4</span>
                   <Link
                     href="/collections"
@@ -129,7 +184,7 @@ export const HomePage: React.FC = () => {
       {/* C. SIGNATURE CENTERPIECE — Desktop-Exclusive 3D Frame Assembly / Mobile Static Interior Wall */}
       <OrbitalFrameExperience />
 
-      {/* D. THE HANGING PICTURE RAIL GALLERY (Recovered from original GitHub homepage) */}
+      {/* D. THE HANGING PICTURE RAIL GALLERY (Lazy-loaded below the fold with reserved height) */}
       {loading ? (
         <section
           className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 py-10 sm:py-12 animate-pulse border-t border-[#DED8CC] dark:border-[#2D302A]"
@@ -145,24 +200,31 @@ export const HomePage: React.FC = () => {
         </section>
       ) : railItems.length > 0 ? (
         <div
+          ref={railSentinelRef}
           className="border-t border-[#DED8CC] dark:border-[#2D302A]"
           data-testid="picture-rail-section"
         >
-          <PictureRailGallery
-            items={railItems}
-            eyebrow="SAWAH · CONTEMPORARY FRAMING"
-            heading="Your walls, in a new light."
-            caption="Find the frame that feels like yours."
-            action={
-              <Link
-                href="/shop"
-                className="min-h-[44px] inline-flex items-center gap-2 rounded-[2px] bg-[#1F211D] px-6 py-3.5 text-xs font-semibold tracking-[0.14em] uppercase text-[#F4F0E8] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all cursor-pointer shadow-xs"
-              >
-                <span>Explore frames</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            }
-          />
+          {shouldMountRail ? (
+            <Suspense fallback={<PictureRailFallback />}>
+              <PictureRailGallery
+                items={railItems}
+                eyebrow="SAWAH · CONTEMPORARY FRAMING"
+                heading="Your walls, in a new light."
+                caption="Find the frame that feels like yours."
+                action={
+                  <Link
+                    href="/shop"
+                    className="min-h-[44px] inline-flex items-center gap-2 rounded-[2px] bg-[#1F211D] px-6 py-3.5 text-xs font-semibold tracking-[0.14em] uppercase text-[#F4F0E8] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all cursor-pointer shadow-xs"
+                  >
+                    <span>Explore frames</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                }
+              />
+            </Suspense>
+          ) : (
+            <PictureRailFallback />
+          )}
         </div>
       ) : null}
 

@@ -4,17 +4,23 @@
  */
 
 import React, { Suspense } from 'react';
+import { LazyMotion, domAnimation } from 'motion/react';
 import { RouterProvider, useRouter } from './context/RouterContext';
-import { CartProvider } from './context/CartContext';
-import { AuthProvider } from './context/AuthContext';
+import { CartProvider, useCart } from './context/CartContext';
+import { AuthProvider, useCustomerAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { AnnouncementBar } from './components/layout/AnnouncementBar';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
-import { CartDrawer } from './components/cart/CartDrawer';
-import { AuthModal } from './components/auth/AuthModal';
 
 import { HomePage } from './pages/HomePage';
+
+const CartDrawer = React.lazy(() =>
+  import('./components/cart/CartDrawer').then((m) => ({ default: m.CartDrawer }))
+);
+const AuthModal = React.lazy(() =>
+  import('./components/auth/AuthModal').then((m) => ({ default: m.AuthModal }))
+);
 
 const ShopPage = React.lazy(() =>
   import('./pages/ShopPage').then((m) => ({ default: m.ShopPage }))
@@ -76,13 +82,13 @@ class RouteErrorBoundary extends React.Component<
     if (this.state.hasError) {
       return (
         <div className="min-h-[60vh] flex flex-col items-center justify-center px-6 py-16 text-center">
-          <p className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#77766C] mb-3">
+          <p className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#6B695E] mb-3">
             SAWAH STUDIO
           </p>
           <h1 className="font-serif text-3xl text-[#1F211D] font-normal mb-3">
             We couldn’t open this view right now.
           </h1>
-          <p className="text-sm text-[#77766C] max-w-md mb-6">
+          <p className="text-sm text-[#6B695E] max-w-md mb-6">
             Please refresh the page to reload the latest studio catalogue.
           </p>
           <button
@@ -103,7 +109,7 @@ function RouteFallback() {
   return (
     <div className="min-h-[55vh] flex flex-col items-center justify-center px-6 py-16 text-center">
       <div className="w-8 h-[1px] bg-[#DED8CC] mb-4 animate-pulse" />
-      <p className="text-[10px] font-mono tracking-[0.2em] uppercase text-[#77766C]">
+      <p className="text-[10px] font-mono tracking-[0.2em] uppercase text-[#6B695E]">
         Loading Studio View…
       </p>
     </div>
@@ -204,7 +210,7 @@ function RouteSwitch() {
     }
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center p-8 text-center">
-        <p className="text-sm font-mono text-[#77766C] mb-4">Redirecting to Sawah Admin Dashboard...</p>
+        <p className="text-sm font-mono text-[#6B695E] mb-4">Redirecting to Sawah Admin Dashboard...</p>
         <a
           href="/admin-dashboard/"
           className="px-4 py-2 bg-[#1F211D] text-[#F4F0E8] rounded text-xs font-mono uppercase tracking-wider hover:bg-[#F15B3B] transition-colors"
@@ -219,40 +225,62 @@ function RouteSwitch() {
   return <NotFoundPage />;
 }
 
+function LazyCartDrawerSlot() {
+  const { isCartOpen } = useCart();
+  if (!isCartOpen) return null;
+  return (
+    <Suspense fallback={null}>
+      <CartDrawer />
+    </Suspense>
+  );
+}
+
+function LazyAuthModalSlot() {
+  const { isAuthModalOpen } = useCustomerAuth();
+  if (!isAuthModalOpen) return null;
+  return (
+    <Suspense fallback={null}>
+      <AuthModal />
+    </Suspense>
+  );
+}
+
 export default function App() {
   return (
-    <ThemeProvider>
-      <RouterProvider>
-        <AuthProvider>
-          <CartProvider>
-            <div className="min-h-screen flex flex-col bg-[#F4F0E8] text-[#1F211D] selection:bg-[#F15B3B]/15 selection:text-[#1F211D] transition-colors duration-200">
-              {/* Top Announcement Bar */}
-              <AnnouncementBar />
+    <LazyMotion features={domAnimation}>
+      <ThemeProvider>
+        <RouterProvider>
+          <AuthProvider>
+            <CartProvider>
+              <div className="min-h-screen flex flex-col bg-[#F4F0E8] text-[#1F211D] selection:bg-[#F15B3B]/15 selection:text-[#1F211D] transition-colors duration-200">
+                {/* Top Announcement Bar */}
+                <AnnouncementBar />
 
-              {/* Sticky Navigation Header with Shop Mega-Menu */}
-              <Header />
+                {/* Sticky Navigation Header with Shop Mega-Menu */}
+                <Header />
 
-              {/* Main Route Content */}
-              <main className="flex-1">
-                <RouteErrorBoundary>
-                  <Suspense fallback={<RouteFallback />}>
-                    <RouteSwitch />
-                  </Suspense>
-                </RouteErrorBoundary>
-              </main>
+                {/* Main Route Content */}
+                <main className="flex-1">
+                  <RouteErrorBoundary>
+                    <Suspense fallback={<RouteFallback />}>
+                      <RouteSwitch />
+                    </Suspense>
+                  </RouteErrorBoundary>
+                </main>
 
-              {/* Shared Cart Drawer Modal */}
-              <CartDrawer />
+                {/* Shared Cart Drawer Modal (loaded on demand) */}
+                <LazyCartDrawerSlot />
 
-              {/* Customer Authentication Modal */}
-              <AuthModal />
+                {/* Customer Authentication Modal (loaded on demand) */}
+                <LazyAuthModalSlot />
 
-              {/* Editorial Footer */}
-              <Footer />
-            </div>
-          </CartProvider>
-        </AuthProvider>
-      </RouterProvider>
-    </ThemeProvider>
+                {/* Editorial Footer */}
+                <Footer />
+              </div>
+            </CartProvider>
+          </AuthProvider>
+        </RouterProvider>
+      </ThemeProvider>
+    </LazyMotion>
   );
 }

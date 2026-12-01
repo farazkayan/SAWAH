@@ -13,7 +13,7 @@
   --color-signal: #F15B3B;
   --color-dust: #DED8CC;
   --color-dust-light: #EBE6DC;
-  --color-muted: #77766C;
+  --color-muted: #6B695E;
   --color-white: #FFFFFF;
 }
 
@@ -132,6 +132,25 @@ button, a {
   }
   100% {
     transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Compositor-only HeroShowcase Crossfade Keyframes */
+@keyframes sawahSlideFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sawahSlideFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 
@@ -277,7 +296,9 @@ html.dark .text-\[\#1F211D\]\/40 {
   color: #9C988C !important;
 }
 
-html.dark .text-\[\#77766C\] {
+html.dark .text-\[\#77766C\],
+html.dark .text-\[\#6B695E\],
+html.dark .text-\[\#706E63\] {
   color: #B4B0A3 !important;
 }
 
@@ -291,6 +312,7 @@ html.dark .index-label {
 }
 
 html.dark .placeholder\:text-\[\#77766C\]::placeholder,
+html.dark .placeholder\:text-\[\#6B695E\]::placeholder,
 html.dark input::placeholder,
 html.dark textarea::placeholder {
   color: #807D73 !important;

@@ -1,10 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import { Link, useRouter } from '../../context/RouterContext';
 import { useCart } from '../../context/CartContext';
 import { useCustomerAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import { SearchModal } from './SearchModal';
 import { Search, ShoppingBag, Menu, X, ArrowRight, User as UserIcon, Sun, Moon } from 'lucide-react';
+
+const SearchModal = React.lazy(() =>
+  import('./SearchModal').then((m) => ({ default: m.SearchModal }))
+);
 
 export const Header: React.FC = () => {
   const { path } = useRouter();
@@ -192,7 +195,7 @@ export const Header: React.FC = () => {
                       }`}
                     >
                       <span className="flex items-center gap-3">
-                        <span className="text-[10px] font-mono text-[#77766C] tabular-nums">{item.code}</span>
+                        <span className="text-[10px] font-mono text-[#6B695E] tabular-nums">{item.code}</span>
                         <span>{item.label}</span>
                       </span>
                       <ArrowRight
@@ -236,7 +239,7 @@ export const Header: React.FC = () => {
                 </div>
 
                 <div className="pt-4 mt-2 border-t border-[#DED8CC] dark:border-[#2D302A] flex items-center justify-between">
-                  <span className="text-[11px] font-mono tracking-wider uppercase text-[#77766C] dark:text-[#EDE8DB]/70">
+                  <span className="text-[11px] font-mono tracking-wider uppercase text-[#6B695E] dark:text-[#EDE8DB]/70">
                     Appearance
                   </span>
                   <button
@@ -264,7 +267,11 @@ export const Header: React.FC = () => {
         )}
       </header>
 
-      <SearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+      {isSearchOpen && (
+        <Suspense fallback={null}>
+          <SearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 };
