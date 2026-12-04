@@ -63,22 +63,24 @@ describe('SAWAH — Comprehensive Technical SEO & Structured Data Verification',
       assert.match(content, /<urlset\s+xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9"/);
     });
 
-    it('verifies all 17 canonical indexable routes are present in sitemap.xml', () => {
+    it('verifies core static, editorial guide, and live catalog routes are present in sitemap.xml', () => {
       const content = fs.readFileSync(sitemapPath, 'utf-8');
       const expectedRoutes = [
         'https://sawah.farazkh.dev/',
         'https://sawah.farazkh.dev/custom-frame',
         'https://sawah.farazkh.dev/framing-guide',
+        'https://sawah.farazkh.dev/guides',
+        'https://sawah.farazkh.dev/guides/photo-frame-gift-ideas-dhaka',
+        'https://sawah.farazkh.dev/guides/how-to-build-a-gallery-wall',
+        'https://sawah.farazkh.dev/guides/acrylic-vs-glass-picture-frames',
         'https://sawah.farazkh.dev/shop',
         'https://sawah.farazkh.dev/collections',
-        'https://sawah.farazkh.dev/collections/black-collection',
-        'https://sawah.farazkh.dev/collections/white-collection',
-        'https://sawah.farazkh.dev/collections/portrait-gallery',
-        'https://sawah.farazkh.dev/collections/landscape-editions',
-        'https://sawah.farazkh.dev/products/a4-black-portrait',
-        'https://sawah.farazkh.dev/products/a4-black-landscape',
-        'https://sawah.farazkh.dev/products/a4-white-portrait',
-        'https://sawah.farazkh.dev/products/a4-white-landscape',
+        'https://sawah.farazkh.dev/collections/solar-system-collection',
+        'https://sawah.farazkh.dev/collections/remembrance-collection',
+        'https://sawah.farazkh.dev/collections/apex-collection',
+        'https://sawah.farazkh.dev/products/earth-planetary-spec-sheet',
+        'https://sawah.farazkh.dev/products/sabr-patience-in-flow',
+        'https://sawah.farazkh.dev/products/porsche-911-gt3-rs',
         'https://sawah.farazkh.dev/delivery',
         'https://sawah.farazkh.dev/faq',
         'https://sawah.farazkh.dev/about',
@@ -120,8 +122,8 @@ describe('SAWAH — Comprehensive Technical SEO & Structured Data Verification',
     const content = fs.readFileSync(indexPath, 'utf-8');
 
     it('verifies title and description targeting Dhaka, Bangladesh', () => {
-      assert.match(content, /<title>SAWAH — Contemporary Picture Framing in Dhaka<\/title>/);
-      assert.match(content, /<meta\s+name="description"\s+content="[^"]*Dhaka[^"]*"/);
+      assert.match(content, /<title>SAWAH — Custom Photo Frames &amp; A4 Framed Wall Art in Dhaka<\/title>/);
+      assert.match(content, /<meta\s+name="description"\s+content="[^"]*Dhaka[^"]*"/s);
     });
 
     it('verifies canonical tag', () => {
@@ -141,9 +143,9 @@ describe('SAWAH — Comprehensive Technical SEO & Structured Data Verification',
       assert.strictEqual(content.includes('ICBM'), false, 'Must not include ICBM coordinates');
     });
 
-    it('verifies embedded baseline Organization & WebSite JSON-LD schema graph', () => {
+    it('verifies embedded baseline OnlineStore & WebSite JSON-LD schema graph', () => {
       assert.match(content, /<script\s+type="application\/ld\+json">/);
-      assert.match(content, /"@type":\s*"Organization"/);
+      assert.match(content, /"@type":\s*"OnlineStore"/);
       assert.match(content, /"@type":\s*"WebSite"/);
       assert.match(content, /"@type":\s*"SearchAction"/);
       assert.strictEqual(content.includes('"legalName"'), false, 'Must not invent legalName');
@@ -154,7 +156,7 @@ describe('SAWAH — Comprehensive Technical SEO & Structured Data Verification',
   describe('4. Schema.org JSON-LD Generators Invariants', () => {
     it('verifies getOrganizationSchema complies with real business details', () => {
       const org = getOrganizationSchema();
-      assert.strictEqual(org['@type'], 'Organization');
+      assert.strictEqual(org['@type'], 'OnlineStore');
       assert.strictEqual(org.name, 'SAWAH');
       assert.strictEqual((org as any).legalName, undefined, 'Must not include unverified legalName');
       assert.strictEqual(org.currenciesAccepted, 'BDT');

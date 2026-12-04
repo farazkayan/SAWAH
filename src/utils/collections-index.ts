@@ -174,7 +174,7 @@ export function buildCollectionIndexEntry(
 ): CollectionIndexEntry {
   const includedProducts = matchCollectionProducts(allProducts, collection.productIds);
   const pricing = computeCollectionBundlePricing(collection);
-  const canPurchaseSet = Boolean(collection.isPurchasable) && pricing.frameCount > 0;
+  const canPurchaseSet = Boolean(collection.isPurchasable) && pricing.frameCount >= 2;
   const variant = getCollectionSpreadVariant(index);
   const isReversed = variant === 'linen-reversed' || variant === 'sage-reversed';
 

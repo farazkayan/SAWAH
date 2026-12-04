@@ -5,10 +5,10 @@ import { PRODUCT_TYPES, FRAME_COLORS } from '../constants';
 const LOCAL_STORAGE_SETTINGS_KEY = 'sawah_admin_settings';
 
 export const DEFAULT_SETTINGS: AdminSettings = {
-  defaultUnitPrice: 480,
-  defaultDeliveryCharge: 60,
+  defaultUnitPrice: 499,
+  defaultDeliveryCharge: 70,
   businessName: 'Sawah',
-  instagramHandle: 'sawah.official',
+  instagramHandle: 'sawah.bd',
   productTypes: PRODUCT_TYPES,
   frameColors: FRAME_COLORS,
   monthlyCosts: {},

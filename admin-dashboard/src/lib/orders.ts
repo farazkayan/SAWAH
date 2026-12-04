@@ -17,6 +17,10 @@ function mapDbRowToOrder(row: any): Order {
     quantity: row.quantity,
     unitPrice: Number(row.unit_price),
     totalPrice: Number(row.total_price),
+    bundleSavings:
+      row.bundle_savings !== undefined && row.bundle_savings !== null
+        ? Number(row.bundle_savings)
+        : Math.max(0, Number(row.quantity) * Number(row.unit_price) - Number(row.total_price)),
     deliveryCharge: Number(row.delivery_charge),
     grandTotal: Number(row.grand_total),
     specialNotes: row.special_notes || undefined,
@@ -60,109 +64,32 @@ export async function createOrder(
   if (isSupabaseConfigured()) {
     let failureMessage = 'Could not create order in database.';
 
-    // 1. Authoritative Edge Function manual order creation (uses service_role atomic transaction)
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const authToken = session?.access_token || resolvedKey;
-
-      const fnUrl = `${resolvedUrl.replace(/\/+$/, '')}/functions/v1/order-operations`;
-      const res = await fetch(fnUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: resolvedKey,
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify({
-          action: 'create-order',
-          manualOrderData: orderData,
-        }),
-      });
-
-      if (res.ok) {
-        const result = await res.json();
-        if (result.success && result.order) {
-          const fullOrder = mapDbRowToOrder(result.order);
-          const local = getLocalOrders();
-          saveLocalOrders([fullOrder, ...local]);
-          fetchAllOrders();
-          return fullOrder;
-        }
-      } else {
-        const errBody = await res.json().catch(() => ({}));
-        if (errBody?.error) failureMessage = errBody.error;
-      }
-    } catch (edgeFnErr: any) {
-      if (edgeFnErr?.message) failureMessage = edgeFnErr.message;
-      console.warn('Edge function manual order creation failed, attempting direct Supabase query:', edgeFnErr);
+    // Authoritative Edge Function manual order creation (uses service_role atomic transaction)
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) {
+      throw new Error('Active admin session required to create orders. Please sign in again.');
     }
 
-    // 2. Direct Supabase RPC / table fallback
-    const { data: seqData, error: seqError } = await supabase.rpc('next_order_reference');
-    if (seqError) {
-      throw new Error(seqError.message || failureMessage);
-    }
-
-    const seq = Array.isArray(seqData) ? seqData[0] : seqData;
-    const orderNumber = seq?.order_number;
-    const orderId = seq?.order_id;
-
-    if (!orderNumber || !orderId) {
-      throw new Error(failureMessage);
-    }
-
-    const { data, error } = await supabase
-      .from('orders')
-      .insert({
-        id: orderId,
-        order_number: orderNumber,
-        customer_name: orderData.customerName,
-        phone: orderData.phone,
-        address: orderData.address,
-        district: orderData.district,
-        product_type: orderData.productType,
-        frame_color: orderData.frameColor,
-        design_selected: orderData.designSelected,
-        quantity: orderData.quantity,
-        unit_price: orderData.unitPrice,
-        total_price: orderData.totalPrice,
-        delivery_charge: orderData.deliveryCharge,
-        grand_total: orderData.grandTotal,
-        special_notes: orderData.specialNotes || null,
-        delivery_method: orderData.deliveryMethod,
-        estimated_delivery_date: orderData.estimatedDeliveryDate || null,
-        payment_status: orderData.paymentStatus,
-        amount_received: orderData.amountReceived,
-        balance_due: orderData.balanceDue,
-        status: orderData.status,
-        packaging_checklist: orderData.packagingChecklist || [],
-        created_by: orderData.createdBy || 'admin',
-        created_at: new Date(timestamp).toISOString(),
-        updated_at: new Date(timestamp).toISOString(),
-      })
-      .select()
-      .single();
-
-    if (error || !data) {
-      throw new Error(error?.message || failureMessage);
-    }
-
-    const { error: itemError } = await supabase.from('order_items').insert({
-      order_id: orderId,
-      product_id: 'manual-frame',
-      product_name: orderData.productType,
-      frame_finish: orderData.frameColor.toLowerCase().includes('white') ? 'white' : 'black',
-      orientation: 'portrait',
-      quantity: orderData.quantity,
-      unit_price: orderData.unitPrice,
-      total_price: orderData.totalPrice,
-      design_selected: orderData.designSelected,
+    const fnUrl = `${resolvedUrl.replace(/\/+$/, '')}/functions/v1/order-operations`;
+    const res = await fetch(fnUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: resolvedKey,
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({
+        action: 'create-order',
+        manualOrderData: orderData,
+      }),
     });
-    if (itemError) {
-      throw new Error(itemError.message);
+
+    const result = await res.json().catch(() => ({}));
+    if (!res.ok || !result?.success || !result?.order) {
+      throw new Error(result?.error || `${failureMessage} (HTTP ${res.status})`);
     }
 
-    const fullOrder = mapDbRowToOrder(data);
+    const fullOrder = mapDbRowToOrder(result.order);
     const local = getLocalOrders();
     saveLocalOrders([fullOrder, ...local]);
     fetchAllOrders();
@@ -264,6 +191,7 @@ export async function updateOrder(orderId: string, orderData: Partial<Order>): P
     if (sanitizedData.quantity !== undefined) dbUpdates.quantity = sanitizedData.quantity;
     if (sanitizedData.unitPrice !== undefined) dbUpdates.unit_price = sanitizedData.unitPrice;
     if (sanitizedData.totalPrice !== undefined) dbUpdates.total_price = sanitizedData.totalPrice;
+    if (sanitizedData.bundleSavings !== undefined) dbUpdates.bundle_savings = sanitizedData.bundleSavings;
     if (sanitizedData.deliveryCharge !== undefined) dbUpdates.delivery_charge = sanitizedData.deliveryCharge;
     if (sanitizedData.grandTotal !== undefined) dbUpdates.grand_total = sanitizedData.grandTotal;
     if (sanitizedData.amountReceived !== undefined) dbUpdates.amount_received = sanitizedData.amountReceived;
@@ -297,8 +225,9 @@ export async function updateOrder(orderId: string, orderData: Partial<Order>): P
 
 export async function deleteOrder(orderId: string): Promise<void> {
   if (isSupabaseConfigured()) {
-    const { error } = await supabase.from('orders').delete().eq('id', orderId);
-    if (error) throw error;
+    throw new Error(
+      'Orders cannot be permanently deleted because SAWAH enforces immutable audit retention. Cancel the order instead so history and customer tracking stay accurate.'
+    );
   }
 
   const base = cachedOrders.length > 0 ? cachedOrders : getLocalOrders();
@@ -337,9 +266,11 @@ let cachedOrders: Order[] = [];
 let ordersChannel: any = null;
 let ordersPollInterval: ReturnType<typeof setInterval> | null = null;
 let isFetchingOrders = false;
+let pendingOrdersRefresh = false;
 
 export async function fetchAllOrders(): Promise<Order[]> {
   if (isFetchingOrders) {
+    pendingOrdersRefresh = true;
     return cachedOrders.length > 0 ? cachedOrders : getLocalOrders();
   }
 
@@ -359,12 +290,20 @@ export async function fetchAllOrders(): Promise<Order[]> {
         return mapped;
       } else if (error) {
         console.warn('Supabase fetchAllOrders query returned error:', error.message);
+        return cachedOrders;
       }
     }
   } catch (err) {
     console.warn('Supabase fetchAllOrders network error:', err);
+    if (isSupabaseConfigured()) {
+      return cachedOrders;
+    }
   } finally {
     isFetchingOrders = false;
+    if (pendingOrdersRefresh) {
+      pendingOrdersRefresh = false;
+      fetchAllOrders();
+    }
   }
 
   const local = getLocalOrders();

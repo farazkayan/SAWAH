@@ -40,6 +40,7 @@ export interface Product {
   glazingDefault: string;
   availableVariants: ProductVariant[];
   featured: boolean;
+  stockStatus?: 'in_stock' | 'low_stock' | 'out_of_stock';
   specs: ProductSpecs;
   dimensions: string;
 }

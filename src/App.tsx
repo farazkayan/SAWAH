@@ -3,9 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { LazyMotion, domAnimation } from 'motion/react';
 import { RouterProvider, useRouter } from './context/RouterContext';
+import { getAliasRedirectTarget } from './utils/seo-content';
 import { CartProvider, useCart } from './context/CartContext';
 import { AuthProvider, useCustomerAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -64,6 +65,12 @@ const CollectionsPage = React.lazy(() =>
 const CollectionDetailPage = React.lazy(() =>
   import('./pages/CollectionDetailPage').then((m) => ({ default: m.CollectionDetailPage }))
 );
+const GuidesHubPage = React.lazy(() =>
+  import('./pages/GuidesHubPage').then((m) => ({ default: m.GuidesHubPage }))
+);
+const EditorialGuidePage = React.lazy(() =>
+  import('./pages/EditorialGuidePage').then((m) => ({ default: m.EditorialGuidePage }))
+);
 
 class RouteErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -117,9 +124,20 @@ function RouteFallback() {
 }
 
 function RouteSwitch() {
-  const { path } = useRouter();
+  const { path, queryString, navigate } = useRouter();
   // Strip trailing slashes, defaulting empty string to root
   const clean = path.replace(/\/+$/, '') || '/';
+
+  // Normalize legacy/singular alias routes to their canonical URL path
+  useEffect(() => {
+    const canonicalTarget = getAliasRedirectTarget(clean);
+    if (canonicalTarget && canonicalTarget !== clean) {
+      navigate(`${canonicalTarget}${queryString}`, {
+        replace: true,
+        preserveScroll: true,
+      });
+    }
+  }, [clean, queryString, navigate]);
 
   // 1. Home
   if (clean === '/' || clean === '') {
@@ -191,6 +209,18 @@ function RouteSwitch() {
   // 11b. Framing & Print Preparation Guide
   if (clean === '/framing-guide' || clean === '/guide') {
     return <FramingGuidePage />;
+  }
+
+  // 11c. Editorial Framing Guides Hub & Articles
+  if (clean === '/guides') {
+    return <GuidesHubPage />;
+  }
+  if (clean.startsWith('/guides/')) {
+    const slug = clean.replace(/^\/guides\//, '').split('/')[0];
+    if (!slug) {
+      return <GuidesHubPage />;
+    }
+    return <EditorialGuidePage slug={slug} />;
   }
 
   // 12. FAQ Page

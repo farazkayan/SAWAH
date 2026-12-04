@@ -6,6 +6,7 @@ import {
   updateProduct,
   fetchCollections,
   fetchProduct,
+  getStorefrontUrl,
   CatalogStatus,
   FrameFinish,
   FrameOrientation,
@@ -346,7 +347,7 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
         <div className="flex items-center gap-3">
           {(effectiveProductId || productId) && slug && (
             <a
-              href={`/products/${slug}`}
+              href={getStorefrontUrl(`/products/${slug}`)}
               target="_blank"
               rel="noreferrer"
               className="btn-secondary text-xs flex items-center gap-1.5 py-2 px-3"

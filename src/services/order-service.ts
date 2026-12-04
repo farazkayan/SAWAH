@@ -531,3 +531,41 @@ export function subscribeToCustomerOrder(
     }
   };
 }
+
+export function subscribeToCustomerOrdersList(
+  userId: string,
+  callback: () => void
+): () => void {
+  if (!userId || !isSupabaseConfigured()) return () => {};
+
+  let channel: any = null;
+  try {
+    channel = supabase
+      .channel(`customer-orders-list-${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'orders',
+          filter: `user_id=eq.${userId}`,
+        },
+        () => {
+          callback();
+        }
+      )
+      .subscribe();
+  } catch (err) {
+    console.warn(`Failed to initialize Realtime channel for user orders ${userId}:`, err);
+  }
+
+  return () => {
+    if (channel) {
+      try {
+        supabase.removeChannel(channel);
+      } catch (err) {
+        console.warn(`Error removing Realtime channel for user orders ${userId}:`, err);
+      }
+    }
+  };
+}

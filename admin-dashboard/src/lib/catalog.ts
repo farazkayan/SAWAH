@@ -192,6 +192,55 @@ export interface AdminCollection {
 }
 
 const DEFAULT_MEDIA_WORKER_URL = 'https://sawah-media.farazkayanhaque-official.workers.dev';
+const DEFAULT_STOREFRONT_URL = 'https://sawah.farazkh.dev';
+
+export function getStorefrontBaseUrl(): string {
+  const envUrl =
+    typeof import.meta !== 'undefined' && import.meta?.env
+      ? (import.meta.env.VITE_STOREFRONT_URL || '').trim()
+      : '';
+  if (envUrl) {
+    return envUrl.replace(/\/+$/, '');
+  }
+  if (typeof window !== 'undefined' && window.location) {
+    const { protocol, hostname, origin } = window.location;
+    if (hostname.startsWith('admin.')) {
+      return `${protocol}//${hostname.slice('admin.'.length)}`;
+    }
+    if (hostname === 'adminsawah.pages.dev') {
+      return DEFAULT_STOREFRONT_URL;
+    }
+    return origin.replace(/\/+$/, '');
+  }
+  return DEFAULT_STOREFRONT_URL;
+}
+
+export function getStorefrontUrl(path: string): string {
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  return `${getStorefrontBaseUrl()}${cleanPath}`;
+}
+
+export function assertValidCoverImageKey(key: string | null | undefined): void {
+  if (typeof key === 'string' && key.trim().toLowerCase().startsWith('blob:')) {
+    throw new Error(
+      'Temporary browser preview URLs cannot be saved as a collection cover image. Please upload the image to Backblaze B2 first.'
+    );
+  }
+}
+
+export function computeCollectionMembershipDiff(
+  existingCollectionIds: string[],
+  nextCollectionIds: string[]
+): { toRemove: string[]; toAdd: string[] } {
+  const existingSet = new Set(existingCollectionIds);
+  const nextUnique = Array.from(new Set(nextCollectionIds));
+  const nextSet = new Set(nextUnique);
+
+  const toRemove = existingCollectionIds.filter((colId) => !nextSet.has(colId));
+  const toAdd = nextUnique.filter((colId) => !existingSet.has(colId));
+
+  return { toRemove, toAdd };
+}
 
 export function getMediaUrl(storageKey?: string | null): string {
   if (!storageKey) return '';
@@ -353,14 +402,71 @@ export async function updateProduct(
   if (error) throw error;
 
   if (collection_ids !== undefined) {
-    // Synchronize collections
-    const { error: unlinkErr } = await supabase.from('collection_products').delete().eq('product_id', id);
-    if (unlinkErr) throw unlinkErr;
-    if (collection_ids.length > 0) {
-      const junctionRows = collection_ids.map((colId, idx) => ({
+    // Diff collection memberships so curated sort_order set in CollectionEditor is preserved
+    const { data: existingLinks, error: existingErr } = await supabase
+      .from('collection_products')
+      .select('collection_id, sort_order')
+      .eq('product_id', id);
+
+    if (existingErr) throw existingErr;
+
+    const existingColIds = (existingLinks || []).map((row: any) => row.collection_id as string);
+    const { toRemove, toAdd } = computeCollectionMembershipDiff(existingColIds, collection_ids);
+
+    // Guard: ensure removing this product won't leave any published purchasable collection with < 2 published frames
+    if (toRemove.length > 0) {
+      const { data: impactedCols, error: colCheckErr } = await supabase
+        .from('collections')
+        .select('id, title, status, is_purchasable, collection_products(product_id, products(id, status))')
+        .in('id', toRemove)
+        .eq('status', 'published')
+        .eq('is_purchasable', true);
+
+      if (colCheckErr) throw colCheckErr;
+
+      for (const col of impactedCols || []) {
+        const remainingPublished = (col.collection_products || []).filter((cp: any) => {
+          if (cp.product_id === id) return false;
+          const linked = Array.isArray(cp.products) ? cp.products[0] : cp.products;
+          return linked && linked.status === 'published';
+        }).length;
+
+        if (remainingPublished < 2) {
+          throw new Error(
+            `Cannot remove this frame from published purchasable collection "${col.title}" because a purchasable set must retain at least 2 published frames.`
+          );
+        }
+      }
+
+      const { error: unlinkErr } = await supabase
+        .from('collection_products')
+        .delete()
+        .eq('product_id', id)
+        .in('collection_id', toRemove);
+      if (unlinkErr) throw unlinkErr;
+    }
+
+    if (toAdd.length > 0) {
+      const { data: maxOrderRows, error: maxErr } = await supabase
+        .from('collection_products')
+        .select('collection_id, sort_order')
+        .in('collection_id', toAdd);
+
+      if (maxErr) throw maxErr;
+
+      const maxByCollection = new Map<string, number>();
+      for (const row of maxOrderRows || []) {
+        const currentMax = maxByCollection.get(row.collection_id) ?? -1;
+        const orderVal = typeof row.sort_order === 'number' ? row.sort_order : -1;
+        if (orderVal > currentMax) {
+          maxByCollection.set(row.collection_id, orderVal);
+        }
+      }
+
+      const junctionRows = toAdd.map((colId) => ({
         collection_id: colId,
         product_id: id,
-        sort_order: idx,
+        sort_order: (maxByCollection.get(colId) ?? -1) + 1,
       }));
       const { error: relinkErr } = await supabase.from('collection_products').insert(junctionRows);
       if (relinkErr) throw relinkErr;
@@ -444,112 +550,76 @@ export async function uploadMediaAsset(
     return { success: true, image: newImage, storageKey: simulatedKey };
   }
 
-  let session = null;
-  try {
-    const sessionRes = await supabase.auth.getSession();
-    session = sessionRes.data?.session;
-  } catch (sessErr) {
-    console.warn('[uploadMediaAsset] Could not retrieve session:', sessErr);
-  }
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  const session = sessionData?.session;
 
-  // If no auth token is available (e.g., dev/demo admin session), simulate the upload locally so the admin workflow does not break
-  if (!session?.access_token) {
-    console.warn('[uploadMediaAsset] No active Supabase auth session token. Using local simulated image.');
-    const simulatedKey = `products/${Date.now()}-${file.name}`;
-    const newImage: AdminProductImage = {
-      id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      product_id: entityId,
-      storage_key: URL.createObjectURL(file),
-      alt_text: altText || file.name.replace(/\.webp$/i, ''),
-      display_order: 99,
-      is_primary: false,
-      content_type: 'image/webp',
-      file_size_bytes: file.size,
-      created_at: new Date().toISOString(),
-    };
-    return { success: true, image: newImage, storageKey: simulatedKey, isFallback: true };
+  if (sessionError || !session?.access_token) {
+    throw new Error('Active admin session required to upload media. Please sign in again and retry.');
   }
 
   const fnUrl = `${resolvedUrl.replace(/\/+$/, '')}/functions/v1/product-media-storage`;
 
-  try {
-    // Step 1: Request presigned upload URL
-    const initRes = await fetch(fnUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: resolvedKey,
-        Authorization: `Bearer ${session.access_token}`,
-      },
-      body: JSON.stringify({
-        action: 'create-upload-url',
-        entityType,
-        entityId,
-        filename: file.name,
-        contentType: file.type,
-        fileSizeBytes: file.size,
-      }),
-    });
+  // Step 1: Request presigned upload URL
+  const initRes = await fetch(fnUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: resolvedKey,
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify({
+      action: 'create-upload-url',
+      entityType,
+      entityId,
+      filename: file.name,
+      contentType: file.type,
+      fileSizeBytes: file.size,
+    }),
+  });
 
-    if (!initRes.ok) {
-      const errData = await initRes.json().catch(() => ({}));
-      throw new Error(errData.error || `Upload authorization failed (${initRes.status})`);
-    }
-
-    const { uploadUrl, storageKey } = await initRes.json();
-
-    // Step 2: Direct browser PUT binary to Backblaze B2 (presigned URL)
-    const putRes = await fetch(uploadUrl, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': file.type,
-      },
-      body: file,
-    });
-
-    if (!putRes.ok) {
-      throw new Error(`Direct B2 upload failed with status ${putRes.status}`);
-    }
-
-    // Step 3: Complete upload with server-side magic byte inspection
-    const completeRes = await fetch(fnUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: resolvedKey,
-        Authorization: `Bearer ${session.access_token}`,
-      },
-      body: JSON.stringify({
-        action: 'complete-upload',
-        entityType,
-        entityId,
-        storageKey,
-        altText,
-      }),
-    });
-
-    if (!completeRes.ok) {
-      const errData = await completeRes.json().catch(() => ({}));
-      throw new Error(errData.error || `Finalizing upload failed (${completeRes.status})`);
-    }
-
-    return await completeRes.json();
-  } catch (edgeErr: any) {
-    console.warn('[uploadMediaAsset] Remote B2 upload failed, falling back to local media preview:', edgeErr);
-    const simulatedKey = `products/${Date.now()}-${file.name}`;
-    const newImage: AdminProductImage = {
-      id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      product_id: entityId,
-      storage_key: URL.createObjectURL(file),
-      alt_text: altText || file.name.replace(/\.webp$/i, ''),
-      display_order: 99,
-      is_primary: false,
-      content_type: 'image/webp',
-      file_size_bytes: file.size,
-      created_at: new Date().toISOString(),
-    };
-    return { success: true, image: newImage, storageKey: simulatedKey, isFallback: true };
+  if (!initRes.ok) {
+    const errData = await initRes.json().catch(() => ({}));
+    throw new Error(errData.error || `Upload authorization failed (${initRes.status})`);
   }
+
+  const { uploadUrl, storageKey } = await initRes.json();
+
+  // Step 2: Direct browser PUT binary to Backblaze B2 (presigned URL)
+  const putRes = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': file.type,
+    },
+    body: file,
+  });
+
+  if (!putRes.ok) {
+    throw new Error(`Direct B2 upload failed with status ${putRes.status}`);
+  }
+
+  // Step 3: Complete upload with server-side magic byte inspection
+  const completeRes = await fetch(fnUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: resolvedKey,
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify({
+      action: 'complete-upload',
+      entityType,
+      entityId,
+      storageKey,
+      altText,
+    }),
+  });
+
+  if (!completeRes.ok) {
+    const errData = await completeRes.json().catch(() => ({}));
+    throw new Error(errData.error || `Finalizing upload failed (${completeRes.status})`);
+  }
+
+  return await completeRes.json();
 }
 
 export async function setPrimaryImage(productId: string, imageId: string): Promise<void> {
@@ -720,6 +790,7 @@ export async function createCollection(payload: Partial<AdminCollection> & { pro
   }
 
   const { product_ids, ...colData } = payload;
+  assertValidCoverImageKey(colData.cover_image_key);
   const requestedStatus: CatalogStatus = colData.status || 'draft';
   const needsTwoStepPublish = Boolean(colData.is_purchasable) && requestedStatus === 'published';
 
@@ -796,9 +867,32 @@ export async function updateCollection(
   }
 
   const { product_ids, ...colData } = updates;
+  assertValidCoverImageKey(colData.cover_image_key);
+
+  let previousLinks: Array<{ collection_id: string; product_id: string; sort_order: number }> | null = null;
+
+  const restorePreviousLinks = async () => {
+    if (!previousLinks) return;
+    await supabase.from('collection_products').delete().eq('collection_id', id);
+    if (previousLinks.length > 0) {
+      await supabase.from('collection_products').insert(previousLinks);
+    }
+  };
 
   const syncCollectionProducts = async () => {
     if (product_ids === undefined) return;
+    const { data: existingRows, error: fetchLinksErr } = await supabase
+      .from('collection_products')
+      .select('collection_id, product_id, sort_order')
+      .eq('collection_id', id)
+      .order('sort_order', { ascending: true });
+    if (fetchLinksErr) throw fetchLinksErr;
+    previousLinks = (existingRows || []).map((r: any) => ({
+      collection_id: r.collection_id,
+      product_id: r.product_id,
+      sort_order: r.sort_order ?? 0,
+    }));
+
     const { error: unlinkErr } = await supabase.from('collection_products').delete().eq('collection_id', id);
     if (unlinkErr) throw unlinkErr;
     if (product_ids.length > 0) {
@@ -808,7 +902,10 @@ export async function updateCollection(
         sort_order: idx,
       }));
       const { error: relinkErr } = await supabase.from('collection_products').insert(junctionRows);
-      if (relinkErr) throw relinkErr;
+      if (relinkErr) {
+        await restorePreviousLinks().catch(() => {});
+        throw relinkErr;
+      }
     }
   };
 
@@ -828,7 +925,12 @@ export async function updateCollection(
     .select()
     .single();
 
-  if (error) throw error;
+  if (error) {
+    if (shouldSyncProductsFirst) {
+      await restorePreviousLinks().catch(() => {});
+    }
+    throw error;
+  }
 
   if (!shouldSyncProductsFirst) {
     await syncCollectionProducts();

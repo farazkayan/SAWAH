@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useCustomerAuth } from '../context/AuthContext';
 import { useRouter } from '../context/RouterContext';
 import { CustomerOrder, OrderStatus, OrderStatusHistoryEntry } from '../types';
-import { fetchCustomerOrders, getOrderById, subscribeToCustomerOrder } from '../services/order-service';
+import { fetchCustomerOrders, getOrderById, subscribeToCustomerOrder, subscribeToCustomerOrdersList } from '../services/order-service';
 import { supabase, isSupabaseConfigured } from '../services/supabase';
 import { formatPrice, validateBangladeshiPhone } from '../utils/pricing';
 import {
@@ -135,23 +135,32 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
   }, [isAddressModalOpen]);
 
   // Load orders when authenticated
-  const loadOrders = useCallback(async () => {
+  const loadOrders = useCallback(async (silent = false) => {
     if (!user) return;
-    setOrdersLoading(true);
+    if (!silent) {
+      setOrdersLoading(true);
+    }
     try {
       const data = await fetchCustomerOrders();
       setOrders(data);
     } catch (err) {
       console.warn('Failed to load customer orders:', err);
     } finally {
-      setOrdersLoading(false);
+      if (!silent) {
+        setOrdersLoading(false);
+      }
     }
   }, [user]);
 
   useEffect(() => {
-    if (user) {
-      loadOrders();
-    }
+    if (!user) return;
+    loadOrders(false);
+    const unsubscribe = subscribeToCustomerOrdersList(user.id, () => {
+      loadOrders(true);
+    });
+    return () => {
+      unsubscribe();
+    };
   }, [user, loadOrders]);
 
   // Populate profile edit form
@@ -185,6 +194,13 @@ export const AccountPage: React.FC<AccountPageProps> = ({ initialOrderId }) => {
       const order = await getOrderById(orderId);
       if (requestId === detailRequestIdRef.current) {
         setSelectedOrder(order);
+        if (order) {
+          setOrders((prev) =>
+            prev.some((o) => o.orderId === order.orderId)
+              ? prev.map((o) => (o.orderId === order.orderId ? { ...o, ...order } : o))
+              : prev
+          );
+        }
       }
     } catch (err) {
       console.warn('Failed to load order detail:', err);

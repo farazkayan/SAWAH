@@ -6,7 +6,7 @@ import {
   Search, 
   Filter, 
   Printer, 
-  Trash2, 
+  Ban, 
   Eye, 
   ChevronLeft, 
   ChevronRight,
@@ -16,7 +16,7 @@ import {
   X,
   Download
 } from 'lucide-react';
-import { deleteOrder } from '../lib/orders';
+import { updateOrderStatus } from '../lib/orders';
 import {
   calculateAverageOrderValue,
   calculateTotalRevenue,
@@ -35,7 +35,7 @@ interface AllOrdersProps {
   showStats?: boolean;
 }
 
-function DeleteConfirmButton({ onConfirm, orderId }: { onConfirm: (e: MouseEvent) => void, orderId: string }) {
+function CancelConfirmButton({ onConfirm, orderId }: { onConfirm: (e: MouseEvent) => void, orderId: string }) {
   const [isConfirming, setIsConfirming] = useState(false);
 
   if (isConfirming) {
@@ -44,12 +44,14 @@ function DeleteConfirmButton({ onConfirm, orderId }: { onConfirm: (e: MouseEvent
         <button 
           onClick={(e) => { e.stopPropagation(); onConfirm(e); setIsConfirming(false); }}
           className="bg-sawah-danger text-white text-[9px] font-bold uppercase px-2 py-1 rounded hover:bg-red-600 transition-colors"
+          aria-label={`Confirm cancel order ${orderId}`}
         >
-          Confirm
+          Cancel Order
         </button>
         <button 
           onClick={(e) => { e.stopPropagation(); setIsConfirming(false); }}
           className="text-sawah-muted hover:text-sawah-cream p-1"
+          aria-label="Dismiss cancel confirmation"
         >
           <X size={12} />
         </button>
@@ -61,9 +63,10 @@ function DeleteConfirmButton({ onConfirm, orderId }: { onConfirm: (e: MouseEvent
     <button 
       onClick={(e) => { e.stopPropagation(); setIsConfirming(true); }}
       className="p-1.5 hover:bg-sawah-card rounded transition-colors text-sawah-muted hover:text-sawah-danger"
-      title="Delete Order"
+      title="Cancel Order"
+      aria-label={`Cancel order ${orderId}`}
     >
-      <Trash2 size={14} />
+      <Ban size={14} />
     </button>
   );
 }
@@ -171,13 +174,13 @@ export function AllOrders({ orders, onOrderClick, title, showUrgency, showStats 
   const safePage = Math.min(page, totalPages);
   const paginatedOrders = filteredOrders.slice((safePage - 1) * itemsPerPage, safePage * itemsPerPage);
 
-  const handleDelete = async (e: MouseEvent, id: string) => {
+  const handleCancelOrder = async (e: MouseEvent, id: string) => {
     e.stopPropagation();
     try {
-      await deleteOrder(id);
-      toast.success('Order Deleted', `Order ${id} has been removed.`);
-    } catch (err) {
-      toast.error('Delete Failed', 'Please try again later.');
+      await updateOrderStatus(id, 'Cancelled');
+      toast.success('Order Cancelled', `Order ${id} marked as Cancelled and synced to customer tracking.`);
+    } catch (err: any) {
+      toast.error('Cancel Failed', err?.message || 'Please try again later.');
     }
   };
 
@@ -366,10 +369,12 @@ export function AllOrders({ orders, onOrderClick, title, showUrgency, showStats 
                           >
                             <Eye size={14} />
                           </button>
-                          <DeleteConfirmButton 
-                            onConfirm={(e) => handleDelete(e, order.id)}
-                            orderId={order.id}
-                          />
+                          {!['Cancelled', 'Refunded', 'Completed', 'Delivered'].includes(order.status) && (
+                            <CancelConfirmButton 
+                              onConfirm={(e) => handleCancelOrder(e, order.id)}
+                              orderId={order.id}
+                            />
+                          )}
                         </div>
                       </td>
                     </tr>

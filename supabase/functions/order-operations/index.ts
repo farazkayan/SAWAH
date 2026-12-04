@@ -463,22 +463,93 @@ Deno.serve(async (req) => {
               }
             }
           }
-        } else {
-          // Standard individual product frame
+        } else if (item.isCustomFrame) {
+          // Custom uploaded photo frame (always A4 matte black or studio white)
           for (let q = 0; q < qty; q++) {
             physicalFrames.push({
-              product_id: item.productId || "a4-frame",
-              product_name: item.name || "A4 Frame",
+              product_id: item.productId || "custom-a4-frame",
+              product_name: item.name || "Custom A4 Frame",
               frame_finish: item.frameFinish === "white" ? "white" : "black",
               orientation: item.orientation === "landscape" ? "landscape" : "portrait",
-              design_selected: item.isCustomFrame ? "Custom Customer Artwork" : (item.name || "A4 Contemporary Frame"),
-              is_custom_frame: !!item.isCustomFrame,
+              design_selected: "Custom Customer Artwork",
+              is_custom_frame: true,
               custom_artwork_id: (item.customArtworkId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(item.customArtworkId).trim()))
                 ? String(item.customArtworkId).trim()
                 : null,
               custom_thumbnail_url: item.customThumbnailUrl || null,
               custom_crop: item.customCrop || null,
             });
+          }
+        } else {
+          // Standard individual catalog frame — verify against authoritative products table
+          const rawProdRef = typeof item.productId === "string" ? item.productId.trim() : "";
+          const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawProdRef);
+          const LEGACY_STARTER_SLUGS = new Set([
+            "a4-black-portrait",
+            "a4-black-landscape",
+            "a4-white-portrait",
+            "a4-white-landscape",
+          ]);
+
+          let dbProduct: any = null;
+          if (rawProdRef) {
+            const query = supabaseAdmin
+              .from("products")
+              .select("id, slug, name, status, finish, orientation, attributes");
+            const { data: prodData } = isUuid
+              ? await query.eq("id", rawProdRef).maybeSingle()
+              : await query.eq("slug", rawProdRef).maybeSingle();
+            dbProduct = prodData;
+          }
+
+          if (dbProduct) {
+            if (dbProduct.status !== "published") {
+              return new Response(
+                JSON.stringify({
+                  error: `Product "${dbProduct.name}" is currently unavailable for purchase.`,
+                }),
+                { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+              );
+            }
+
+            const requestedFinish = item.frameFinish === "white" ? "white" : item.frameFinish === "black" ? "black" : (dbProduct.finish || "black");
+            const rawAllowedColors = dbProduct.attributes?.available_colors || dbProduct.attributes?.availableColors;
+            const allowedColors = Array.isArray(rawAllowedColors) && rawAllowedColors.length > 0
+              ? rawAllowedColors.map((c: any) => String(c).toLowerCase().trim())
+              : [dbProduct.finish || "black"];
+            const authoritativeFinish = allowedColors.includes(requestedFinish)
+              ? requestedFinish
+              : (dbProduct.finish || allowedColors[0] || "black");
+            const authoritativeOrientation = dbProduct.orientation === "landscape" ? "landscape" : "portrait";
+
+            for (let q = 0; q < qty; q++) {
+              physicalFrames.push({
+                product_id: dbProduct.id,
+                product_name: dbProduct.name,
+                frame_finish: authoritativeFinish,
+                orientation: authoritativeOrientation,
+                design_selected: dbProduct.name,
+                is_custom_frame: false,
+              });
+            }
+          } else if (LEGACY_STARTER_SLUGS.has(rawProdRef)) {
+            for (let q = 0; q < qty; q++) {
+              physicalFrames.push({
+                product_id: rawProdRef,
+                product_name: item.name || "A4 Frame",
+                frame_finish: item.frameFinish === "white" ? "white" : "black",
+                orientation: item.orientation === "landscape" ? "landscape" : "portrait",
+                design_selected: item.name || "A4 Contemporary Frame",
+                is_custom_frame: false,
+              });
+            }
+          } else {
+            return new Response(
+              JSON.stringify({
+                error: `Product "${item.name || rawProdRef || "Unknown"}" is no longer available in the published catalog.`,
+              }),
+              { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+            );
           }
         }
       }
@@ -637,7 +708,7 @@ Deno.serve(async (req) => {
         );
       }
 
-      const { orderId, status, trackingNumber, courier, notes } = body;
+      const { orderId, status, trackingNumber, courier, notes, specialNotes } = body;
 
       if (!orderId) {
         return new Response(
@@ -674,7 +745,12 @@ Deno.serve(async (req) => {
       if (status) updateData.status = status;
       if (trackingNumber !== undefined) updateData.tracking_number = trackingNumber?.trim() || null;
       if (courier !== undefined) updateData.courier = courier?.trim() || null;
-      if (notes !== undefined) updateData.special_notes = typeof notes === "string" ? (notes.trim() || null) : notes;
+      // Preserve customer delivery instructions in special_notes unless specialNotes is explicitly updated.
+      if (specialNotes !== undefined) {
+        updateData.special_notes = typeof specialNotes === "string" ? (specialNotes.trim() || null) : specialNotes;
+      }
+
+      const trimmedAuditNotes = typeof notes === "string" ? notes.trim() : "";
 
       const { data: updatedOrder, error: updateErr } = await adminClient
         .from("orders")
@@ -696,7 +772,7 @@ Deno.serve(async (req) => {
           throw new Error(`Failed to update order status: ${fallbackErr.message}`);
         }
 
-        // Authoritatively stamp the trigger's latest history record with the verified admin actor
+        // Authoritatively stamp the trigger's latest history record with the verified admin actor & notes
         const { data: latestHist } = await supabaseAdmin
           .from("order_status_history")
           .select("id")
@@ -711,6 +787,7 @@ Deno.serve(async (req) => {
             .update({
               actor: "admin",
               actor_id: requestingUser.id,
+              ...(trimmedAuditNotes ? { notes: trimmedAuditNotes } : {}),
             })
             .eq("id", latestHist.id);
         }
@@ -719,6 +796,23 @@ Deno.serve(async (req) => {
           JSON.stringify({ success: true, order: adminFallbackOrder }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
+      }
+
+      if (trimmedAuditNotes) {
+        const { data: latestHist } = await supabaseAdmin
+          .from("order_status_history")
+          .select("id")
+          .eq("order_id", orderId)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (latestHist?.id) {
+          await supabaseAdmin
+            .from("order_status_history")
+            .update({ notes: trimmedAuditNotes })
+            .eq("id", latestHist.id);
+        }
       }
 
       return new Response(

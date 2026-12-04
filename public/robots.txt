@@ -25,6 +25,8 @@ Allow: /collections/
 Allow: /products/
 Allow: /about
 Allow: /framing-guide
+Allow: /guides
+Allow: /guides/
 Allow: /delivery
 Allow: /faq
 Allow: /contact

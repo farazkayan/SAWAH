@@ -268,7 +268,7 @@ export const CollectionCoverMedia: React.FC<CollectionCoverMediaProps> = ({
         <img
           src={resolvedImagePath}
           srcSet={`${resolvedImagePath} 1x, ${resolvedImagePath} 2x`}
-          alt={title}
+          alt={`${title} — curated A4 framed wall art collection by SAWAH Dhaka`}
           referrerPolicy="no-referrer"
           loading={priority ? 'eager' : 'lazy'}
           decoding="async"

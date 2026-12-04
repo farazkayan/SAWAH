@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter, Link } from '../context/RouterContext';
-import { Product } from '../types';
-import { getProductBySlug, getRelatedProducts, getProducts } from '../services/product-service';
+import { Collection, Product } from '../types';
+import { getProductBySlug, getRelatedProducts, getProducts, getCollections, subscribeToCatalog } from '../services/product-service';
 import { useCart } from '../context/CartContext';
 import { FramePreview } from '../components/ui/FramePreview';
 import { ProductCard } from '../components/product/ProductCard';
 import { formatPrice, calculateFramePricing, ADVERTISED_BUNDLE_TIERS } from '../utils/pricing';
 import { getProductMediaUrl } from '../utils/media';
 import { clampFrameQuantity, getDisplayProductTitle, isStarterFrameProduct, normalizeFrameQuantity } from '../utils/catalog';
+import { buildProductAltText, buildProductSeoMeta } from '../utils/seo-content';
 import { Plus, Minus, Check, ChevronDown, Maximize2, X, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
 import { getProductSchema } from '../data/seo-config';
@@ -18,6 +19,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const primaryCtaRef = useRef<HTMLDivElement | null>(null);
 
   const [product, setProduct] = useState<Product | null>(null);
+  const [parentCollection, setParentCollection] = useState<Collection | null>(null);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [related, setRelated] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,27 +42,47 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
   useEffect(() => {
     let cancelled = false;
-    async function loadData() {
-      setLoading(true);
-      setQuantity(1);
-      setQuantityDraft('1');
-      setAddedFeedback(false);
-      setIsExpanded(false);
-      setExpandedRawView(false);
-      setActiveImage('');
+    async function loadData(silent = false) {
+      if (!silent) {
+        setLoading(true);
+        setQuantity(1);
+        setQuantityDraft('1');
+        setAddedFeedback(false);
+        setIsExpanded(false);
+        setExpandedRawView(false);
+        setActiveImage('');
+      }
 
       try {
-        const [prods, prod] = await Promise.all([getProducts(), getProductBySlug(slug)]);
+        const [prods, prod, cols] = await Promise.all([
+          getProducts(),
+          getProductBySlug(slug),
+          getCollections(),
+        ]);
         if (cancelled) return;
         setAllProducts(prods);
 
         if (prod) {
           setProduct(prod);
-          setActiveImage(prod.imagePath);
+          const gallery = [prod.imagePath, ...(prod.detailImages || [])].filter(Boolean);
+          setActiveImage((prev) => (silent && prev && gallery.includes(prev) ? prev : prod.imagePath));
+          const matchedCollection =
+            cols.find(
+              (c) =>
+                Array.isArray(c.productIds) &&
+                (c.productIds.includes(prod.id) || c.productIds.includes(prod.slug))
+            ) || null;
+          setParentCollection(matchedCollection);
           const colors = prod.availableColors && prod.availableColors.length > 0
             ? prod.availableColors
             : [prod.finish || 'black'];
-          setSelectedFinish(colors.includes(prod.finish) ? prod.finish : colors[0]);
+          setSelectedFinish((prev) =>
+            silent && colors.includes(prev)
+              ? prev
+              : colors.includes(prod.finish)
+              ? prod.finish
+              : colors[0]
+          );
 
           const rel = await getRelatedProducts(prod.id, 3);
           if (!cancelled) {
@@ -68,6 +90,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           }
         } else {
           setProduct(null);
+          setParentCollection(null);
           setRelated([]);
           setActiveImage('');
         }
@@ -77,9 +100,13 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
         }
       }
     }
-    loadData();
+    loadData(false);
+    const unsubscribe = subscribeToCatalog(() => {
+      loadData(true);
+    });
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, [slug]);
 
@@ -230,35 +257,61 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
     return `${formatPrice(total)} total for ${qty} frames · You save ${formatPrice(savings)} (৳400 for each extra frame)`;
   };
 
+  const productSeo = buildProductSeoMeta(product, {
+    selectedFinish,
+    collectionTitle: parentCollection?.title,
+  });
+  const productBreadcrumbs = parentCollection
+    ? [
+        { name: 'Home', path: '/' },
+        { name: 'Collections', path: '/collections' },
+        { name: parentCollection.title, path: `/collections/${parentCollection.slug}` },
+        { name: product.name, path: `/products/${product.slug}` },
+      ]
+    : [
+        { name: 'Home', path: '/' },
+        { name: 'Frames', path: '/shop' },
+        { name: product.name, path: `/products/${product.slug}` },
+      ];
+
   return (
     <div className="pb-28 md:pb-24">
       <SEOHead
-        title={`${product.name} (${product.dimensions}) | SAWAH Dhaka`}
-        description={
-          product.description ||
-          `Handcrafted contemporary A4 frame in ${product.finish} finish with shatterproof acrylic front protection and wall-hanging hook in Dhaka. Handcrafted and assembled with care in Dhaka.`
-        }
+        title={productSeo.title}
+        description={productSeo.description}
         canonicalPath={`/products/${product.slug}`}
         ogType="product"
-        ogImage={product.imagePath}
-        breadcrumbs={[
-          { name: 'Home', path: '/' },
-          { name: 'Frames', path: '/shop' },
-          { name: product.name, path: `/products/${product.slug}` },
-        ]}
-        jsonLd={getProductSchema(product)}
+        ogImage={productSeo.ogImage}
+        ogImageAlt={productSeo.ogImageAlt}
+        breadcrumbs={productBreadcrumbs}
+        jsonLd={getProductSchema(product, { selectedFinish })}
       />
 
       {/* Editorial Breadcrumb */}
       <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-4 sm:pt-6 pb-3 sm:pb-4">
-        <nav className="flex items-center gap-2 text-xs font-mono text-[#77766C] min-w-0">
+        <nav className="flex items-center gap-2 text-xs font-mono text-[#77766C] min-w-0" aria-label="Breadcrumb">
           <Link href="/" className="hover:text-[#1F211D] transition-colors shrink-0">
             Home
           </Link>
           <span className="shrink-0">/</span>
-          <Link href="/shop" className="hover:text-[#1F211D] transition-colors shrink-0">
-            Frames
-          </Link>
+          {parentCollection ? (
+            <>
+              <Link href="/collections" className="hover:text-[#1F211D] transition-colors shrink-0 hidden sm:inline">
+                Collections
+              </Link>
+              <span className="shrink-0 hidden sm:inline">/</span>
+              <Link
+                href={`/collections/${parentCollection.slug}`}
+                className="hover:text-[#1F211D] transition-colors truncate max-w-[160px] sm:max-w-[220px]"
+              >
+                {parentCollection.title}
+              </Link>
+            </>
+          ) : (
+            <Link href="/shop" className="hover:text-[#1F211D] transition-colors shrink-0">
+              Frames
+            </Link>
+          )}
           <span className="shrink-0">/</span>
           <span className="text-[#1F211D] font-medium truncate">{displayTitle}</span>
         </nav>
@@ -292,7 +345,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   return (
                     <FramePreview
                       src={product.imagePath}
-                      alt={product.name}
+                      alt={buildProductAltText(product, { view: 'primary', selectedFinish })}
                       finish={selectedFinish || product.finish}
                       orientation={product.orientation}
                       dimensions={isLandscape ? '297 × 210 mm' : '210 × 297 mm'}
@@ -303,11 +356,18 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 }
 
                 // Remaining gallery photographs: Display untouched mockup images normally
+                const activeDetailIndex = Math.max(1, allGalleryImages.indexOf(currentImageUrl));
+                const detailAlt = buildProductAltText(product, {
+                  view: 'detail',
+                  selectedFinish,
+                  detailIndex: activeDetailIndex,
+                });
                 return (
                   <div className="relative w-full aspect-square flex items-center justify-center p-2 sm:p-4 overflow-hidden">
+                    {/* lifestyle mockup view */}
                     <img
                       src={getProductMediaUrl(currentImageUrl)}
-                      alt={`${product.name} lifestyle mockup view`}
+                      alt={detailAlt}
                       className="max-h-full max-w-full object-contain rounded-[1px] shadow-sm select-none"
                       loading="eager"
                       decoding="async"
@@ -336,7 +396,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       role="tab"
                       aria-selected={isCurrent}
                       onClick={() => setActiveImage(rawUrl)}
-                      aria-label={`View photo ${idx + 1}${isCover ? ' (Primary Frame)' : ' (Mockup View)'}`}
+                      aria-label={`View photo ${idx + 1}${isCover ? ' (Primary Frame)' : ' (Alternate View)'}`}
                       className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-[2px] border overflow-hidden p-0.5 transition-all cursor-pointer bg-[#F2EDE4] ${
                         isCurrent
                           ? 'border-[#1F211D] ring-2 ring-[#1F211D]/30 shadow-xs'
@@ -346,7 +406,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       {isCover ? (
                         <FramePreview
                           src={rawUrl}
-                          alt={`${product.name} — Primary Studio View`}
+                          alt={buildProductAltText(product, { view: 'thumbnail', selectedFinish })}
                           finish={selectedFinish || product.finish}
                           orientation={product.orientation}
                           aspectRatio="stage-square"
@@ -356,7 +416,11 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       ) : (
                         <img
                           src={resolvedUrl}
-                          alt={`${product.name} — Corner Profile & Architectural Detail`}
+                          alt={buildProductAltText(product, {
+                            view: 'detail',
+                            selectedFinish,
+                            detailIndex: idx,
+                          })}
                           className="w-full h-full object-cover rounded-[1px] pointer-events-none"
                           style={{
                             imageRendering: 'auto',
@@ -602,8 +666,8 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               </p>
             </div>
 
-            {/* Custom Photo Mounting Banner Link */}
-            <div className="pt-3 border-t border-[#DED8CC]">
+            {/* Custom Photo Mounting & Contextual Guides Links */}
+            <div className="pt-3 border-t border-[#DED8CC] space-y-2">
               <Link
                 href="/custom-frame"
                 className="text-xs text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1.5 transition-colors font-medium"
@@ -612,6 +676,25 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <span>Upload your own photograph in Custom Frame Studio</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-[#6B695E]">
+                {parentCollection && (
+                  <>
+                    <Link
+                      href={`/collections/${parentCollection.slug}`}
+                      className="underline underline-offset-4 hover:text-[#1F211D] transition-colors"
+                    >
+                      Part of {parentCollection.title}
+                    </Link>
+                    <span aria-hidden="true">·</span>
+                  </>
+                )}
+                <Link
+                  href="/framing-guide"
+                  className="underline underline-offset-4 hover:text-[#1F211D] transition-colors"
+                >
+                  A4 Sizing &amp; Hanging Guide
+                </Link>
+              </div>
             </div>
 
             {/* 6. Clean Specifications Accordion */}

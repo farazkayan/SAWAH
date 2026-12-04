@@ -8,6 +8,7 @@ import {
   fetchProducts,
   uploadMediaAsset,
   getMediaUrl,
+  getStorefrontUrl,
   CatalogStatus,
 } from '../../lib/catalog';
 import { showToast } from '../../lib/toast';
@@ -158,9 +159,12 @@ export const CollectionEditor: React.FC<CollectionEditorProps> = ({
         collectionId,
         `${title || 'Collection'} Cover`
       );
-      if (result.storageKey) {
-        setCoverImageKey(result.storageKey);
+      const uploadedKey = result.storageKey || (result as any).collection?.cover_image_key;
+      if (uploadedKey) {
+        setCoverImageKey(uploadedKey);
         showToast('Collection cover converted to WebP and updated', 'success');
+      } else {
+        showToast('Upload finished without returning a storage key. Please reload before saving.', 'error');
       }
     } catch (err: any) {
       showToast(`Upload failed: ${err.message}`, 'error');
@@ -287,7 +291,7 @@ export const CollectionEditor: React.FC<CollectionEditorProps> = ({
         <div className="flex items-center gap-3">
           {collectionId && slug && (
             <a
-              href={`/collections/${slug}`}
+              href={getStorefrontUrl(`/collections/${slug}`)}
               target="_blank"
               rel="noreferrer"
               className="btn-secondary text-xs flex items-center gap-1.5 py-2 px-3"

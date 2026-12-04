@@ -1,53 +1,113 @@
-/**
- * SAWAH SEO Configuration & Schema.org Structured Data Generators
- * Target Market: Dhaka, Bangladesh
- * Primary Language: English
- * Production URL: https://sawah.farazkh.dev
- */
+import { Collection, Product } from '../types';
+import { SITE_CONFIG } from './site-config';
+import {
+  CANONICAL_SITE_URL,
+  DEFAULT_OG_IMAGE_URL,
+  getOrientationDisplayLabel,
+  normalizeCanonicalPath,
+  resolveAbsoluteSeoImageUrl,
+} from '../utils/seo-content';
 
-import { Product, Collection } from '../types';
+export const SITE_URL = CANONICAL_SITE_URL;
+export const DEFAULT_OG_IMAGE = DEFAULT_OG_IMAGE_URL;
+export const SITE_LOGO_URL = `${SITE_URL}/favicon-512.png`;
 
-export const SITE_URL = 'https://sawah.farazkh.dev';
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/images/products/a4-black-portrait.webp`;
+export interface BreadcrumbItem {
+  name: string;
+  path: string;
+}
 
-export const SEO_DEFAULTS = {
-  brandName: 'SAWAH',
-  siteTitle: 'SAWAH — Contemporary Picture Framing in Dhaka',
-  siteDescription:
-    'Handcrafted contemporary A4 picture frames in Dhaka. Velvet matte black & studio white finishes, shatterproof acrylic front protection, and glossy photo printing from ৳499.',
-  locale: 'en_US',
-  currency: 'BDT',
-  region: 'BD-13',
-  placename: 'Dhaka, Bangladesh',
-};
-
-/**
- * Returns canonical full URL for a given route path
- */
-export function getCanonicalUrl(path: string): string {
-  if (!path || path === '/') {
-    return `${SITE_URL}/`;
-  }
-  const clean = path.replace(/\/+$/, '').split('?')[0];
-  return `${SITE_URL}${clean.startsWith('/') ? clean : `/${clean}`}`;
+export interface EditorialGuideSchemaInput {
+  slug: string;
+  path: string;
+  headline: string;
+  description: string;
+  imagePath?: string;
+  datePublished: string;
+  dateModified: string;
+  keywords?: string[];
 }
 
 /**
- * Organization Schema (Structured data matching true business details:
- * online-only framing business, handcrafted in Dhaka, no fake retail showroom)
+ * Returns the canonical absolute URL for a given storefront pathname.
+ */
+export function getCanonicalUrl(path: string): string {
+  const normalized = normalizeCanonicalPath(path);
+  return `${SITE_URL}${normalized === '/' ? '/' : normalized}`;
+}
+
+/**
+ * Shared MerchantReturnPolicy schema matching SAWAH's real published 3-day replacement policy.
+ */
+export function getMerchantReturnPolicySchema() {
+  return {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: 'BD',
+    returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+    merchantReturnDays: 3,
+    returnMethod: 'https://schema.org/ReturnByMail',
+    returnFees: 'https://schema.org/FreeReturn',
+    description:
+      'Full replacement if a frame arrives damaged or printing is incorrect, requested within 3 days of delivery.',
+  };
+}
+
+/**
+ * Shared Dhaka OfferShippingDetails schema matching SAWAH's published ৳70 flat rate & 3–5 day delivery.
+ */
+export function getDhakaShippingDetailsSchema() {
+  return {
+    '@type': 'OfferShippingDetails',
+    shippingRate: {
+      '@type': 'MonetaryAmount',
+      value: 70,
+      currency: 'BDT',
+    },
+    shippingDestination: {
+      '@type': 'DefinedRegion',
+      addressCountry: 'BD',
+      addressRegion: 'Dhaka',
+    },
+    deliveryTime: {
+      '@type': 'ShippingDeliveryTime',
+      handlingTime: {
+        '@type': 'QuantitativeValue',
+        minValue: 1,
+        maxValue: 2,
+        unitCode: 'DAY',
+      },
+      transitTime: {
+        '@type': 'QuantitativeValue',
+        minValue: 3,
+        maxValue: 5,
+        unitCode: 'DAY',
+      },
+    },
+  };
+}
+
+/**
+ * Core OnlineStore Schema.org Identity for SAWAH.
+ * Uses OnlineStore (subtype of Organization) because SAWAH operates exclusively online
+ * in Dhaka, Bangladesh without a walk-in physical showroom or storefront street address.
  */
 export function getOrganizationSchema() {
   return {
     '@context': 'https://schema.org',
-    '@type': 'Organization',
+    '@type': 'OnlineStore',
     '@id': `${SITE_URL}/#organization`,
     name: 'SAWAH',
     url: `${SITE_URL}/`,
-    logo: `${SITE_URL}/images/products/a4-black-portrait.webp`,
-    image: `${SITE_URL}/images/products/a4-black-portrait.webp`,
+    logo: {
+      '@type': 'ImageObject',
+      url: SITE_LOGO_URL,
+      width: 512,
+      height: 512,
+    },
+    image: DEFAULT_OG_IMAGE,
     description:
-      'Contemporary picture framing brand handcrafted with care in Dhaka, Bangladesh. Offering A4 frames in matte black and studio white with shatterproof acrylic front protection and glossy photo printing. Handcrafted and assembled with care in Dhaka.',
-    email: 'inquiries@sawahframes.com',
+      'Dhaka-based online custom photo-framing studio crafting minimalist A4 picture frames in Matte Black and Studio White with shatterproof 2mm acrylic front protection and complimentary glossy photo printing.',
+    email: SITE_CONFIG.email,
     telephone: '+8801643945890',
     areaServed: {
       '@type': 'City',
@@ -55,17 +115,15 @@ export function getOrganizationSchema() {
       addressCountry: 'BD',
     },
     currenciesAccepted: 'BDT',
-    priceRange: '৳৳',
+    priceRange: '৳499',
     paymentAccepted: 'Cash on Delivery',
-    sameAs: [
-      'https://www.instagram.com/sawah.bd/',
-      'https://www.facebook.com/profile.php?id=61590185577800',
-    ],
+    hasMerchantReturnPolicy: getMerchantReturnPolicySchema(),
+    sameAs: [SITE_CONFIG.instagramUrl, SITE_CONFIG.facebookUrl],
     contactPoint: [
       {
         '@type': 'ContactPoint',
         telephone: '+8801643945890',
-        url: 'https://wa.me/8801643945890',
+        url: SITE_CONFIG.whatsappUrl,
         contactType: 'customer service',
         availableLanguage: ['English', 'Bengali'],
         areaServed: 'BD',
@@ -75,7 +133,7 @@ export function getOrganizationSchema() {
 }
 
 /**
- * WebSite Schema with SearchAction targeting the catalogue
+ * WebSite Schema with SearchAction targeting /shop?q={search_term_string}
  */
 export function getWebSiteSchema() {
   return {
@@ -84,7 +142,8 @@ export function getWebSiteSchema() {
     '@id': `${SITE_URL}/#website`,
     url: `${SITE_URL}/`,
     name: 'SAWAH',
-    description: 'Contemporary Picture Framing in Dhaka, Bangladesh',
+    description: 'Custom Photo Frames & Framed A4 Wall Art in Dhaka, Bangladesh',
+    inLanguage: 'en-BD',
     publisher: {
       '@id': `${SITE_URL}/#organization`,
     },
@@ -100,50 +159,95 @@ export function getWebSiteSchema() {
 }
 
 /**
- * BreadcrumbList Schema for any page hierarchy
+ * BreadcrumbList Schema helper
  */
-export function getBreadcrumbSchema(items: Array<{ name: string; path: string }>) {
+export function getBreadcrumbSchema(items: BreadcrumbItem[]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    itemListElement: items.map((item, index) => ({
+    itemListElement: items.map((item, idx) => ({
       '@type': 'ListItem',
-      position: index + 1,
+      position: idx + 1,
       name: item.name,
-      item: getCanonicalUrl(item.path),
+      item: item.path.startsWith('http') ? item.path : getCanonicalUrl(item.path),
     })),
   };
 }
 
 /**
- * Product Schema for individual A4 frame pages
+ * Maps internal stock status to truthful Schema.org ItemAvailability URI.
  */
-export function getProductSchema(product: Product) {
-  const isLandscape = product.orientation === 'landscape';
+export function getSchemaAvailability(product: Pick<Product, 'stockStatus' | 'availableVariants'>): string {
+  if (product.stockStatus === 'out_of_stock') {
+    return 'https://schema.org/OutOfStock';
+  }
+  if (
+    Array.isArray(product.availableVariants) &&
+    product.availableVariants.length > 0 &&
+    product.availableVariants.every((variant) => variant.inStock === false)
+  ) {
+    return 'https://schema.org/OutOfStock';
+  }
+  return 'https://schema.org/InStock';
+}
+
+/**
+ * Product + Offer Schema for dynamic catalog products.
+ * Resolves all B2/Worker media keys to valid HTTPS URLs, reflects real price & stock status,
+ * aligns SKU with SAWAH's Merchant Center offerId (slug), and never fabricates reviews or ratings.
+ */
+export function getProductSchema(
+  product: Product,
+  options?: {
+    selectedFinish?: 'black' | 'white';
+  }
+) {
   const canonicalUrl = `${SITE_URL}/products/${product.slug}`;
-  const images = [
-    product.imagePath.startsWith('http') ? product.imagePath : `${SITE_URL}${product.imagePath}`,
-    ...(product.detailImages || []).map((img) =>
-      img.startsWith('http') ? img : `${SITE_URL}${img}`
-    ),
-  ].filter(Boolean);
+  const rawImages = [
+    product.imagePath,
+    ...(Array.isArray(product.detailImages) ? product.detailImages : []),
+  ];
+  const resolvedImages = Array.from(
+    new Set(
+      rawImages
+        .filter((img): img is string => typeof img === 'string' && img.trim().length > 0)
+        .map((img) => resolveAbsoluteSeoImageUrl(img))
+    )
+  );
+  if (resolvedImages.length === 0) {
+    resolvedImages.push(DEFAULT_OG_IMAGE);
+  }
+
+  const orientationLabel = getOrientationDisplayLabel(product.orientation, product.dimensions);
+  const orientationTitle = orientationLabel === 'landscape' ? 'Landscape' : 'Portrait';
+  const colorLabel =
+    options?.selectedFinish === 'black'
+      ? 'Matte Black'
+      : options?.selectedFinish === 'white'
+      ? 'Studio White'
+      : product.finish === 'black'
+      ? 'Matte Black'
+      : product.finish === 'white'
+      ? 'Studio White'
+      : 'Matte Black / Studio White';
 
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
     '@id': `${canonicalUrl}#product`,
     name: product.name,
-    description: product.description,
-    image: images,
-    sku: product.id,
-    mpn: product.id,
+    description:
+      (product.description && product.description.trim()) ||
+      `Handcrafted A4 ${orientationLabel} framed art print in ${colorLabel} finish with shatterproof 2mm acrylic front protection and ready-to-hang wall hook, assembled in Dhaka.`,
+    image: resolvedImages,
+    sku: product.slug,
     brand: {
       '@type': 'Brand',
       name: 'SAWAH',
     },
-    color: product.finish === 'white' ? 'White' : 'Black',
-    material: 'Contemporary Architectural Profile, Shatterproof Acrylic Front Protection, Wall-Hanging Hook',
-    size: isLandscape ? 'A4 Landscape (297 × 210 mm)' : 'A4 Portrait (210 × 297 mm)',
+    color: colorLabel,
+    material: 'Handcrafted A4 Frame Moulding, 2mm Shatterproof Acrylic Front Protection',
+    size: `A4 ${orientationTitle} (${product.dimensions || (orientationLabel === 'landscape' ? '297 × 210 mm' : '210 × 297 mm')})`,
     category: 'Home & Garden > Decor > Picture Frames',
     countryOfOrigin: {
       '@type': 'Country',
@@ -155,7 +259,146 @@ export function getProductSchema(product: Product) {
       url: canonicalUrl,
       priceCurrency: 'BDT',
       price: product.basePrice,
-      priceValidUntil: '2027-12-31',
+      itemCondition: 'https://schema.org/NewCondition',
+      availability: getSchemaAvailability(product),
+      seller: {
+        '@id': `${SITE_URL}/#organization`,
+      },
+      areaServed: {
+        '@type': 'City',
+        name: 'Dhaka',
+      },
+      shippingDetails: getDhakaShippingDetailsSchema(),
+      hasMerchantReturnPolicy: getMerchantReturnPolicySchema(),
+    },
+  };
+}
+
+/**
+ * CollectionPage + ItemList Schema for individual curated collections (`/collections/:slug`).
+ */
+export function getCollectionSchema(collection: Collection, products: Product[]) {
+  const canonicalUrl = `${SITE_URL}/collections/${collection.slug}`;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    '@id': `${canonicalUrl}#collection`,
+    name: collection.title,
+    description:
+      (collection.leadStory || collection.description || '').trim() ||
+      `Curated A4 framed wall art editions in the ${collection.title} by SAWAH Dhaka.`,
+    url: canonicalUrl,
+    isPartOf: {
+      '@id': `${SITE_URL}/#website`,
+    },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: products.length,
+      itemListElement: products.slice(0, 50).map((prod, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: prod.name,
+        url: `${SITE_URL}/products/${prod.slug}`,
+      })),
+    },
+  };
+}
+
+export const getCollectionPageSchema = getCollectionSchema;
+
+/**
+ * CollectionPage + ItemList Schema for `/shop` or `/collections` directory pages.
+ */
+export function getCatalogDirectorySchema(options: {
+  path: string;
+  name: string;
+  description: string;
+  items: Array<{ name: string; path: string }>;
+}) {
+  const canonicalUrl = getCanonicalUrl(options.path);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    '@id': `${canonicalUrl}#collection`,
+    name: options.name,
+    description: options.description,
+    url: canonicalUrl,
+    isPartOf: {
+      '@id': `${SITE_URL}/#website`,
+    },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: options.items.length,
+      itemListElement: options.items.slice(0, 60).map((item, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: item.name,
+        url: getCanonicalUrl(item.path),
+      })),
+    },
+  };
+}
+
+/**
+ * Custom Frame Studio WebApplication Schema
+ */
+export function getCustomFrameStudioSchema() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    '@id': `${SITE_URL}/custom-frame#studio`,
+    name: 'SAWAH Custom Frame Studio',
+    url: `${SITE_URL}/custom-frame`,
+    applicationCategory: 'DesignApplication',
+    operatingSystem: 'All',
+    browserRequirements: 'Requires HTML5 Canvas and JavaScript',
+    description:
+      'Interactive online custom A4 photo framing studio in Dhaka. Upload a photograph, preview live crop & alignment in Matte Black or Studio White frames with shatterproof acrylic, and order with complimentary glossy printing.',
+    provider: {
+      '@id': `${SITE_URL}/#organization`,
+    },
+    offers: {
+      '@type': 'Offer',
+      url: `${SITE_URL}/custom-frame`,
+      priceCurrency: 'BDT',
+      price: 499,
+      availability: 'https://schema.org/InStock',
+    },
+  };
+}
+
+/**
+ * Custom Frame Product Schema paired with the interactive studio on `/custom-frame`.
+ */
+export function getCustomFrameProductSchema() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    '@id': `${SITE_URL}/custom-frame#product`,
+    name: 'Custom A4 Photo Frame (With Free Glossy Photo Print)',
+    description:
+      'Upload your own digital photograph, preview your live crop inside handcrafted Matte Black or Studio White A4 frames with shatterproof 2mm acrylic front protection, and receive complimentary glossy photo printing in Dhaka.',
+    image: [
+      `${SITE_URL}/images/products/a4-black-portrait.webp`,
+      `${SITE_URL}/images/products/a4-white-portrait.webp`,
+    ],
+    sku: 'custom-a4-photo-frame',
+    brand: {
+      '@type': 'Brand',
+      name: 'SAWAH',
+    },
+    material: 'Handcrafted A4 Frame Moulding, 2mm Shatterproof Acrylic, Glossy Photo Paper',
+    size: 'ISO A4 (210 × 297 mm Portrait or 297 × 210 mm Landscape)',
+    category: 'Home & Garden > Decor > Picture Frames',
+    countryOfOrigin: {
+      '@type': 'Country',
+      name: 'Bangladesh',
+    },
+    offers: {
+      '@type': 'Offer',
+      url: `${SITE_URL}/custom-frame`,
+      priceCurrency: 'BDT',
+      price: 499,
       itemCondition: 'https://schema.org/NewCondition',
       availability: 'https://schema.org/InStock',
       seller: {
@@ -165,83 +408,16 @@ export function getProductSchema(product: Product) {
         '@type': 'City',
         name: 'Dhaka',
       },
-      shippingDetails: {
-        '@type': 'OfferShippingDetails',
-        shippingRate: {
-          '@type': 'MonetaryAmount',
-          value: 70,
-          currency: 'BDT',
-        },
-        shippingDestination: {
-          '@type': 'DefinedRegion',
-          addressCountry: 'BD',
-          addressRegion: 'Dhaka',
-        },
-        deliveryTime: {
-          '@type': 'ShippingDeliveryTime',
-          handlingTime: {
-            '@type': 'QuantitativeValue',
-            minValue: 1,
-            maxValue: 2,
-            unitCode: 'DAY',
-          },
-          transitTime: {
-            '@type': 'QuantitativeValue',
-            minValue: 3,
-            maxValue: 5,
-            unitCode: 'DAY',
-          },
-        },
-      },
-      hasMerchantReturnPolicy: {
-        '@type': 'MerchantReturnPolicy',
-        applicableCountry: 'BD',
-        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-        merchantReturnDays: 3,
-        returnMethod: 'https://schema.org/ReturnByMail',
-        returnFees: 'https://schema.org/FreeReturn',
-        description: 'Full replacement if a frame arrives damaged or printing is incorrect, requested within 3 days of delivery.',
-      },
+      shippingDetails: getDhakaShippingDetailsSchema(),
+      hasMerchantReturnPolicy: getMerchantReturnPolicySchema(),
     },
   };
 }
 
 /**
- * CollectionPage Schema for /collections and /collections/:slug
+ * FAQPage Schema helper
  */
-export function getCollectionSchema(
-  collection: Collection,
-  memberProducts: Product[] = []
-) {
-  const canonicalUrl = `${SITE_URL}/collections/${collection.slug}`;
-
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
-    '@id': `${canonicalUrl}#collection`,
-    url: canonicalUrl,
-    name: collection.title,
-    description: collection.description || collection.leadStory,
-    publisher: {
-      '@id': `${SITE_URL}/#organization`,
-    },
-    mainEntity: {
-      '@type': 'ItemList',
-      numberOfItems: memberProducts.length,
-      itemListElement: memberProducts.map((p, idx) => ({
-        '@type': 'ListItem',
-        position: idx + 1,
-        url: `${SITE_URL}/products/${p.slug}`,
-        name: p.name,
-      })),
-    },
-  };
-}
-
-/**
- * FAQPage Schema
- */
-export function getFaqPageSchema(faqs: Array<{ q: string; a: string }>) {
+export function getFaqPageSchema(faqs: { q: string; a: string }[]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -256,67 +432,56 @@ export function getFaqPageSchema(faqs: Array<{ q: string; a: string }>) {
   };
 }
 
+export const getFaqSchema = getFaqPageSchema;
+
 /**
- * WebApplication Schema for Custom Frame Studio
+ * Article Schema for the flagship Framing & Print Guide (`/framing-guide`).
  */
-export function getCustomFrameStudioSchema() {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'WebApplication',
-    '@id': `${SITE_URL}/custom-frame#app`,
-    name: 'SAWAH Custom Frame Studio',
-    url: `${SITE_URL}/custom-frame`,
-    applicationCategory: 'DesignApplication',
-    operatingSystem: 'All modern web browsers',
-    browserRequirements: 'Requires JavaScript and HTML5 canvas support.',
+export function getFramingGuideSchema() {
+  return getEditorialArticleSchema({
+    slug: 'framing-guide',
+    path: '/framing-guide',
+    headline: 'How to Choose, Print & Hang A4 Photo Frames in Dhaka',
     description:
-      'Online interactive picture frame builder. Upload personal photos, adjust alignment, choose contemporary black or white frames with shatterproof acrylic front protection, and order handcrafted frames in Dhaka from ৳499 with free glossy photo printing.',
-    offers: {
-      '@type': 'Offer',
-      price: 499,
-      priceCurrency: 'BDT',
-      availability: 'https://schema.org/InStock',
-    },
-    creator: {
-      '@id': `${SITE_URL}/#organization`,
-    },
-  };
+      'A practical guide to contemporary A4 picture framing in Dhaka: exact ISO dimensions (210 × 297 mm), photo resolution & DPI standards, shatterproof acrylic glazing, and wall-hanging heights.',
+    imagePath: '/images/products/a4-black-portrait.webp',
+    datePublished: '2026-11-01',
+    dateModified: '2026-12-03',
+    keywords: [
+      'A4 photo frame size',
+      'custom photo framing Dhaka',
+      'photo print resolution DPI',
+      'shatterproof acrylic picture frame',
+      'how to hang photo frames',
+    ],
+  });
 }
 
 /**
- * Article / Guide Schema for SAWAH Framing & Print Preparation Guide
+ * Reusable Article Schema for SAWAH's high-intent editorial guides.
  */
-export function getFramingGuideSchema() {
-  const canonicalUrl = `${SITE_URL}/framing-guide`;
+export function getEditorialArticleSchema(input: EditorialGuideSchemaInput) {
+  const canonicalUrl = getCanonicalUrl(input.path);
   return {
     '@context': 'https://schema.org',
     '@type': 'Article',
     '@id': `${canonicalUrl}#article`,
-    headline: 'How to Choose, Print & Hang Contemporary A4 Picture Frames in Dhaka',
-    name: 'SAWAH Contemporary Framing & Print Preparation Guide',
-    description:
-      'A practical guide to ISO A4 dimensions, digital photo print resolution (300 DPI vs 150 DPI), aspect ratios, shatterproof acrylic front protection, and the 57-inch gallery hanging rule in Dhaka.',
-    url: canonicalUrl,
-    inLanguage: 'en-US',
+    headline: input.headline,
+    description: input.description,
+    image: resolveAbsoluteSeoImageUrl(input.imagePath),
+    inLanguage: 'en-BD',
+    datePublished: input.datePublished,
+    dateModified: input.dateModified,
+    ...(input.keywords && input.keywords.length > 0 ? { keywords: input.keywords.join(', ') } : {}),
+    author: {
+      '@id': `${SITE_URL}/#organization`,
+    },
     publisher: {
       '@id': `${SITE_URL}/#organization`,
     },
-    author: {
-      '@type': 'Organization',
-      name: 'SAWAH',
-      url: `${SITE_URL}/`,
-    },
-    image: `${SITE_URL}/images/products/a4-black-portrait.webp`,
-    datePublished: '2026-11-01',
-    dateModified: '2026-11-03',
     mainEntityOfPage: {
       '@type': 'WebPage',
       '@id': canonicalUrl,
     },
-    about: [
-      { '@type': 'Thing', name: 'Picture Framing' },
-      { '@type': 'Thing', name: 'A4 Photo Printing' },
-      { '@type': 'Thing', name: 'Wall Art Installation' },
-    ],
   };
 }

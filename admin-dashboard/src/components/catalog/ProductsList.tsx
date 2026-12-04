@@ -299,6 +299,17 @@ export const ProductsList: React.FC<ProductsListProps> = ({
                           </button>
                         )}
 
+                        {product.status === 'published' && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleStatus(product, 'draft')}
+                            title="Unpublish product (move to draft)"
+                            className="p-1.5 text-sawah-muted hover:text-amber-300 hover:bg-amber-950/40 rounded transition-colors"
+                          >
+                            <FileText className="w-4 h-4" />
+                          </button>
+                        )}
+
                         {product.status !== 'archived' && (
                           <button
                             type="button"

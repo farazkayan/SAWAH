@@ -108,10 +108,11 @@ export const HomePage: React.FC = () => {
     <div className="pb-20 sm:pb-24">
       <ScrollProgressRule />
       <SEOHead
-        title="SAWAH — Contemporary Picture Framing in Dhaka"
-        description="Handcrafted contemporary A4 picture frames in Dhaka. Velvet matte black & studio white finishes, shatterproof acrylic front protection, and glossy photo paper printing from ৳499."
+        title="SAWAH — Custom Photo Frames & A4 Framed Wall Art in Dhaka"
+        description="Handcrafted custom A4 photo frames and curated framed wall art in Dhaka, Bangladesh. Matte black & studio white finishes, shatterproof 2mm acrylic, and free glossy printing from ৳499."
         canonicalPath="/"
         ogType="website"
+        ogImageAlt="SAWAH handcrafted matte black A4 photo frame in Dhaka, Bangladesh"
       />
 
       {/* A. HERO — Art-Directed Studio Opening & Dynamic Framed Artwork Showcase */}

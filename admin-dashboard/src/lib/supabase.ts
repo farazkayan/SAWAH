@@ -42,6 +42,7 @@ export const supabase: SupabaseClient = createClient(
   resolvedKey,
   {
     auth: {
+      storageKey: 'sawah-admin-auth-token',
       autoRefreshToken: isSupabaseConfigured(),
       persistSession: true,
       detectSessionInUrl: isSupabaseConfigured(),

@@ -4,6 +4,7 @@ import { Link } from '../../context/RouterContext';
 import { FramePreview } from '../ui/FramePreview';
 import { CollectionCoverMedia } from '../ui/CollectionCoverMedia';
 import { formatPrice } from '../../utils/pricing';
+import { buildProductAltText } from '../../utils/seo-content';
 import { ArrowRight } from 'lucide-react';
 
 interface ProductCardProps {
@@ -130,7 +131,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
         <div className="transition-transform duration-500 ease-out group-hover:scale-[1.015]">
           <FramePreview
             src={imagePath}
-            alt={displayTitle}
+            alt={buildProductAltText(
+              {
+                name: displayTitle,
+                finish: isWhiteFinish ? 'white' : 'black',
+                orientation: isLandscape ? 'landscape' : 'portrait',
+                dimensions: isLandscape ? '297 × 210 mm' : '210 × 297 mm',
+              },
+              { view: 'card' }
+            )}
             finish={isWhiteFinish ? 'white' : 'black'}
             orientation={isLandscape ? 'landscape' : 'portrait'}
             aspectRatio="stage-editorial"

@@ -15,6 +15,7 @@ import { getSignedUrl } from "npm:@aws-sdk/s3-request-presigner@3.750.0";
 const ALLOWED_ORIGINS = new Set([
   "https://admin.sawah.farazkh.dev",
   "https://adminsawah.pages.dev",
+  "https://sawah.farazkh.dev",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
   "http://localhost:3000",
@@ -585,6 +586,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
           .limit(1);
 
         if (imagesErr) {
+          await s3
+            .send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: storageKey }))
+            .catch(() => {});
           throw new Error(
             `Failed to read existing product images: ${imagesErr.message}`,
           );
@@ -610,6 +614,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
             .single();
 
         if (dbErr) {
+          await s3
+            .send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: storageKey }))
+            .catch(() => {});
           throw new Error(
             `Database error saving product image: ${dbErr.message}`,
           );
@@ -618,6 +625,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         return jsonResponse(req, {
           success: true,
           image: newImage,
+          storageKey,
         });
       }
 
@@ -632,6 +640,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
         .single();
 
       if (collectionErr) {
+        await s3
+          .send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: storageKey }))
+          .catch(() => {});
         throw new Error(
           `Database error updating collection cover: ${collectionErr.message}`,
         );
@@ -640,10 +651,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return jsonResponse(req, {
         success: true,
         collection: updatedCollection,
+        storageKey,
       });
     }
 
-    // 4. Delete a product gallery image record.
+    // 4. Delete a product gallery image record and clean up unreferenced B2 object.
     if (action === "delete-image") {
       const { imageId } = body;
 
@@ -686,6 +698,34 @@ Deno.serve(async (req: Request): Promise<Response> => {
         throw new Error(
           `Failed to delete image record: ${deleteErr.message}`,
         );
+      }
+
+      // Clean up the underlying B2 object only if no other DB record references it
+      if (image.storage_key && !String(image.storage_key).startsWith("http")) {
+        const [{ count: remainingImgRefs }, { count: remainingColRefs }] = await Promise.all([
+          supabaseAdmin
+            .from("product_images")
+            .select("id", { count: "exact", head: true })
+            .eq("storage_key", image.storage_key),
+          supabaseAdmin
+            .from("collections")
+            .select("id", { count: "exact", head: true })
+            .eq("cover_image_key", image.storage_key),
+        ]);
+
+        if ((remainingImgRefs ?? 0) === 0 && (remainingColRefs ?? 0) === 0) {
+          try {
+            const s3 = getS3Client();
+            await s3.send(
+              new DeleteObjectCommand({
+                Bucket: BUCKET_NAME,
+                Key: image.storage_key,
+              }),
+            );
+          } catch (cleanupErr) {
+            console.warn("Best-effort B2 cleanup after delete-image failed:", cleanupErr);
+          }
+        }
       }
 
       // The database trigger promotes the next gallery image when necessary.

@@ -13,7 +13,7 @@ import {
 import { Package, User, MapPin, Truck, DollarSign, Save, X } from 'lucide-react';
 import { toast } from '../lib/toast';
 import { motion } from 'motion/react';
-import { normalizeOrderPayment } from '../lib/order-analytics';
+import { computeEditedOrderTotals, normalizeOrderPayment } from '../lib/order-analytics';
 
 interface EditOrderProps {
   order: Order;
@@ -82,14 +82,6 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
   }, [order.id]);
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
-
-  useEffect(() => {
     async function loadSettings() {
       try {
         const settings = await getAdminSettings();
@@ -104,8 +96,18 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
     loadSettings();
   }, []);
 
-  const totalPrice = formData.quantity * formData.unitPrice;
-  const grandTotal = totalPrice + formData.deliveryCharge;
+  const computedTotals = computeEditedOrderTotals({
+    originalQuantity: order.quantity,
+    originalUnitPrice: order.unitPrice,
+    originalTotalPrice: order.totalPrice,
+    originalBundleSavings: order.bundleSavings,
+    quantity: formData.quantity,
+    unitPrice: formData.unitPrice,
+    deliveryCharge: formData.deliveryCharge,
+  });
+  const totalPrice = computedTotals.totalPrice;
+  const bundleSavings = computedTotals.bundleSavings;
+  const grandTotal = computedTotals.grandTotal;
   const normalizedPayment = normalizeOrderPayment(
     grandTotal,
     formData.paymentStatus,
@@ -122,6 +124,7 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
         paymentStatus: normalizedPayment.paymentStatus,
         amountReceived: normalizedPayment.amountReceived,
         totalPrice,
+        bundleSavings,
         grandTotal,
         balanceDue,
       });
@@ -140,7 +143,15 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
     if (name === 'paymentStatus') {
       const nextStatus = value as PaymentStatus;
       setFormData(prev => {
-        const nextGrandTotal = prev.quantity * prev.unitPrice + prev.deliveryCharge;
+        const nextGrandTotal = computeEditedOrderTotals({
+          originalQuantity: order.quantity,
+          originalUnitPrice: order.unitPrice,
+          originalTotalPrice: order.totalPrice,
+          originalBundleSavings: order.bundleSavings,
+          quantity: prev.quantity,
+          unitPrice: prev.unitPrice,
+          deliveryCharge: prev.deliveryCharge,
+        }).grandTotal;
         const synced = normalizeOrderPayment(nextGrandTotal, nextStatus, prev.amountReceived);
         return {
           ...prev,
@@ -168,7 +179,15 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
 
       setFormData(prev => {
         const next = { ...prev, [name]: safeNum };
-        const nextGrandTotal = next.quantity * next.unitPrice + next.deliveryCharge;
+        const nextGrandTotal = computeEditedOrderTotals({
+          originalQuantity: order.quantity,
+          originalUnitPrice: order.unitPrice,
+          originalTotalPrice: order.totalPrice,
+          originalBundleSavings: order.bundleSavings,
+          quantity: next.quantity,
+          unitPrice: next.unitPrice,
+          deliveryCharge: next.deliveryCharge,
+        }).grandTotal;
 
         if (name === 'amountReceived') {
           let nextStatus: PaymentStatus = 'Unpaid';
@@ -461,7 +480,21 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
           {/* Summary & Actions */}
           <section className="space-y-6 flex flex-col justify-between">
             <div className="card bg-sawah-sidebar/50 space-y-3">
-              <div className="flex justify-between text-sm">
+              <div className="flex justify-between text-xs text-sawah-muted">
+                <span className="uppercase tracking-widest">Frame Subtotal</span>
+                <span>৳{totalPrice}</span>
+              </div>
+              {bundleSavings > 0 && (
+                <div className="flex justify-between text-xs text-sawah-success">
+                  <span className="uppercase tracking-widest">Bundle Savings Preserved</span>
+                  <span>-৳{bundleSavings}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-xs text-sawah-muted">
+                <span className="uppercase tracking-widest">Delivery</span>
+                <span>৳{formData.deliveryCharge}</span>
+              </div>
+              <div className="flex justify-between text-sm border-t border-sawah-border pt-2">
                 <span className="text-sawah-muted uppercase text-[10px] tracking-widest">Grand Total</span>
                 <span className="font-bold">৳{grandTotal}</span>
               </div>
@@ -471,7 +504,7 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
               </div>
               <div className="pt-2">
                 <label className="label">System Note</label>
-                <p className="text-[10px] text-sawah-muted leading-relaxed italic">Updating this order will automatically notify any other active co-owners in real-time. Please double check quantities before saving.</p>
+                <p className="text-[10px] text-sawah-muted leading-relaxed italic">Updating this order will automatically notify any other active co-owners in real-time. Multi-frame bundle pricing is preserved automatically.</p>
               </div>
             </div>
 

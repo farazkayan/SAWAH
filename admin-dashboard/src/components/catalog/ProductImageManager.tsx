@@ -481,24 +481,35 @@ export const ProductImageManager: React.FC<ProductImageManagerProps> = ({
   const handleDelete = async (imageId: string) => {
     try {
       await deleteProductImage(imageId);
-      const filtered = images.filter((img) => img.id !== imageId);
-      const finalSequence = filtered.map((img, idx) => ({
-        ...img,
-        display_order: idx,
-        is_primary: idx === 0,
-      }));
-
-      onImagesChange(finalSequence);
-      setConfirmDeleteImageId(null);
-
-      if (finalSequence.length > 0 && productId) {
-        await reorderImages(productId, finalSequence.map((img) => img.id));
-        await setPrimaryImage(productId, finalSequence[0].id);
-      }
-      showToast('Image removed', 'success');
     } catch (err: any) {
       showToast(`Failed to delete image: ${err.message}`, 'error');
+      return;
     }
+
+    const filtered = images.filter((img) => img.id !== imageId);
+    const finalSequence = filtered.map((img, idx) => ({
+      ...img,
+      display_order: idx,
+      is_primary: idx === 0,
+    }));
+
+    onImagesChange(finalSequence);
+    setConfirmDeleteImageId(null);
+
+    if (finalSequence.length > 0 && productId) {
+      try {
+        await reorderImages(productId, finalSequence.map((img) => img.id));
+        await setPrimaryImage(productId, finalSequence[0].id);
+      } catch (reorderErr: any) {
+        onImagesChange(filtered);
+        showToast(
+          `Image deleted, but reordering remaining images failed: ${reorderErr.message}`,
+          'error'
+        );
+        return;
+      }
+    }
+    showToast('Image removed', 'success');
   };
 
   return (

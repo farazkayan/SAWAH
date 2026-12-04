@@ -18,7 +18,7 @@ import {
 } from '../utils/collections-index';
 import { ArrowRight, Check, ChevronDown, ChevronUp, ShoppingBag } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
-import { SITE_URL } from '../data/seo-config';
+import { getCatalogDirectorySchema } from '../data/seo-config';
 
 export interface CollectionsPageProps {
   collections?: Collection[];
@@ -253,10 +253,14 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
     e.preventDefault();
     e.stopPropagation();
 
-    const pricing = getCollectionPricing(col);
-    if (!col.isPurchasable || pricing.frameCount === 0) return;
-
     const includedProds = matchCollectionProducts(allProducts, col.productIds);
+    const pricing = getCollectionPricing({
+      ...col,
+      productIds: includedProds.map((p) => p.id),
+      productCount: includedProds.length,
+    });
+    if (!col.isPurchasable || includedProds.length < 2) return;
+
     const includedNames = includedProds.map((p) => p.name);
 
     addItem({
@@ -282,31 +286,26 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
   return (
     <div className="pb-0">
       <SEOHead
-        title="Curated Frame Collections · Gallery Wall Sets | SAWAH"
-        description="Discover coordinated A4 picture frame sets for gallery walls in Dhaka. Pair portrait & landscape frames with bundle pricing from ৳899."
+        title="Curated A4 Frame Collections · Gallery Wall Sets | SAWAH Dhaka"
+        description="Explore coordinated handcrafted A4 picture frame collections for gallery walls in Dhaka. Order individual frames from ৳499 or curated sets with shatterproof acrylic."
         canonicalPath="/collections"
         ogType="website"
+        ogImage="/images/editorial/gallery-interior-1200.webp"
+        ogImageAlt="Curated handcrafted SAWAH A4 picture frame collections arranged on a gallery wall"
         breadcrumbs={[
           { name: 'Home', path: '/' },
           { name: 'Curated Collections', path: '/collections' },
         ]}
-        jsonLd={{
-          '@context': 'https://schema.org',
-          '@type': 'CollectionPage',
-          name: 'Curated Picture Frame Collections · SAWAH Dhaka',
+        jsonLd={getCatalogDirectorySchema({
+          path: '/collections',
+          name: 'Curated A4 Picture Frame Collections · SAWAH Dhaka',
           description:
-            'Coordinated A4 frames designed to hang together in modern gallery walls with bundle savings.',
-          url: `${SITE_URL}/collections`,
-          mainEntity: {
-            '@type': 'ItemList',
-            itemListElement: collections.map((col, index) => ({
-              '@type': 'ListItem',
-              position: index + 1,
-              name: col.title,
-              url: `${SITE_URL}/collections/${col.slug}`,
-            })),
-          },
-        }}
+            'Coordinated handcrafted A4 frames designed to hang together as cohesive gallery walls in Dhaka.',
+          items: collections.map((col) => ({
+            name: col.title,
+            path: `/collections/${col.slug}`,
+          })),
+        })}
       />
 
       {/* 1. Compact Editorial Introduction — THE FRAME INDEX */}

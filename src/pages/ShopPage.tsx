@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter, Link } from '../context/RouterContext';
 import { CatalogListing } from '../types';
-import { searchAndFilterCatalogListings } from '../services/product-service';
+import { searchAndFilterCatalogListings, subscribeToCatalog } from '../services/product-service';
 import { ProductCard } from '../components/product/ProductCard';
 import { Search, SlidersHorizontal, X, ArrowRight, ChevronDown } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
-import { SITE_URL } from '../data/seo-config';
+import { getCatalogDirectorySchema } from '../data/seo-config';
+import { isShopSearchQuery } from '../utils/seo-content';
 
 const FINISHES = [
   { id: 'all', label: 'All' },
@@ -74,11 +75,13 @@ export const ShopPage: React.FC = () => {
     setSortBy((queryParams.get('sort') as any) || 'featured');
   }, [queryParams]);
 
-  // Execute filtering & sorting
+  // Execute filtering & sorting and keep in sync with live catalog updates
   useEffect(() => {
     let cancelled = false;
-    async function filter() {
-      setLoading(true);
+    async function filter(silent = false) {
+      if (!silent) {
+        setLoading(true);
+      }
       try {
         const results = await searchAndFilterCatalogListings({
           itemKind: selectedKind,
@@ -96,9 +99,13 @@ export const ShopPage: React.FC = () => {
         }
       }
     }
-    filter();
+    filter(false);
+    const unsubscribe = subscribeToCatalog(() => {
+      filter(true);
+    });
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, [selectedKind, selectedFinish, selectedOrientation, searchQuery, sortBy]);
 
@@ -151,34 +158,31 @@ export const ShopPage: React.FC = () => {
     (selectedFinish !== 'all' ? 1 : 0) +
     (selectedOrientation !== 'all' ? 1 : 0);
 
+  const hasSearchQuery = isShopSearchQuery(queryString);
+
   return (
     <div className="pb-28">
       <SEOHead
-        title="A4 Picture Frames in Dhaka · Handcrafted Matte Black & Studio White | SAWAH"
-        description="Shop handcrafted contemporary A4 picture frames in Dhaka. Velvet matte black and studio satin white finishes with shatterproof acrylic front protection from ৳499."
+        title="Shop A4 Picture Frames & Framed Wall Art in Dhaka | SAWAH"
+        description="Browse handcrafted A4 picture frames and curated framed wall art in Dhaka, Bangladesh. Matte black & studio white finishes with shatterproof 2mm acrylic from ৳499."
         canonicalPath="/shop"
         ogType="website"
+        ogImageAlt="SAWAH handcrafted A4 picture frames and curated wall art in Dhaka"
+        noindex={hasSearchQuery}
         breadcrumbs={[
           { name: 'Home', path: '/' },
           { name: 'Shop All Frames', path: '/shop' },
         ]}
-        jsonLd={{
-          '@context': 'https://schema.org',
-          '@type': 'CollectionPage',
-          name: 'All Picture Frames · SAWAH Dhaka',
+        jsonLd={getCatalogDirectorySchema({
+          path: '/shop',
+          name: 'All Picture Frames & Framed Wall Art · SAWAH Dhaka',
           description:
-            'Contemporary handcrafted A4 picture frames in matte black and studio white finishes.',
-          url: `${SITE_URL}/shop`,
-          mainEntity: {
-            '@type': 'ItemList',
-            itemListElement: listings.map((item, index) => ({
-              '@type': 'ListItem',
-              position: index + 1,
-              name: item.title,
-              url: `${SITE_URL}${item.detailUrl}`,
-            })),
-          },
-        }}
+            'Handcrafted A4 picture frames and curated framed art prints in matte black and studio white finishes.',
+          items: listings.map((item) => ({
+            name: item.title,
+            path: item.detailUrl,
+          })),
+        })}
       />
 
       {/* 1. Header: Minimal, Clean, Uncluttered */}

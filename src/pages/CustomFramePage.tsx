@@ -21,7 +21,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
-import { getCustomFrameStudioSchema } from '../data/seo-config';
+import { getCustomFrameProductSchema, getCustomFrameStudioSchema } from '../data/seo-config';
 
 interface CropState {
   x: number;
@@ -299,15 +299,17 @@ export const CustomFramePage: React.FC = () => {
       }`}
     >
       <SEOHead
-        title="Custom Photo Framing in Dhaka · Upload & Frame Your Picture | SAWAH"
-        description="Upload your photograph, preview it live in contemporary handcrafted A4 frames, and order custom framing in Dhaka with complimentary glossy photo printing from ৳499."
+        title="Custom Photo Frames in Dhaka · Upload & Frame Your Photo | SAWAH"
+        description="Upload your photograph, preview it live in handcrafted A4 Matte Black or Studio White frames with shatterproof 2mm acrylic, and order in Dhaka with free glossy printing from ৳499."
         canonicalPath="/custom-frame"
-        ogType="website"
+        ogType="product"
+        ogImage="/images/products/a4-white-portrait.webp"
+        ogImageAlt="SAWAH custom A4 photo frame studio preview in Dhaka, Bangladesh"
         breadcrumbs={[
           { name: 'Home', path: '/' },
           { name: 'Custom Frame Studio', path: '/custom-frame' },
         ]}
-        jsonLd={getCustomFrameStudioSchema()}
+        jsonLd={[getCustomFrameStudioSchema(), getCustomFrameProductSchema()]}
       />
 
       <input

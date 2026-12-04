@@ -8,7 +8,7 @@ import {
   Truck, 
   DollarSign, 
   Printer, 
-  Trash2,
+  Ban,
   CheckCircle2,
   RefreshCcw,
   MessageCircle,
@@ -19,7 +19,7 @@ import {
   Clock,
   Image as ImageIcon
 } from 'lucide-react';
-import { updateOrderStatus, deleteOrder, updateOrder } from '../lib/orders';
+import { updateOrderStatus, updateOrder } from '../lib/orders';
 import { getAdminSettings } from '../lib/settings';
 import { formatDate } from '../lib/utils';
 import { ORDER_STATUSES } from '../constants';
@@ -42,7 +42,7 @@ export function OrderDetail({ order, isEditing = false, onClose, onEdit }: Order
   const [trackingNumber, setTrackingNumber] = useState(order.trackingNumber || '');
   const [savingLogistics, setSavingLogistics] = useState(false);
   const [orderHistory, setOrderHistory] = useState<any[]>([]);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [packagingItems, setPackagingItems] = useState<string[]>([]);
   const [checklist, setChecklist] = useState<boolean[]>([]);
   const [orderItems, setOrderItems] = useState<any[]>([]);
@@ -63,10 +63,13 @@ export function OrderDetail({ order, isEditing = false, onClose, onEdit }: Order
   }, [onClose, isEditing]);
 
   useEffect(() => {
-    let cancelled = false;
     setOrderItems([]);
     setOrderHistory([]);
-    setShowDeleteConfirm(false);
+    setShowCancelConfirm(false);
+  }, [order.id]);
+
+  useEffect(() => {
+    let cancelled = false;
 
     async function init() {
       try {
@@ -131,7 +134,7 @@ export function OrderDetail({ order, isEditing = false, onClose, onEdit }: Order
     return () => {
       cancelled = true;
     };
-  }, [order.id]);
+  }, [order.id, order.status, order.updatedAt]);
 
   const handleDownloadArtwork = async (artworkId: string) => {
     setDownloadingArtworkId(artworkId);
@@ -254,12 +257,12 @@ export function OrderDetail({ order, isEditing = false, onClose, onEdit }: Order
 
   const handlePrint = async () => {
     let businessName = 'SAWAH';
-    let instagramHandle = 'sawah.official';
+    let instagramHandle = 'sawah.bd';
     
     try {
       const settings = await getAdminSettings();
       businessName = settings.businessName || 'SAWAH';
-      instagramHandle = settings.instagramHandle || 'sawah.official';
+      instagramHandle = settings.instagramHandle || 'sawah.bd';
     } catch (e) {
       console.warn('Using default settings for print');
     }
@@ -420,14 +423,9 @@ export function OrderDetail({ order, isEditing = false, onClose, onEdit }: Order
     document.body.appendChild(iframe);
   };
 
-  const handleDelete = async () => {
-    try {
-      await deleteOrder(order.id);
-      toast.success('Order Deleted', `Order ${order.id} has been removed.`);
-      onClose();
-    } catch (err) {
-      toast.error('Delete failed');
-    }
+  const handleCancelOrder = async () => {
+    await handleStatusUpdate('Cancelled');
+    setShowCancelConfirm(false);
   };
 
   return (
@@ -827,43 +825,46 @@ export function OrderDetail({ order, isEditing = false, onClose, onEdit }: Order
               </button>
             </div>
             
-            <AnimatePresence mode="wait">
-              {!showDeleteConfirm ? (
-                <motion.button 
-                  key="delete-btn"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  onClick={() => setShowDeleteConfirm(true)}
-                  className="text-sawah-danger hover:bg-sawah-danger/10 px-4 py-2 rounded-md transition-colors flex items-center gap-2 text-sm font-medium"
-                >
-                  <Trash2 size={18} />
-                  Delete Order
-                </motion.button>
-              ) : (
-                <motion.div 
-                  key="delete-confirm"
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  className="flex items-center gap-3 bg-sawah-danger/10 p-3 rounded-lg border border-sawah-danger/30"
-                >
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-sawah-danger">Are you sure?</span>
-                  <button 
-                    onClick={handleDelete}
-                    className="bg-sawah-danger text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 rounded"
+            {!['Cancelled', 'Refunded'].includes(currentStatus) && (
+              <AnimatePresence mode="wait">
+                {!showCancelConfirm ? (
+                  <motion.button 
+                    key="cancel-btn"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onClick={() => setShowCancelConfirm(true)}
+                    className="text-sawah-danger hover:bg-sawah-danger/10 px-4 py-2 rounded-md transition-colors flex items-center gap-2 text-sm font-medium"
                   >
-                    Yes, Delete
-                  </button>
-                  <button 
-                    onClick={() => setShowDeleteConfirm(false)}
-                    className="text-sawah-muted text-[10px] font-bold uppercase tracking-widest px-3 py-1.5"
+                    <Ban size={18} />
+                    Cancel Order
+                  </motion.button>
+                ) : (
+                  <motion.div 
+                    key="cancel-confirm"
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    className="flex items-center gap-3 bg-sawah-danger/10 p-3 rounded-lg border border-sawah-danger/30"
                   >
-                    Cancel
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-sawah-danger">Cancel this order?</span>
+                    <button 
+                      onClick={handleCancelOrder}
+                      disabled={updating}
+                      className="bg-sawah-danger text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 rounded disabled:opacity-50"
+                    >
+                      Yes, Cancel
+                    </button>
+                    <button 
+                      onClick={() => setShowCancelConfirm(false)}
+                      className="text-sawah-muted text-[10px] font-bold uppercase tracking-widest px-3 py-1.5"
+                    >
+                      Keep
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            )}
           </div>
         </div>
       </motion.div>

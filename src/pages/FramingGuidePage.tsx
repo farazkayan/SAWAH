@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from '../context/RouterContext';
 import { SEOHead } from '../components/seo/SEOHead';
 import { getFramingGuideSchema } from '../data/seo-config';
+import { EDITORIAL_GUIDES } from '../data/editorial-guides';
 import {
   ArrowRight,
   ShieldCheck,
@@ -20,8 +21,11 @@ export const FramingGuidePage: React.FC = () => {
         description="A practical guide to contemporary A4 picture framing in Dhaka: exact ISO dimensions, photo print resolution guidance, shatterproof acrylic protection, and wall hanging guidelines."
         canonicalPath="/framing-guide"
         ogType="article"
+        ogImage="/images/editorial/atelier-craft-1200.webp"
+        ogImageAlt="Handcrafted SAWAH A4 picture frame studio guide in Dhaka"
         breadcrumbs={[
           { name: 'Home', path: '/' },
+          { name: 'Framing Guides', path: '/guides' },
           { name: 'Framing & Print Guide', path: '/framing-guide' },
         ]}
         jsonLd={getFramingGuideSchema()}
@@ -358,6 +362,53 @@ export const FramingGuidePage: React.FC = () => {
                 <span>Browse All Frames</span>
               </Link>
             </div>
+          </div>
+        </section>
+
+        {/* Related Editorial Framing Guides */}
+        <section className="border-t border-[#DED8CC] pt-12 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1">
+              <span className="text-[11px] font-mono tracking-[0.16em] uppercase text-[#6B695E] block">
+                FURTHER READING · SAWAH JOURNAL
+              </span>
+              <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#1F211D]">
+                More Practical Framing Guides
+              </h2>
+            </div>
+            <Link
+              href="/guides"
+              className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-mono uppercase tracking-[0.12em] text-[#1F211D] hover:text-[#F15B3B] transition-colors"
+            >
+              <span>All Guides</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {EDITORIAL_GUIDES.map((guide) => (
+              <Link
+                key={guide.slug}
+                href={guide.path}
+                className="group border border-[#DED8CC] bg-[#FAF8F5] hover:border-[#1F211D] p-5 rounded-[2px] flex flex-col justify-between gap-3 transition-colors"
+              >
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#6B695E] block">
+                    {guide.category} · {guide.readingTime}
+                  </span>
+                  <h3 className="font-serif text-lg text-[#1F211D] group-hover:text-[#F15B3B] transition-colors">
+                    {guide.title}
+                  </h3>
+                  <p className="text-xs text-[#6B695E] leading-relaxed">
+                    {guide.excerpt}
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.12em] text-[#1F211D]">
+                  <span>Read Guide</span>
+                  <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            ))}
           </div>
         </section>
       </div>

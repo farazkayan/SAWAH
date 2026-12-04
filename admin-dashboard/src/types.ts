@@ -24,6 +24,7 @@ export interface Order {
   quantity: number;
   unitPrice: number;
   totalPrice: number;
+  bundleSavings?: number;
   deliveryCharge: number;
   grandTotal: number;
   specialNotes?: string;

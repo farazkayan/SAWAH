@@ -101,6 +101,11 @@ export const Footer: React.FC = () => {
                   </Link>
                 </li>
                 <li>
+                  <Link href="/guides" className="inline-block py-1 hover:text-white transition-colors">
+                    Framing Guides
+                  </Link>
+                </li>
+                <li>
                   <Link href="/delivery" className="inline-block py-1 hover:text-white transition-colors">
                     Delivery &amp; Care
                   </Link>

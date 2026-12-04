@@ -82,7 +82,9 @@ if (typeof window !== 'undefined' && isSupabaseConfigured()) {
 }
 
 export function mapDbProduct(raw: any): Product {
-  const rawImages = raw.product_images || [];
+  const rawImages = (raw.product_images || []).filter(
+    (img: any) => typeof img?.storage_key === 'string' && !img.storage_key.trim().startsWith('blob:')
+  );
   // Sort gallery images by display_order ascending, then created_at
   const sortedImages = [...rawImages].sort((a: any, b: any) => {
     const orderA = a.display_order ?? a.sort_order ?? 0;
@@ -162,13 +164,23 @@ export function mapDbProduct(raw: any): Product {
 }
 
 export function mapDbCollection(raw: any): Collection {
-  const memberProductIds = (raw.collection_products || [])
-    .sort((a: any, b: any) => a.sort_order - b.sort_order)
+  const rawLinks = Array.isArray(raw.collection_products) ? raw.collection_products : [];
+  const memberProductIds = [...rawLinks]
+    .filter((cp: any) => {
+      if (cp && typeof cp === 'object' && 'products' in cp) {
+        if (!cp.products) return false;
+        const linked = Array.isArray(cp.products) ? cp.products[0] : cp.products;
+        return Boolean(linked && linked.status === 'published');
+      }
+      return true;
+    })
+    .sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
     .map((cp: any) => cp.product_id);
 
-  // If a manual thumbnail was uploaded to Backblaze B2, resolve it; otherwise empty string
-  const customCoverUrl = raw.cover_image_key && raw.cover_image_key.trim()
-    ? getProductMediaUrl(raw.cover_image_key)
+  // If a manual thumbnail was uploaded to Backblaze B2, resolve it; ignore ephemeral blob URLs
+  const trimmedCoverKey = typeof raw.cover_image_key === 'string' ? raw.cover_image_key.trim() : '';
+  const customCoverUrl = trimmedCoverKey && !trimmedCoverKey.startsWith('blob:')
+    ? getProductMediaUrl(trimmedCoverKey)
     : '';
 
   return {
@@ -260,8 +272,8 @@ export async function getProductsByCollection(collectionId: string): Promise<Pro
   const col = collections.find((c) => c.id === collectionId || c.slug === collectionId);
   const prods = await getProducts();
 
-  if (col && col.productIds && col.productIds.length > 0) {
-    return matchCollectionProducts(prods, col.productIds);
+  if (col) {
+    return matchCollectionProducts(prods, col.productIds || []);
   }
 
   if (collectionId === 'black-collection') {
@@ -296,7 +308,11 @@ export async function getCollections(): Promise<Collection[]> {
           .from('collections')
           .select(`
             *,
-            collection_products(product_id, sort_order)
+            collection_products(
+              product_id,
+              sort_order,
+              products(id, status)
+            )
           `)
           .eq('status', 'published')
           .order('sort_order', { ascending: true });
@@ -406,36 +422,47 @@ export async function getCollectionCatalogListings(): Promise<CatalogListing[]> 
   const [prods, collections] = await Promise.all([getProducts(), getCollections()]);
   const purchasableCollections = collections.filter((c) => Boolean(c.isPurchasable));
 
-  return purchasableCollections.map((col) => {
-    const includedProds = matchCollectionProducts(prods, col.productIds);
-    const pricing = getCollectionPricing(col);
+  return purchasableCollections
+    .map((col): CatalogListing | null => {
+      const includedProds = matchCollectionProducts(prods, col.productIds);
+      if (includedProds.length < 2) {
+        return null;
+      }
 
-    const finishes = new Set(includedProds.map((p) => p.finish));
-    const finish = finishes.size === 1 ? includedProds[0]?.finish : 'mixed';
+      const publishedCol: Collection = {
+        ...col,
+        productIds: includedProds.map((p) => p.id),
+        productCount: includedProds.length,
+      };
+      const pricing = getCollectionPricing(publishedCol);
 
-    const orientations = new Set(includedProds.map((p) => p.orientation));
-    const orientation = orientations.size === 1 ? includedProds[0]?.orientation : 'mixed';
+      const finishes = new Set(includedProds.map((p) => p.finish));
+      const finish = finishes.size === 1 ? includedProds[0]?.finish : 'mixed';
 
-    return {
-      id: col.id,
-      slug: col.slug,
-      kind: 'collection',
-      title: col.title,
-      subtitle: `${pricing.frameCount} Frames Pair Set · Complete Curated Wall`,
-      description: col.description,
-      price: pricing.basePrice,
-      imagePath: col.imagePath,
-      detailUrl: `/collections/${col.slug}`,
-      badgeLabel: 'COLLECTION',
-      finish,
-      orientation,
-      dimensions: `${pricing.frameCount} × A4 (210 × 297 mm)`,
-      frameCount: pricing.frameCount,
-      includedProductIds: col.productIds || [],
-      includedProducts: includedProds,
-      savingsAmount: pricing.savings,
-    };
-  });
+      const orientations = new Set(includedProds.map((p) => p.orientation));
+      const orientation = orientations.size === 1 ? includedProds[0]?.orientation : 'mixed';
+
+      return {
+        id: col.id,
+        slug: col.slug,
+        kind: 'collection',
+        title: col.title,
+        subtitle: `${pricing.frameCount} Frames Pair Set · Complete Curated Wall`,
+        description: col.description,
+        price: pricing.basePrice,
+        imagePath: col.imagePath,
+        detailUrl: `/collections/${col.slug}`,
+        badgeLabel: 'COLLECTION',
+        finish,
+        orientation,
+        dimensions: `${pricing.frameCount} × A4 (210 × 297 mm)`,
+        frameCount: pricing.frameCount,
+        includedProductIds: publishedCol.productIds || [],
+        includedProducts: includedProds,
+        savingsAmount: pricing.savings,
+      };
+    })
+    .filter((item): item is CatalogListing => item !== null);
 }
 
 export async function searchAndFilterCatalogListings(

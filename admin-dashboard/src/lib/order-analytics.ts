@@ -92,6 +92,74 @@ export function normalizeOrderPayment(
   };
 }
 
+export interface EditedOrderTotalsInput {
+  originalQuantity: number;
+  originalUnitPrice: number;
+  originalTotalPrice: number;
+  originalBundleSavings?: number;
+  quantity: number;
+  unitPrice: number;
+  deliveryCharge: number;
+}
+
+export interface EditedOrderTotalsResult {
+  grossSubtotal: number;
+  bundleSavings: number;
+  totalPrice: number;
+  grandTotal: number;
+}
+
+/**
+ * Preserves multi-frame bundle discounts (e.g. first frame ৳499, each additional ৳400, saving ৳99/extra)
+ * when editing logistics, payment, or customer fields on an order.
+ */
+export function computeEditedOrderTotals(input: EditedOrderTotalsInput): EditedOrderTotalsResult {
+  const safeQty = Math.max(1, Math.floor(Number.isFinite(input.quantity) ? input.quantity : 1));
+  const safeUnit = Math.max(0, Number.isFinite(input.unitPrice) ? input.unitPrice : 0);
+  const safeDelivery = Math.max(0, Number.isFinite(input.deliveryCharge) ? input.deliveryCharge : 0);
+  const grossSubtotal = safeQty * safeUnit;
+
+  const origGross = Math.max(0, input.originalQuantity * input.originalUnitPrice);
+  const inferredOriginalSavings = Math.max(0, origGross - input.originalTotalPrice);
+  const origBundleSavings =
+    input.originalBundleSavings !== undefined && Number.isFinite(input.originalBundleSavings)
+      ? Math.max(0, input.originalBundleSavings)
+      : inferredOriginalSavings;
+
+  let bundleSavings = 0;
+
+  if (safeQty === input.originalQuantity && safeUnit === input.originalUnitPrice) {
+    // Quantity and unit price untouched: preserve the exact original total/discount
+    const totalPrice = Math.max(0, input.originalTotalPrice);
+    bundleSavings = Math.max(0, grossSubtotal - totalPrice);
+    return {
+      grossSubtotal,
+      bundleSavings,
+      totalPrice,
+      grandTotal: totalPrice + safeDelivery,
+    };
+  }
+
+  // If the order uses SAWAH's standard ৳499 bundle pricing, recalculate sequential ৳99/extra-frame savings
+  const expectedStandardOriginalSavings = Math.max(0, input.originalQuantity - 1) * 99;
+  const usesStandardBundlePricing =
+    input.originalUnitPrice === 499 &&
+    safeUnit === 499 &&
+    (origBundleSavings === expectedStandardOriginalSavings || input.originalQuantity === 1);
+
+  if (usesStandardBundlePricing && safeQty > 1) {
+    bundleSavings = (safeQty - 1) * 99;
+  }
+
+  const totalPrice = Math.max(0, grossSubtotal - bundleSavings);
+  return {
+    grossSubtotal,
+    bundleSavings,
+    totalPrice,
+    grandTotal: totalPrice + safeDelivery,
+  };
+}
+
 export function getLocalMonthKey(date: Date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');

@@ -170,20 +170,48 @@ export const CollectionsList: React.FC<CollectionsListProps> = ({
                     )}
                   </div>
 
-                  <div className="pt-4 mt-4 border-t border-sawah-border/60 flex items-center justify-between text-xs font-mono text-sawah-muted">
+                  <div className="pt-4 mt-4 border-t border-sawah-border/60 flex items-center justify-between gap-2 text-xs font-mono text-sawah-muted">
                     <span>
                       {col.product_count} {col.product_count === 1 ? 'Frame' : 'Frames'} included
                     </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onEditCollection(col);
-                      }}
-                      className="text-sawah-cream underline hover:text-sawah-cream-hover"
-                    >
-                      Configure →
-                    </button>
+                    <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      {col.status !== 'published' ? (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(col, 'published')}
+                          title="Publish collection to storefront"
+                          className="p-1.5 text-emerald-400 hover:bg-emerald-950/40 rounded transition-colors"
+                        >
+                          <PackageCheck className="w-3.5 h-3.5" />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(col, 'draft')}
+                          title="Unpublish collection (move to draft)"
+                          className="p-1.5 text-sawah-muted hover:text-amber-300 hover:bg-amber-950/40 rounded transition-colors"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {col.status !== 'archived' && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(col, 'archived')}
+                          title="Archive collection"
+                          className="p-1.5 text-sawah-muted hover:text-amber-400 hover:bg-amber-950/40 rounded transition-colors"
+                        >
+                          <Archive className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onEditCollection(col)}
+                        className="text-sawah-cream underline hover:text-sawah-cream-hover pl-1"
+                      >
+                        Configure →
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>

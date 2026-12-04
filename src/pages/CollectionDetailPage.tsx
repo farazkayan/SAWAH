@@ -6,6 +6,7 @@ import {
   getProductsByCollection,
   getCollections,
   getCollectionPricing,
+  subscribeToCatalog,
 } from '../services/product-service';
 import { useCart } from '../context/CartContext';
 import { CollectionCoverMedia } from '../components/ui/CollectionCoverMedia';
@@ -29,6 +30,7 @@ import {
 } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
 import { getCollectionSchema } from '../data/seo-config';
+import { buildCollectionSeoMeta, buildProductAltText } from '../utils/seo-content';
 
 export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const { navigate } = useRouter();
@@ -46,12 +48,14 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
   useEffect(() => {
     let cancelled = false;
-    async function loadData() {
-      setLoading(true);
-      setSetQuantity(1);
-      setIsPurchased(false);
-      setAddedProductId(null);
-      setIsDetailedGridExpanded(false);
+    async function loadData(silent = false) {
+      if (!silent) {
+        setLoading(true);
+        setSetQuantity(1);
+        setIsPurchased(false);
+        setAddedProductId(null);
+        setIsDetailedGridExpanded(false);
+      }
 
       try {
         const col = await getCollectionBySlug(slug);
@@ -77,9 +81,13 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
         }
       }
     }
-    loadData();
+    loadData(false);
+    const unsubscribe = subscribeToCatalog(() => {
+      loadData(true);
+    });
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, [slug]);
 
@@ -121,8 +129,13 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
     );
   }
 
-  const pricing = getCollectionPricing(collection);
-  const canPurchaseCollection = Boolean(collection.isPurchasable) && pricing.frameCount > 0;
+  const publishedCollectionView: Collection = {
+    ...collection,
+    productIds: includedProducts.map((p) => p.id),
+    productCount: includedProducts.length,
+  };
+  const pricing = getCollectionPricing(publishedCollectionView);
+  const canPurchaseCollection = Boolean(collection.isPurchasable) && includedProducts.length >= 2;
   const collectionFrameTone = deriveCollectionFrameTone(collection, includedProducts);
 
   const formattedPieceNames = (() => {
@@ -174,17 +187,17 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
     setTimeout(() => setAddedProductId(null), 2000);
   };
 
+  const collectionSeo = buildCollectionSeoMeta(collection, includedProducts);
+
   return (
     <div className="pb-28">
       <SEOHead
-        title={`${collection.title} · Diptych A4 Frame Set | SAWAH`}
-        description={
-          collection.leadStory ||
-          collection.description ||
-          `Curated pair of handcrafted A4 frames in contemporary finish. Coordinated gallery wall diptych handcrafted and assembled with care in Dhaka.`
-        }
+        title={collectionSeo.title}
+        description={collectionSeo.description}
         canonicalPath={`/collections/${collection.slug}`}
         ogType="website"
+        ogImage={collectionSeo.ogImage}
+        ogImageAlt={collectionSeo.ogImageAlt}
         breadcrumbs={[
           { name: 'Home', path: '/' },
           { name: 'Collections', path: '/collections' },
@@ -436,7 +449,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                     >
                       <ProductMedia
                         src={product.imagePath}
-                        alt={product.name}
+                        alt={buildProductAltText(product, { view: 'card' })}
                         aspectRatio="1/1"
                         frameTone={product.frameTone}
                         dimensions={product.dimensions}
