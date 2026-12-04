@@ -1,0 +1,55 @@
+# SAWAH
+
+> SAWAH is an online-only contemporary picture framing studio handcrafted in Dhaka, Bangladesh, specializing in ISO A4 picture frames with shatterproof acrylic front protection and custom photo printing.
+
+## About SAWAH
+
+SAWAH is an independent, founder-led picture framing business based in Dhaka, Bangladesh. Started by two founders to help people give their favourite photographs an intentional place in everyday life, SAWAH operates exclusively online without a physical shop or showroom.
+
+- [Homepage](https://sawah.farazkh.dev/): Studio overview, featured framed artwork index, and custom framing entry points.
+- [Our Story & Care Guide](https://sawah.farazkh.dev/about): Brand background, framing philosophy, and frame care instructions.
+
+## Products and Frame Customization
+
+SAWAH offers both curated framed artwork prints and custom photo framing for personal photographs, artwork, and drawings.
+
+- [All Frames Catalogue](https://sawah.farazkh.dev/shop): Browse published ISO A4 framed pieces, current availability, and live pricing.
+- [Curated Collections](https://sawah.farazkh.dev/collections): Explore themed frame sets and curated multi-frame suites.
+- [Custom Frame Studio](https://sawah.farazkh.dev/custom-frame): Upload a personal digital photograph, choose portrait or landscape orientation and frame finish, adjust the live crop preview, and order it printed and mounted ready to hang.
+
+## Materials and Product Characteristics
+
+- **Standard Size**: ISO A4 (`210 × 297 mm` / `8.27 × 11.69 in`) in portrait or landscape orientation.
+- **Finishes**: Matte Charcoal Black and Studio Satin White.
+- **Front Protection**: 2mm shatterproof acrylic glazing included as a standard feature instead of fragile glass for safe transit and lightweight hanging.
+- **Printing & Mounting**: Glossy photo paper printing mounted inside the frame with a rigid archival backing board and a pre-installed wall-hanging hook.
+- **Care**: Wipe acrylic gently with a soft, dry microfiber cloth only; avoid water, alcohol, ammonia-based cleaners, moisture, heat, and direct harsh sunlight.
+- [Framing & Print Preparation Guide](https://sawah.farazkh.dev/framing-guide): ISO A4 specifications, recommended photo resolution and DPI guidance, aspect ratios, and eye-level hanging guidelines.
+
+## Ordering Process
+
+Customers can place orders directly on the website by selecting framed prints from the catalogue or uploading a personal photo in the [Custom Frame Studio](https://sawah.farazkh.dev/custom-frame), adding frames to the shopping bag, and completing checkout online. Orders can also be placed directly via WhatsApp, Messenger, and Instagram.
+
+- [Shop All Frames](https://sawah.farazkh.dev/shop): Select ready-to-hang framed artwork and view current bundle pricing.
+- [Custom Frame Studio](https://sawah.farazkh.dev/custom-frame): Upload and preview a personal photograph in real time before ordering.
+
+## Delivery and Payment
+
+SAWAH delivers exclusively within Dhaka, Bangladesh, packaging each frame in shock-absorbing protective foam. Payment is accepted via Cash on Delivery (COD). For current delivery charges, estimated transit windows, and the replacement policy covering transit damage or incorrect photo printing, refer to the authoritative policy page:
+
+- [Delivery, Payment & Replacement Standards](https://sawah.farazkh.dev/delivery): Current Dhaka delivery fee, estimated delivery timeframe, Cash on Delivery terms, packaging standards, and replacement request policy.
+
+## Customer Support and Contact
+
+Because SAWAH is run directly by its founders, customers can reach the studio directly for sizing questions, photo upload assistance, or replacement requests:
+
+- [Contact SAWAH](https://sawah.farazkh.dev/contact): Direct inquiry form and full studio contact details.
+- **Phone / WhatsApp**: [+8801643945890 (01643945890)](https://wa.me/8801643945890)
+- **Email**: [inquiries@sawahframes.com](mailto:inquiries@sawahframes.com)
+- **Instagram**: [@sawah.bd](https://www.instagram.com/sawah.bd/)
+- **Facebook**: [SAWAH Facebook Page](https://www.facebook.com/profile.php?id=61590185577800)
+
+## Frequently Asked Questions & Site Index
+
+- [Frequently Asked Questions](https://sawah.farazkh.dev/faq): Answers on frame finishes, custom photo printing, resolution recommendations, bundle pricing rules, Dhaka delivery, Cash on Delivery, care, and replacements.
+- [XML Sitemap](https://sawah.farazkh.dev/sitemap.xml): Machine-readable index of public SAWAH pages.
