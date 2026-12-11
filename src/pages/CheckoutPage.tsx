@@ -12,6 +12,11 @@ import { CityZone, DeliverySpeed } from '../types';
 import { submitOrder } from '../services/order-service';
 import { ProductMedia } from '../components/ui/ProductMedia';
 import { validateCheckoutFields } from '../utils/mobile-studio';
+import {
+  buildOrderLegalConsent,
+  cartHasCustomPhotoItems,
+  validateCheckoutLegalConsent,
+} from '../utils/legal-consent';
 import { ArrowLeft, AlertCircle, Bookmark, Check, User as UserIcon, AlertTriangle, MapPin, ChevronDown } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
 
@@ -32,6 +37,10 @@ export const CheckoutPage: React.FC = () => {
   const [fullNameError, setFullNameError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [addressError, setAddressError] = useState<string | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [photoRightsConfirmed, setPhotoRightsConfirmed] = useState(false);
+  const [termsError, setTermsError] = useState<string | null>(null);
+  const [photoRightsError, setPhotoRightsError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
@@ -127,6 +136,7 @@ export const CheckoutPage: React.FC = () => {
   const deliveryFee = calculateDeliveryFee(subtotal, cityZone, deliverySpeed);
   const finalTotal = subtotal + deliveryFee;
   const qualifiesForFreeDhaka = itemsQualifyForFreeDelivery(subtotal);
+  const hasCustomPhotoItems = cartHasCustomPhotoItems(items);
 
   const handlePhoneBlur = () => {
     if (!phoneNumber) return;
@@ -179,6 +189,23 @@ export const CheckoutPage: React.FC = () => {
       return;
     }
 
+    const consentValidation = validateCheckoutLegalConsent({
+      termsAccepted,
+      photoRightsConfirmed,
+      hasCustomPhotoItems,
+    });
+    setTermsError(consentValidation.termsError);
+    setPhotoRightsError(consentValidation.photoRightsError);
+    if (!consentValidation.valid) {
+      setFormError(consentValidation.summaryError);
+      return;
+    }
+
+    const legalConsent = buildOrderLegalConsent({
+      termsAccepted,
+      photoRightsConfirmed: hasCustomPhotoItems ? photoRightsConfirmed : false,
+    });
+
     setSubmitting(true);
 
     try {
@@ -199,6 +226,7 @@ export const CheckoutPage: React.FC = () => {
         deliverySpeed,
         paymentMethod,
         idempotencyKey: checkoutAttemptId,
+        legalConsent,
       });
 
       // Strict validation: Require server success and server-issued SW-XXXX orderId
@@ -589,10 +617,93 @@ export const CheckoutPage: React.FC = () => {
               </div>
             </div>
 
+            {/* Legal Agreement & Photo-Rights Confirmation */}
+            <div className="space-y-3" data-testid="checkout-legal-section">
+              <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC] flex items-center gap-2">
+                <span className="text-[#F15B3B]">05</span>
+                <span>ORDER AGREEMENT</span>
+              </h2>
+
+              <div className="p-4 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] space-y-3.5 text-xs">
+                <div>
+                  <label className="flex items-start gap-3 cursor-pointer select-none">
+                    <input
+                      id="checkout-terms-checkbox"
+                      type="checkbox"
+                      checked={termsAccepted}
+                      onChange={(e) => {
+                        setTermsAccepted(e.target.checked);
+                        if (termsError) setTermsError(null);
+                      }}
+                      data-testid="checkout-terms-checkbox"
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-[#1F211D] cursor-pointer rounded-[2px]"
+                    />
+                    <span className="text-[#1F211D] leading-relaxed">
+                      I agree to SAWAH’s{' '}
+                      <Link
+                        href="/terms-and-conditions"
+                        className="underline underline-offset-2 font-medium hover:text-[#F15B3B] transition-colors"
+                      >
+                        Terms &amp; Conditions
+                      </Link>{' '}
+                      and acknowledge the{' '}
+                      <Link
+                        href="/privacy-policy"
+                        className="underline underline-offset-2 font-medium hover:text-[#F15B3B] transition-colors"
+                      >
+                        Privacy Policy
+                      </Link>{' '}
+                      and{' '}
+                      <Link
+                        href="/shipping-and-returns"
+                        className="underline underline-offset-2 font-medium hover:text-[#F15B3B] transition-colors"
+                      >
+                        Shipping &amp; Returns Policy
+                      </Link>
+                      .
+                    </span>
+                  </label>
+                  {termsError && (
+                    <p role="alert" className="text-[11px] text-red-600 mt-1.5 pl-7">
+                      {termsError}
+                    </p>
+                  )}
+                </div>
+
+                {hasCustomPhotoItems && (
+                  <div className="pt-3 border-t border-[#DED8CC]">
+                    <label className="flex items-start gap-3 cursor-pointer select-none">
+                      <input
+                        id="checkout-photo-rights-checkbox"
+                        type="checkbox"
+                        checked={photoRightsConfirmed}
+                        onChange={(e) => {
+                          setPhotoRightsConfirmed(e.target.checked);
+                          if (photoRightsError) setPhotoRightsError(null);
+                        }}
+                        data-testid="checkout-photo-rights-checkbox"
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-[#1F211D] cursor-pointer rounded-[2px]"
+                      />
+                      <span className="text-[#1F211D] leading-relaxed">
+                        I confirm that I own or have permission to print the uploaded photograph(s),
+                        and that they do not infringe third-party rights or violate Bangladesh law.
+                        SAWAH uses uploaded photographs solely to print and fulfill this order.
+                      </span>
+                    </label>
+                    {photoRightsError && (
+                      <p role="alert" className="text-[11px] text-red-600 mt-1.5 pl-7">
+                        {photoRightsError}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
             {/* Concise Pre-Submit Recap on Mobile */}
             <div className="p-3.5 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] text-xs space-y-1.5">
               <div className="flex items-center justify-between text-[#77766C]">
-                <span>Frames ({totalFrames} {totalFrames === 1 ? 'piece' : 'pieces'}) · Dhaka Delivery ({formatPrice(deliveryFee)})</span>
+                <span>Frames ({totalFrames} {totalFrames === 1 ? 'piece' : 'pieces'}) · Dhaka Delivery ({deliveryFee === 0 ? 'Complimentary' : formatPrice(deliveryFee)})</span>
                 <span className="font-mono font-semibold text-[#1F211D]">{formatPrice(finalTotal)}</span>
               </div>
               <p className="text-[11px] text-[#77766C]">

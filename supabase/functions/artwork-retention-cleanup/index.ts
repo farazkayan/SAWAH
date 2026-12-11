@@ -6,11 +6,27 @@ import {
   DeleteObjectCommand,
 } from "npm:@aws-sdk/client-s3@3.750.0";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
-  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-};
+const ALLOWED_ADMIN_ORIGINS = new Set([
+  "https://admin.sawah.farazkh.dev",
+  "https://adminsawah.pages.dev",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+]);
+
+function getCorsHeaders(origin: string | null): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
+    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+    "Vary": "Origin",
+    "Cache-Control": "no-store",
+  };
+  if (origin && ALLOWED_ADMIN_ORIGINS.has(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return headers;
+}
 
 const BUCKET_NAME = "sawah-customer-artworks";
 const B2_ENDPOINT = Deno.env.get("B2_ARTWORKS_ENDPOINT") || "https://s3.eu-central-003.backblazeb2.com";
@@ -21,6 +37,16 @@ const B2_APP_KEY = Deno.env.get("B2_ARTWORKS_APPLICATION_KEY") || "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const CRON_SECRET = Deno.env.get("CRON_SECRET") || "";
+
+const ACTIVE_ORDER_STATUSES = new Set([
+  "Pending",
+  "Confirmed",
+  "Processing",
+  "Shipped",
+  "Out for Delivery",
+]);
+const POST_DELIVERY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000; // 30 days after delivery (covers 3-day replacement + safety buffer)
+const ACTIVE_ORDER_EXTENSION_MS = 14 * 24 * 60 * 60 * 1000; // Extend by 14 days while order is still in fulfillment
 
 function getS3Client() {
   if (!B2_KEY_ID || !B2_APP_KEY) {
@@ -43,10 +69,6 @@ interface VersionTarget {
   isDeleteMarker: boolean;
 }
 
-/**
- * Enumerate every version and delete marker belonging to exactKey.
- * Handles S3 pagination and filters to prevent deleting unrelated keys that share a prefix.
- */
 async function enumerateAllObjectVersions(
   s3: S3Client,
   bucketName: string,
@@ -67,7 +89,6 @@ async function enumerateAllObjectVersions(
 
     const response = await s3.send(listCmd);
 
-    // 1. Regular file versions
     if (response.Versions && response.Versions.length > 0) {
       for (const v of response.Versions) {
         if (v.Key === exactKey && v.VersionId) {
@@ -80,7 +101,6 @@ async function enumerateAllObjectVersions(
       }
     }
 
-    // 2. Delete markers
     if (response.DeleteMarkers && response.DeleteMarkers.length > 0) {
       for (const dm of response.DeleteMarkers) {
         if (dm.Key === exactKey && dm.VersionId) {
@@ -102,6 +122,16 @@ async function enumerateAllObjectVersions(
 }
 
 Deno.serve(async (req) => {
+  const origin = req.headers.get("Origin");
+  const corsHeaders = getCorsHeaders(origin);
+
+  if (origin && !ALLOWED_ADMIN_ORIGINS.has(origin)) {
+    return new Response(JSON.stringify({ error: "Origin not allowed" }), {
+      status: 403,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -112,23 +142,17 @@ Deno.serve(async (req) => {
     });
 
     // 1. Rigorous Authorization Check
-    // Can only be triggered by:
-    // a) Dedicated x-cron-secret header (retrieved from Supabase Vault at execution time)
-    // b) Supabase service role key (trusted backend service)
-    // c) Verified admin user in admin_users table
     const authHeader = req.headers.get("Authorization") || "";
     const cronSecretHeader = req.headers.get("x-cron-secret") || "";
     const token = authHeader.replace("Bearer ", "").trim();
 
     let isAuthorized = false;
 
-    // Check cron secret header first (preferred path from Vault)
     if (CRON_SECRET && cronSecretHeader && cronSecretHeader === CRON_SECRET) {
       isAuthorized = true;
     } else if (token && SUPABASE_SERVICE_ROLE_KEY && token === SUPABASE_SERVICE_ROLE_KEY) {
       isAuthorized = true;
     } else if (token) {
-      // Check if user is verified admin
       const { data: { user }, error: userErr } = await supabaseAdmin.auth.getUser(token);
       if (!userErr && user) {
         const { data: adminRecord } = await supabaseAdmin
@@ -149,11 +173,19 @@ Deno.serve(async (req) => {
       );
     }
 
-    // 2. Query expired artwork assets whose retention_until has passed and deleted_at is null
-    const nowIso = new Date().toISOString();
+    // 2. Clean up stale expired guest upload sessions (> 24h past expiry)
+    const guestCutoffIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    await supabaseAdmin
+      .from("guest_upload_sessions")
+      .delete()
+      .lt("expires_at", guestCutoffIso);
+
+    // 3. Query expired artwork assets whose retention_until has passed and deleted_at is null
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
     const { data: expiredAssets, error: queryErr } = await supabaseAdmin
       .from("artwork_assets")
-      .select("id, storage_key, bucket_name, retention_until, created_at")
+      .select("id, storage_key, bucket_name, retention_until, created_at, is_verified")
       .lte("retention_until", nowIso)
       .is("deleted_at", null)
       .order("retention_until", { ascending: true })
@@ -170,6 +202,7 @@ Deno.serve(async (req) => {
           message: "No expired artworks found. Retention schedule is up to date.",
           processedCount: 0,
           deletedCount: 0,
+          protectedCount: 0,
           failedCount: 0,
         }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -178,23 +211,54 @@ Deno.serve(async (req) => {
 
     const s3 = getS3Client();
     let deletedCount = 0;
+    let protectedCount = 0;
     let failedCount = 0;
     const failures: Array<{ id: string; storageKey: string; error: string }> = [];
 
-    // 3. For each expired asset, enumerate every version and delete marker,
-    // permanently delete them specifying VersionId, verify 0 remain, then update database
+    // 4. Protect active/unfulfilled orders & recent deliveries; permanently purge truly expired assets + thumbnails
     for (const asset of expiredAssets) {
       try {
         const targetBucket = asset.bucket_name || BUCKET_NAME;
 
-        // Strict bucket safety guard: only operate on customer artwork bucket
         if (targetBucket !== BUCKET_NAME) {
           throw new Error(`Security violation: Refusing to delete object from unexpected bucket ${targetBucket}`);
         }
 
+        // Active Order & Post-Delivery Window Guard
+        const { data: linkedItems } = await supabaseAdmin
+          .from("order_items")
+          .select("order_id, orders(id, status, updated_at)")
+          .eq("custom_artwork_id", asset.id);
+
+        let protectUntilMs: number | null = null;
+        for (const item of linkedItems || []) {
+          const order = (item as any).orders;
+          if (!order) continue;
+
+          if (ACTIVE_ORDER_STATUSES.has(order.status)) {
+            const candidate = nowMs + ACTIVE_ORDER_EXTENSION_MS;
+            protectUntilMs = Math.max(protectUntilMs ?? 0, candidate);
+          } else if (order.status === "Delivered" || order.status === "Completed") {
+            const deliveredAtMs = order.updated_at ? new Date(order.updated_at).getTime() : nowMs;
+            const postDeliveryUntil = deliveredAtMs + POST_DELIVERY_RETENTION_MS;
+            if (postDeliveryUntil > nowMs) {
+              protectUntilMs = Math.max(protectUntilMs ?? 0, postDeliveryUntil);
+            }
+          }
+        }
+
+        if (protectUntilMs && protectUntilMs > nowMs) {
+          await supabaseAdmin
+            .from("artwork_assets")
+            .update({ retention_until: new Date(protectUntilMs).toISOString() })
+            .eq("id", asset.id);
+          protectedCount++;
+          continue;
+        }
+
         const exactKey = asset.storage_key;
 
-        // Step A: Enumerate all versions and delete markers for this exact key (handling pagination)
+        // Step A: Enumerate all versions and delete markers for this exact key
         const versionsToDelete = await enumerateAllObjectVersions(s3, targetBucket, exactKey);
 
         // Step B: Permanently delete every version using its VersionId
@@ -207,7 +271,7 @@ Deno.serve(async (req) => {
           await s3.send(deleteCmd);
         }
 
-        // Step C: Verification check - ensure 0 remaining versions exist in Backblaze B2
+        // Step C: Verify 0 remaining versions exist in Backblaze B2
         const remainingVersions = await enumerateAllObjectVersions(s3, targetBucket, exactKey);
         if (remainingVersions.length > 0) {
           throw new Error(
@@ -215,11 +279,19 @@ Deno.serve(async (req) => {
           );
         }
 
-        // Step D: Only after confirmed 0 versions remain, record deletion timestamp in database
+        // Step D: Purge base64 preview thumbnails from order_items so no photo copy remains in PostgreSQL
+        await supabaseAdmin
+          .from("order_items")
+          .update({ custom_thumbnail_url: null })
+          .eq("custom_artwork_id", asset.id);
+
+        // Step E: Record permanent deletion audit fields in database
         const { error: updateErr } = await supabaseAdmin
           .from("artwork_assets")
           .update({
             deleted_at: new Date().toISOString(),
+            deleted_by: "retention-cleanup",
+            deletion_reason: asset.is_verified ? "retention_expired" : "abandoned_unverified_upload",
           })
           .eq("id", asset.id);
 
@@ -246,6 +318,7 @@ Deno.serve(async (req) => {
         success: true,
         processedCount: expiredAssets.length,
         deletedCount,
+        protectedCount,
         failedCount,
         failures,
         timestamp: new Date().toISOString(),

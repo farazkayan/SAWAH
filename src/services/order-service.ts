@@ -1,5 +1,10 @@
 import { CustomerOrder, ShippingDetails, CartItem, DeliverySpeed } from '../types';
 import { calculateCartFrameCount, calculateFramePricing } from '../utils/pricing';
+import {
+  cartHasCustomPhotoItems,
+  OrderLegalConsent,
+  validateCheckoutLegalConsent,
+} from '../utils/legal-consent';
 import { supabase, isSupabaseConfigured } from './supabase';
 
 const STORAGE_KEY = 'sawah_confirmed_orders';
@@ -17,6 +22,7 @@ export interface OrderSubmissionPayload {
   specialNotes?: string;
   idempotencyKey?: string;
   guestSessionId?: string;
+  legalConsent: OrderLegalConsent;
 }
 
 /**
@@ -32,6 +38,19 @@ export async function submitOrder(
 
   if (!payload.shippingAddress || !payload.shippingAddress.fullName || !payload.shippingAddress.addressLine) {
     throw new Error('Please provide complete recipient and delivery address details.');
+  }
+
+  const hasCustomPhotoItems = cartHasCustomPhotoItems(payload.items);
+  const consentValidation = validateCheckoutLegalConsent({
+    termsAccepted: Boolean(payload.legalConsent?.termsAccepted),
+    photoRightsConfirmed: Boolean(payload.legalConsent?.photoRightsConfirmed),
+    hasCustomPhotoItems,
+  });
+  if (!consentValidation.valid) {
+    throw new Error(
+      consentValidation.summaryError ||
+        'Please accept SAWAH’s Terms & Conditions before placing your order.'
+    );
   }
 
   const idempotencyKey = payload.idempotencyKey?.trim() || `sw_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
@@ -98,6 +117,7 @@ export async function submitOrder(
         specialNotes: payload.specialNotes,
         idempotencyKey,
         guestSessionId,
+        legalConsent: payload.legalConsent,
       }),
     });
   } catch (err: any) {
@@ -188,6 +208,15 @@ export function getStoredOrders(): CustomerOrder[] {
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
+  }
+}
+
+export function clearStoredOrders(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+  } catch {
+    // Ignore storage removal errors
   }
 }
 

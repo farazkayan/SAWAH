@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured, CustomerProfile, CustomerAddress } from '../services/supabase';
+import { clearStoredOrders } from '../services/order-service';
 
 export type AuthModalView = 'sign-in' | 'sign-up' | 'forgot-password' | 'verification-pending';
 
@@ -206,6 +207,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
+    clearStoredOrders();
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem('sawah_upload_session_token');
+      }
+    } catch {
+      // Ignore sessionStorage removal errors
+    }
     if (!isSupabaseConfigured()) return;
     await supabase.auth.signOut();
     setSession(null);

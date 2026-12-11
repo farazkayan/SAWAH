@@ -36,10 +36,10 @@ test('Static Contract: order-operations Edge Function CORS configuration', () =>
     'order-operations must allow POST and OPTIONS methods'
   );
 
-  // 3. Verify allowed origin is preserved
+  // 3. Verify Access-Control-Allow-Origin header is emitted (hardened allowlist or wildcard)
   assert.ok(
-    content.includes('"Access-Control-Allow-Origin": "*"') ||
-    content.includes("'Access-Control-Allow-Origin': '*'"),
+    content.includes('"Access-Control-Allow-Origin"') ||
+    content.includes("'Access-Control-Allow-Origin'"),
     'order-operations must preserve Access-Control-Allow-Origin'
   );
 

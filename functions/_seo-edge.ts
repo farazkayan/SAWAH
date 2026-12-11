@@ -262,6 +262,54 @@ const STATIC_ROUTE_TABLE: Record<string, StaticRouteMeta> = {
     changefreq: 'monthly',
     lastmod: '2026-12-03',
   },
+  '/privacy-policy': {
+    path: '/privacy-policy',
+    title: 'Privacy Policy | SAWAH Dhaka',
+    description:
+      'How SAWAH collects, uses, protects, and deletes customer information and personal photographs uploaded for custom A4 photo frames in Dhaka, Bangladesh.',
+    ogType: 'website',
+    ogImage: `${EDGE_SITE_URL}/images/products/a4-black-portrait.webp`,
+    ogImageAlt: 'SAWAH Dhaka Privacy Policy and Customer Photograph Protection',
+    priority: '0.5',
+    changefreq: 'monthly',
+    lastmod: '2026-12-11',
+  },
+  '/terms-and-conditions': {
+    path: '/terms-and-conditions',
+    title: 'Terms & Conditions | SAWAH Dhaka',
+    description:
+      'Terms and conditions governing custom A4 photo frames, curated framed prints, uploaded photograph rights, pricing, Cash on Delivery, and dispute resolution at SAWAH Dhaka.',
+    ogType: 'website',
+    ogImage: `${EDGE_SITE_URL}/images/products/a4-black-portrait.webp`,
+    ogImageAlt: 'SAWAH Dhaka Terms and Conditions',
+    priority: '0.5',
+    changefreq: 'monthly',
+    lastmod: '2026-12-11',
+  },
+  '/shipping-and-returns': {
+    path: '/shipping-and-returns',
+    title: 'Shipping, Returns & Replacement Policy | SAWAH Dhaka',
+    description:
+      'Dhaka delivery rates (৳70 standard, free on orders ৳5,000+), 3–5 calendar day timeline, Cash on Delivery, and SAWAH’s 3-day full replacement guarantee.',
+    ogType: 'website',
+    ogImage: `${EDGE_SITE_URL}/images/products/a4-black-portrait.webp`,
+    ogImageAlt: 'SAWAH Dhaka Shipping, Returns and 3-Day Replacement Policy',
+    priority: '0.6',
+    changefreq: 'monthly',
+    lastmod: '2026-12-11',
+  },
+  '/cookie-policy': {
+    path: '/cookie-policy',
+    title: 'Cookie & Browser Storage Policy | SAWAH Dhaka',
+    description:
+      'Transparent inventory of the exact cookies and browser storage used by SAWAH, including strictly necessary site functionality and consent-gated Google Analytics 4.',
+    ogType: 'website',
+    ogImage: `${EDGE_SITE_URL}/images/products/a4-black-portrait.webp`,
+    ogImageAlt: 'SAWAH Cookie and Browser Storage Policy',
+    priority: '0.5',
+    changefreq: 'monthly',
+    lastmod: '2026-12-11',
+  },
 };
 
 export function normalizeEdgePath(rawPath: string): string {

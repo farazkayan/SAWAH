@@ -600,3 +600,41 @@ html.dark .sawah-paper-receipt {
   box-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.75) !important;
 }
 
+/* 16. Bangla Legal Typography Shaping (preserve continuous matra & conjuncts) */
+[lang="bn-BD"],
+[lang="bn-BD"] .font-serif,
+[lang="bn-BD"] .font-sans,
+[lang="bn-BD"] .index-label {
+  font-family: "Noto Sans Bengali", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+[lang="bn-BD"] .font-mono {
+  font-family: "Noto Sans Bengali", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  letter-spacing: 0 !important;
+}
+
+/* 17. Cookie Preferences Dialog Focus & Dark-Mode Switch Contrast */
+.cookie-dialog-panel:focus,
+.cookie-dialog-panel:focus-visible {
+  outline: none !important;
+}
+
+html.dark [role="dialog"] .cookie-toggle-track-off {
+  background-color: #2B2F29 !important;
+  border-color: #495045 !important;
+}
+
+html.dark [role="dialog"] .cookie-toggle-track-off .cookie-toggle-thumb {
+  background-color: #F5F0DC !important;
+}
+
+html.dark [role="dialog"] .cookie-toggle-track-on {
+  background-color: #F5F0DC !important;
+  border-color: #F5F0DC !important;
+}
+
+html.dark [role="dialog"] .cookie-toggle-track-on .cookie-toggle-thumb {
+  background-color: #121312 !important;
+}

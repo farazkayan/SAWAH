@@ -188,6 +188,11 @@ export interface CustomerOrder {
   courier?: string;
   specialNotes?: string;
   history?: OrderStatusHistoryEntry[];
+  termsAccepted?: boolean;
+  termsVersion?: string;
+  privacyVersion?: string;
+  termsAcceptedAt?: string;
+  photoRightsConfirmed?: boolean;
 }
 
 export interface FilterState {

@@ -1,8 +1,12 @@
 /**
  * Browser-side storage service for custom customer artworks.
  * Uses IndexedDB for full image blobs and canvas for lightweight cart thumbnails.
- * Keeps customer artwork private within the browser session.
+ * Keeps customer artwork private within the browser session and strips EXIF/GPS metadata
+ * prior to cloud upload.
  */
+
+import { supabase, isSupabaseConfigured } from './supabase';
+import { stripImageExifMetadata } from '../utils/image-privacy';
 
 const DB_NAME = 'sawah_custom_studio';
 const DB_VERSION = 1;
@@ -135,8 +139,10 @@ export async function uploadArtworkBlobToB2(
   guestSessionId?: string
 ): Promise<{ assetId: string; storageKey: string; isFallback: boolean }> {
   const localId = `local-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+  // Strip embedded EXIF/GPS metadata before storing or uploading while keeping print fidelity
+  const sanitizedBlob = await stripImageExifMetadata(blob);
   // Always store locally first for instant responsive rendering
-  await storeArtworkBlob(localId, blob);
+  await storeArtworkBlob(localId, sanitizedBlob);
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -152,7 +158,25 @@ export async function uploadArtworkBlobToB2(
 
   try {
     const fnUrl = `${supabaseUrl.replace(/\/+$/, '')}/functions/v1/artwork-storage`;
-    const sessionToken = guestSessionId || await getOrCreateUploadSessionToken(supabaseUrl, supabaseKey);
+
+    // Use the signed-in customer's JWT when authenticated so artwork_assets.user_id is bound to their account
+    let bearerToken = supabaseKey;
+    let isAuthenticatedCustomer = false;
+    if (isSupabaseConfigured()) {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          bearerToken = session.access_token;
+          isAuthenticatedCustomer = true;
+        }
+      } catch {
+        // Fall back to guest upload session flow
+      }
+    }
+
+    const sessionToken = isAuthenticatedCustomer
+      ? undefined
+      : (guestSessionId || await getOrCreateUploadSessionToken(supabaseUrl, supabaseKey) || undefined);
 
     // 1. Request presigned upload URL
     const initRes = await fetch(fnUrl, {
@@ -160,7 +184,7 @@ export async function uploadArtworkBlobToB2(
       headers: {
         'Content-Type': 'application/json',
         apikey: supabaseKey,
-        Authorization: `Bearer ${supabaseKey}`,
+        Authorization: `Bearer ${bearerToken}`,
         ...(sessionToken ? {
           'x-upload-session-token': sessionToken,
           'x-guest-session-token': sessionToken,
@@ -169,10 +193,10 @@ export async function uploadArtworkBlobToB2(
       },
       body: JSON.stringify({
         action: 'create-upload-url',
-        contentType: blob.type || 'image/jpeg',
-        fileSizeBytes: blob.size,
+        contentType: sanitizedBlob.type || 'image/jpeg',
+        fileSizeBytes: sanitizedBlob.size,
         filename,
-        uploadSessionToken: sessionToken,
+        ...(sessionToken ? { uploadSessionToken: sessionToken } : {}),
       }),
     });
 
@@ -188,9 +212,9 @@ export async function uploadArtworkBlobToB2(
     const uploadRes = await fetch(uploadUrl, {
       method: 'PUT',
       headers: {
-        'Content-Type': blob.type || 'image/jpeg',
+        'Content-Type': sanitizedBlob.type || 'image/jpeg',
       },
-      body: blob,
+      body: sanitizedBlob,
     });
 
     if (!uploadRes.ok) {
@@ -198,13 +222,13 @@ export async function uploadArtworkBlobToB2(
       return { assetId: localId, storageKey: `local-artworks/${localId}`, isFallback: true };
     }
 
-    // 3. Confirm upload
-    await fetch(fnUrl, {
+    // 3. Confirm upload (server verifies object existence, byte size, and magic bytes)
+    const confirmRes = await fetch(fnUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         apikey: supabaseKey,
-        Authorization: `Bearer ${supabaseKey}`,
+        Authorization: `Bearer ${bearerToken}`,
         ...(sessionToken ? {
           'x-upload-session-token': sessionToken,
           'x-guest-session-id': sessionToken,
@@ -213,12 +237,17 @@ export async function uploadArtworkBlobToB2(
       body: JSON.stringify({
         action: 'confirm-upload',
         assetId,
-        uploadSessionToken: sessionToken,
+        ...(sessionToken ? { uploadSessionToken: sessionToken } : {}),
       }),
-    }).catch(() => {});
+    }).catch(() => null);
+
+    if (confirmRes && !confirmRes.ok) {
+      console.warn('Artwork verification failed on confirm-upload:', confirmRes.status);
+      return { assetId: localId, storageKey: `local-artworks/${localId}`, isFallback: true };
+    }
 
     // Cache with new assetId as well
-    await storeArtworkBlob(assetId, blob);
+    await storeArtworkBlob(assetId, sanitizedBlob);
 
     return {
       assetId,

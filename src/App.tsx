@@ -10,9 +10,12 @@ import { getAliasRedirectTarget } from './utils/seo-content';
 import { CartProvider, useCart } from './context/CartContext';
 import { AuthProvider, useCustomerAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { CookieConsentProvider } from './context/CookieConsentContext';
 import { AnnouncementBar } from './components/layout/AnnouncementBar';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
+import { CookieConsentManager } from './components/privacy/CookieConsentManager';
+import { trackPageView } from './services/analytics';
 
 import { HomePage } from './pages/HomePage';
 
@@ -70,6 +73,18 @@ const GuidesHubPage = React.lazy(() =>
 );
 const EditorialGuidePage = React.lazy(() =>
   import('./pages/EditorialGuidePage').then((m) => ({ default: m.EditorialGuidePage }))
+);
+const PrivacyPolicyPage = React.lazy(() =>
+  import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage }))
+);
+const TermsConditionsPage = React.lazy(() =>
+  import('./pages/TermsConditionsPage').then((m) => ({ default: m.TermsConditionsPage }))
+);
+const ShippingReturnsPage = React.lazy(() =>
+  import('./pages/ShippingReturnsPage').then((m) => ({ default: m.ShippingReturnsPage }))
+);
+const CookiePolicyPage = React.lazy(() =>
+  import('./pages/CookiePolicyPage').then((m) => ({ default: m.CookiePolicyPage }))
 );
 
 class RouteErrorBoundary extends React.Component<
@@ -138,6 +153,11 @@ function RouteSwitch() {
       });
     }
   }, [clean, queryString, navigate]);
+
+  // Consent-gated SPA page view tracking (no-op unless analytics consent is granted)
+  useEffect(() => {
+    trackPageView(`${clean}${queryString}`);
+  }, [clean, queryString]);
 
   // 1. Home
   if (clean === '/' || clean === '') {
@@ -233,6 +253,20 @@ function RouteSwitch() {
     return <ContactPage />;
   }
 
+  // 13b. Legal & Privacy Policy Pages (Bilingual EN / বাংলা)
+  if (clean === '/privacy-policy') {
+    return <PrivacyPolicyPage />;
+  }
+  if (clean === '/terms-and-conditions') {
+    return <TermsConditionsPage />;
+  }
+  if (clean === '/shipping-and-returns') {
+    return <ShippingReturnsPage />;
+  }
+  if (clean === '/cookie-policy') {
+    return <CookiePolicyPage />;
+  }
+
   // 14. Admin Dashboard Gateway (/admin, /admin-dashboard, /dashboard)
   if (clean === '/admin' || clean === '/admin-dashboard' || clean === '/dashboard') {
     if (typeof window !== 'undefined') {
@@ -280,35 +314,40 @@ export default function App() {
     <LazyMotion features={domAnimation}>
       <ThemeProvider>
         <RouterProvider>
-          <AuthProvider>
-            <CartProvider>
-              <div className="min-h-screen flex flex-col bg-[#F4F0E8] text-[#1F211D] selection:bg-[#F15B3B]/15 selection:text-[#1F211D] transition-colors duration-200">
-                {/* Top Announcement Bar */}
-                <AnnouncementBar />
+          <CookieConsentProvider>
+            <AuthProvider>
+              <CartProvider>
+                <div className="min-h-screen flex flex-col bg-[#F4F0E8] text-[#1F211D] selection:bg-[#F15B3B]/15 selection:text-[#1F211D] transition-colors duration-200">
+                  {/* Top Announcement Bar */}
+                  <AnnouncementBar />
 
-                {/* Sticky Navigation Header with Shop Mega-Menu */}
-                <Header />
+                  {/* Sticky Navigation Header with Shop Mega-Menu */}
+                  <Header />
 
-                {/* Main Route Content */}
-                <main className="flex-1">
-                  <RouteErrorBoundary>
-                    <Suspense fallback={<RouteFallback />}>
-                      <RouteSwitch />
-                    </Suspense>
-                  </RouteErrorBoundary>
-                </main>
+                  {/* Main Route Content */}
+                  <main className="flex-1">
+                    <RouteErrorBoundary>
+                      <Suspense fallback={<RouteFallback />}>
+                        <RouteSwitch />
+                      </Suspense>
+                    </RouteErrorBoundary>
+                  </main>
 
-                {/* Shared Cart Drawer Modal (loaded on demand) */}
-                <LazyCartDrawerSlot />
+                  {/* Shared Cart Drawer Modal (loaded on demand) */}
+                  <LazyCartDrawerSlot />
 
-                {/* Customer Authentication Modal (loaded on demand) */}
-                <LazyAuthModalSlot />
+                  {/* Customer Authentication Modal (loaded on demand) */}
+                  <LazyAuthModalSlot />
 
-                {/* Editorial Footer */}
-                <Footer />
-              </div>
-            </CartProvider>
-          </AuthProvider>
+                  {/* Consent-Gated Cookie Banner & Preferences Modal */}
+                  <CookieConsentManager />
+
+                  {/* Editorial Footer */}
+                  <Footer />
+                </div>
+              </CartProvider>
+            </AuthProvider>
+          </CookieConsentProvider>
         </RouterProvider>
       </ThemeProvider>
     </LazyMotion>

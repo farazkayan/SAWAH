@@ -1,12 +1,41 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-idempotency-key, x-guest-session-id, idempotency-key",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Max-Age": "86400",
-};
+const DEFAULT_ALLOWED_ORIGINS = new Set([
+  "https://sawah.farazkh.dev",
+  "https://www.sawah.farazkh.dev",
+  "https://admin.sawah.farazkh.dev",
+  "https://adminsawah.pages.dev",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+]);
+
+function isAllowedOrigin(origin: string | null): boolean {
+  if (!origin) return true; // Non-browser / server-to-server call
+  if (DEFAULT_ALLOWED_ORIGINS.has(origin)) return true;
+  if (/^https:\/\/[a-z0-9-]+\.(sawah|adminsawah)\.pages\.dev$/i.test(origin)) return true;
+  const extra = (Deno.env.get("ALLOWED_ORIGINS") || "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+  return extra.includes(origin);
+}
+
+function getCorsHeaders(origin: string | null): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-idempotency-key, x-guest-session-id, idempotency-key",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+    "Cache-Control": "no-store",
+  };
+  if (origin && isAllowedOrigin(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return headers;
+}
 
 const FIRST_FRAME_PRICE = 499;
 const ADDITIONAL_FRAME_PRICE = 400;
@@ -75,6 +104,16 @@ async function computePayloadHash(payload: unknown): Promise<string> {
 }
 
 Deno.serve(async (req) => {
+  const origin = req.headers.get("Origin");
+  const corsHeaders = getCorsHeaders(origin);
+
+  if (origin && !isAllowedOrigin(origin)) {
+    return new Response(JSON.stringify({ error: "Origin not allowed" }), {
+      status: 403,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
   if (req.method === "OPTIONS") {
     return new Response("ok", { status: 200, headers: corsHeaders });
   }
@@ -158,6 +197,7 @@ Deno.serve(async (req) => {
         specialNotes,
         manualOrderData, // For admin-created manual orders
         idempotencyKey: clientKey,
+        legalConsent,
       } = body;
 
       const headerKey = req.headers.get("x-idempotency-key") || req.headers.get("idempotency-key");
@@ -349,6 +389,25 @@ Deno.serve(async (req) => {
       if (!phoneCheck.valid) {
         return new Response(
           JSON.stringify({ error: "Please provide a valid 11-digit Bangladeshi mobile number" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Server-side legal consent enforcement (never rely solely on frontend checkbox)
+      if (
+        !legalConsent ||
+        typeof legalConsent !== "object" ||
+        legalConsent.termsAccepted !== true ||
+        typeof legalConsent.termsVersion !== "string" ||
+        !legalConsent.termsVersion.trim() ||
+        typeof legalConsent.privacyVersion !== "string" ||
+        !legalConsent.privacyVersion.trim()
+      ) {
+        return new Response(
+          JSON.stringify({
+            error: "LEGAL_CONSENT_REQUIRED",
+            message: "You must agree to SAWAH’s Terms & Conditions and Privacy Policy before placing an order.",
+          }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
@@ -562,12 +621,24 @@ Deno.serve(async (req) => {
         );
       }
 
+      const hasCustomPhotoOrder = physicalFrames.some((f) => f.is_custom_frame);
+      if (hasCustomPhotoOrder && legalConsent.photoRightsConfirmed !== true) {
+        return new Response(
+          JSON.stringify({
+            error: "PHOTO_RIGHTS_CONFIRMATION_REQUIRED",
+            message: "Please confirm that you own or have permission to print the uploaded photograph(s).",
+          }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
       // Calculate authoritative server-side totals (Never trust client pricing)
       const verifiedSubtotal = calculateAuthoritativeSubtotal(totalFrames);
       const verifiedSavings = totalFrames > 1 ? (totalFrames - 1) * SAVINGS_PER_ADDITIONAL_FRAME : 0;
       const cityZone = shippingAddress.cityZone === "outside" ? "outside" : "dhaka";
       const verifiedDeliveryFee = calculateAuthoritativeDeliveryFee(verifiedSubtotal, cityZone, deliverySpeed);
       const verifiedGrandTotal = verifiedSubtotal + verifiedDeliveryFee;
+      const serverConsentTimestamp = new Date().toISOString();
 
       // TRUSTED CUSTOMER IDENTITY: Strictly derived from verified JWT user
       const orderPayload = {
@@ -598,6 +669,11 @@ Deno.serve(async (req) => {
         frame_color: physicalFrames[0]?.frame_finish === "white" ? "White" : "Black",
         design_selected: physicalFrames[0]?.design_selected || "Standard",
         created_by: "customer-account",
+        terms_accepted: true,
+        terms_version: String(legalConsent.termsVersion).trim().slice(0, 64),
+        privacy_version: String(legalConsent.privacyVersion).trim().slice(0, 64),
+        terms_accepted_at: serverConsentTimestamp,
+        photo_rights_confirmed: hasCustomPhotoOrder ? true : Boolean(legalConsent.photoRightsConfirmed),
       };
 
       // Sequential Frame Price Allocation:
@@ -684,6 +760,27 @@ Deno.serve(async (req) => {
 
       if (cart) {
         await supabaseAdmin.from("saved_cart_items").delete().eq("cart_id", cart.id);
+      }
+
+      // Bind any guest-uploaded custom artwork assets on this order to the verified customer
+      // and ensure their retention window covers order fulfillment + post-delivery window (45 days)
+      const linkedArtworkIds = Array.from(
+        new Set(
+          physicalFrames
+            .map((f) => f.custom_artwork_id)
+            .filter((id): id is string => typeof id === "string" && id.length > 0)
+        )
+      );
+      if (linkedArtworkIds.length > 0) {
+        const orderRetentionUntil = new Date(Date.now() + 45 * 24 * 60 * 60 * 1000).toISOString();
+        await supabaseAdmin
+          .from("artwork_assets")
+          .update({
+            user_id: requestingUser.id,
+            retention_until: orderRetentionUntil,
+          })
+          .in("id", linkedArtworkIds)
+          .is("deleted_at", null);
       }
 
       return new Response(

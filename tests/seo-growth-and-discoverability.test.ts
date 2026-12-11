@@ -321,10 +321,10 @@ describe('SAWAH SEO Growth & Organic Discoverability Suite', () => {
       assert.equal(xml.includes('/checkout'), false);
     });
 
-    it('verifies public/sitemap.xml covers all 100 live canonical URLs and omits stale starter mockups', () => {
+    it('verifies public/sitemap.xml covers all 104 live canonical URLs (including legal pages) and omits stale starter mockups', () => {
       const xml = fs.readFileSync(path.resolve(process.cwd(), 'public/sitemap.xml'), 'utf-8');
       const locMatches = xml.match(/<loc>[^<]+<\/loc>/g) || [];
-      assert.equal(locMatches.length, 100, `Expected 100 canonical URLs in public/sitemap.xml, found ${locMatches.length}`);
+      assert.equal(locMatches.length, 104, `Expected 104 canonical URLs in public/sitemap.xml, found ${locMatches.length}`);
       assert.equal(
         xml.includes('<loc>https://sawah.farazkh.dev/products/a4-black-portrait</loc>'),
         false,

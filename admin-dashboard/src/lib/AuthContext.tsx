@@ -128,6 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await supabase.auth.signOut();
     }
     localStorage.removeItem('sawah_admin_session');
+    localStorage.removeItem('sawah_admin_orders');
     setAuthError(null);
     setUser(null);
   };

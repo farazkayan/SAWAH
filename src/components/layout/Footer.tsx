@@ -2,12 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Link } from '../../context/RouterContext';
 import { SITE_CONFIG } from '../../data/site-config';
 import { useTheme } from '../../context/ThemeContext';
+import { useCookieConsent } from '../../context/CookieConsentContext';
 import { Collection } from '../../types';
 import { getCollections, subscribeToCatalog } from '../../services/product-service';
 import { Sun, Moon } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   const { isDark, toggleTheme } = useTheme();
+  const { openPreferences } = useCookieConsent();
   const [featuredCollections, setFeaturedCollections] = useState<Collection[]>([]);
 
   useEffect(() => {
@@ -163,8 +165,56 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
+        {/* Legal & Privacy Navigation Strip */}
+        <nav
+          aria-label="Legal and privacy policies"
+          className="py-5 border-b border-[#2E312B] flex flex-wrap items-center justify-center sm:justify-between gap-x-6 gap-y-2 text-xs text-[#DED8CC]"
+        >
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2">
+            <Link
+              href="/privacy-policy"
+              className="py-1 hover:text-white transition-colors"
+            >
+              Privacy Policy
+            </Link>
+            <Link
+              href="/terms-and-conditions"
+              className="py-1 hover:text-white transition-colors"
+            >
+              Terms &amp; Conditions
+            </Link>
+            <Link
+              href="/shipping-and-returns"
+              className="py-1 hover:text-white transition-colors"
+            >
+              Shipping &amp; Returns
+            </Link>
+            <Link
+              href="/cookie-policy"
+              className="py-1 hover:text-white transition-colors"
+            >
+              Cookie Policy
+            </Link>
+            <Link
+              href="/contact"
+              className="py-1 hover:text-white transition-colors"
+            >
+              Contact
+            </Link>
+          </div>
+
+          <button
+            type="button"
+            onClick={openPreferences}
+            data-testid="footer-cookie-preferences"
+            className="min-h-[36px] px-3 py-1 border border-[#2E312B] hover:border-[#77766C] rounded-[2px] text-[11px] font-mono uppercase tracking-wider text-[#DED8CC] hover:text-white transition-colors cursor-pointer"
+          >
+            Cookie Preferences
+          </button>
+        </nav>
+
         {/* Bottom Bar: Clean, honest attribution & theme toggle */}
-        <div className="pt-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#9C988C] text-center sm:text-left">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#9C988C] text-center sm:text-left">
           <span>&copy; {new Date().getFullYear()} Sawah. Handcrafted in Dhaka, Bangladesh.</span>
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-[11px] font-mono">
             <span>BDT (৳)</span>
