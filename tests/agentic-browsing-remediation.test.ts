@@ -64,7 +64,7 @@ describe('SAWAH Agentic Browsing Remediation (llms.txt & ARD v0.91)', () => {
 
       const allowedExternalPrefixes = [
         'https://wa.me/8801643945890',
-        'mailto:inquiries@sawahframes.com',
+        'mailto:sawah.life@gmail.com',
         'https://www.instagram.com/sawah.bd/',
         'https://www.facebook.com/profile.php?id=61590185577800',
       ];

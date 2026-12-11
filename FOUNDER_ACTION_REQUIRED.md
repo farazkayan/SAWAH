@@ -13,7 +13,7 @@ Update `src/data/legal-config.ts`, `src/data/legal-privacy-terms.ts`, and `src/d
 - [ ] **DBID / UBID Number** (Digital Business Identification from the Ministry of Commerce, required for Bangladeshi digital commerce operators).
 - [ ] **e-TIN & VAT BIN** (if applicable under NBR thresholds).
 - [ ] **Registered Dhaka Business Correspondence Address** (required for formal consumer and regulatory correspondence under the Digital Commerce Operation Guidelines, 2021).
-- [ ] **Named Privacy / Grievance Officer** (currently listed as `SAWAH Privacy & Support Team` via `inquiries@sawahframes.com` and `+880 1643-945890`; confirm whether one of the two founders should be named directly).
+- [ ] **Named Privacy / Grievance Officer** (currently listed as `SAWAH Privacy & Support Team` via `sawah.life@gmail.com` and `01643945890`; confirm whether one of the two founders should be named directly).
 
 ---
 

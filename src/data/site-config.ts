@@ -5,7 +5,7 @@ export const SITE_CONFIG = {
   phone: '01643945890',
   phoneTel: '+8801643945890',
   whatsappUrl: 'https://wa.me/8801643945890',
-  email: 'inquiries@sawahframes.com',
+  email: 'sawah.life@gmail.com',
   instagramUrl: 'https://www.instagram.com/sawah.bd/',
   facebookUrl: 'https://www.facebook.com/profile.php?id=61590185577800',
   announcement: {

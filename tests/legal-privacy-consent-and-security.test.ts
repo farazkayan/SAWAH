@@ -28,7 +28,7 @@ import {
   validateCheckoutLegalConsent,
 } from '../src/utils/legal-consent';
 import { detectImageMimeFromMagicBytes } from '../src/utils/image-privacy';
-import { LEGAL_VERSIONS } from '../src/data/legal-config';
+import { LEGAL_CONTACT, LEGAL_VERSIONS } from '../src/data/legal-config';
 import { PRIVACY_POLICY_DOC, TERMS_CONDITIONS_DOC } from '../src/data/legal-privacy-terms';
 import { COOKIE_POLICY_DOC, SHIPPING_RETURNS_DOC } from '../src/data/legal-shipping-cookies';
 
@@ -277,7 +277,13 @@ test('all 4 legal documents have complete bilingual EN & BN content with matchin
     // Must never falsely claim GDPR / CCPA / EU applicability or fake DBID/TIN numbers
     assert.equal(/\bGDPR\b|\bCCPA\b/i.test(combinedText), false, `${doc.slug} must not blindly claim GDPR/CCPA`);
     assert.equal(/Meta Pixel|Facebook Pixel|Hotjar|Google Tag Manager/i.test(combinedText) && doc.slug !== 'cookie-policy', false);
+    // Contact email must use sawah.life@gmail.com and never reference deprecated inquiries@ email
+    assert.ok(combinedText.includes('sawah.life@gmail.com'), `${doc.slug} must reference sawah.life@gmail.com`);
+    assert.equal(/inquiries@/i.test(combinedText), false, `${doc.slug} must not reference deprecated inquiries@ email`);
   }
+
+  assert.equal(LEGAL_CONTACT.email, 'sawah.life@gmail.com');
+  assert.equal(LEGAL_CONTACT.phone, '01643945890');
 
   // Privacy policy specifically guarantees photo ownership & zero AI/marketing use
   const privacyText = JSON.stringify(PRIVACY_POLICY_DOC.en);
