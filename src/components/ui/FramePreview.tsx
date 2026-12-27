@@ -238,7 +238,7 @@ export const FramePreview: React.FC<FramePreviewProps> = ({
 
           {/* Inner Rabbet Opening: Crisp Physical Bevel & Glazed Aperture */}
           <div
-            className="relative w-full h-full overflow-hidden bg-[#FAF8F5] flex items-center justify-center rounded-[0.5px]"
+            className="frame-paper relative w-full h-full overflow-hidden flex items-center justify-center rounded-[0.5px]"
             style={{
               boxShadow: isBlack
                 ? 'inset 0 1.5px 3px rgba(0,0,0,0.32), inset 1px 0 2px rgba(0,0,0,0.22), inset 0 0 0 1px rgba(0,0,0,0.28)'

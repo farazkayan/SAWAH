@@ -27,11 +27,11 @@ export const IncludedCoordinatedDesigns: React.FC<IncludedCoordinatedDesignsProp
   return (
     <div className={`pt-2 space-y-2 ${className}`} data-testid="included-coordinated-designs">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-mono tracking-[0.14em] uppercase text-[#77766C] block">
-          Included Coordinated Designs ({products.length}):
+        <span className="text-sm font-semibold text-[#1F211D] block">
+          In this set
         </span>
         {hasMore && (
-          <span className="text-[10px] font-mono text-[#77766C]">
+          <span className="text-[11px] font-mono text-[#6B695E]">
             {isExpanded ? `Showing all ${products.length}` : `Showing 4 of ${products.length}`}
           </span>
         )}
@@ -45,15 +45,15 @@ export const IncludedCoordinatedDesigns: React.FC<IncludedCoordinatedDesignsProp
             className="group/item p-2.5 bg-white border border-[#DED8CC] rounded-[1px] hover:border-[#1F211D] transition-all flex items-center justify-between"
           >
             <div className="min-w-0 pr-2">
-              <span className="block text-xs font-medium text-[#1F211D] group-hover/item:text-[#F15B3B] truncate">
+              <span className="block text-sm font-medium text-[#1F211D] group-hover/item:text-[#F15B3B] truncate">
                 {prod.name}
               </span>
-              <span className="text-[10px] font-mono text-[#77766C] block">
+              <span className="text-xs text-[#6B695E] block">
                 {prod.dimensions}
               </span>
             </div>
-            <span className="text-[10px] font-mono text-[#77766C] group-hover/item:text-[#1F211D] shrink-0">
-              {formatPrice(prod.basePrice || 499)} &rarr;
+            <span className="text-[11px] font-mono text-[#6B695E] group-hover/item:text-[#1F211D] shrink-0">
+              {formatPrice(prod.basePrice || 499)}
             </span>
           </Link>
         ))}
@@ -63,7 +63,7 @@ export const IncludedCoordinatedDesigns: React.FC<IncludedCoordinatedDesignsProp
         <button
           type="button"
           onClick={() => setIsExpanded((prev) => !prev)}
-          className="w-full py-2 px-3 border border-dashed border-[#DED8CC] hover:border-[#1F211D] bg-white hover:bg-[#FAF8F5] text-[11px] font-mono uppercase tracking-wider text-[#77766C] hover:text-[#1F211D] rounded-[1px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer mt-1"
+          className="w-full py-2 px-3 border border-dashed border-[#DED8CC] hover:border-[#1F211D] bg-white hover:bg-[#FAF8F5] text-xs font-mono text-[#6B695E] hover:text-[#1F211D] rounded-[1px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer mt-1"
           aria-expanded={isExpanded}
         >
           {isExpanded ? (

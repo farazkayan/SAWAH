@@ -45,7 +45,7 @@ export const SelectedWorksGallery: React.FC<SelectedWorksGalleryProps> = ({
       <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 space-y-12 sm:space-y-14">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#DED8CC] dark:border-[#2D302A] pb-8">
           <div className="space-y-2.5 max-w-xl">
-            <p className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#77766C]">
+            <p className="text-xs font-mono text-[#6B695E]">
               Selected Works
             </p>
             <h2
@@ -58,7 +58,7 @@ export const SelectedWorksGallery: React.FC<SelectedWorksGalleryProps> = ({
 
           <Link
             href="/shop"
-            className="group inline-flex items-center gap-2 text-xs font-semibold tracking-[0.14em] uppercase text-[#1F211D] hover:text-[#F15B3B] transition-colors shrink-0 whitespace-nowrap pb-1"
+            className="group inline-flex items-center gap-2 text-sm font-semibold text-[#1F211D] hover:text-[#F15B3B] transition-colors shrink-0 whitespace-nowrap pb-1"
           >
             <span>Browse All Frames</span>
             <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
@@ -102,7 +102,7 @@ export const SelectedWorksGallery: React.FC<SelectedWorksGalleryProps> = ({
                     <h3 className="font-serif text-xl sm:text-2xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors truncate">
                       <Link href={`/products/${product.slug}`}>{product.name}</Link>
                     </h3>
-                    <p className="text-xs text-[#77766C] truncate">
+                    <p className="text-xs text-[#6B695E] truncate">
                       {finishLabel} · {orientationLabel}
                     </p>
                   </div>

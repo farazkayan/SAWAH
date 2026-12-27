@@ -1,9 +1,10 @@
-import React, { Suspense, useState, useEffect } from 'react';
+import React, { Suspense, useRef, useState, useEffect } from 'react';
 import { Link, useRouter } from '../../context/RouterContext';
 import { useCart } from '../../context/CartContext';
 import { useCustomerAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import { Search, ShoppingBag, Menu, X, ArrowRight, User as UserIcon, Sun, Moon } from 'lucide-react';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { Search, ShoppingBag, Menu, X, User as UserIcon, Sun, Moon } from 'lucide-react';
 
 const SearchModal = React.lazy(() =>
   import('./SearchModal').then((m) => ({ default: m.SearchModal }))
@@ -16,6 +17,9 @@ export const Header: React.FC = () => {
   const { isDark, toggleTheme } = useTheme();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  // The whole header, so the menu button itself stays reachable as the way to close
+  useDialogFocus(headerRef, isMobileMenuOpen);
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
@@ -42,7 +46,7 @@ export const Header: React.FC = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[#F4F0E8]/95 dark:bg-[#121312]/95 backdrop-blur-md border-b border-[#DED8CC] dark:border-[#2D302A] transition-colors">
+      <header ref={headerRef} className="focus:outline-hidden sticky top-0 z-40 bg-[#F4F0E8]/95 dark:bg-[#121312]/95 backdrop-blur-md border-b border-[#DED8CC] dark:border-[#2D302A] transition-colors">
         <div className="max-w-7xl mx-auto px-3 sm:px-8 lg:px-12">
           <div className="flex items-center justify-between h-14 sm:h-16">
             {/* Zone 1: Mobile Menu Trigger + Wordmark */}
@@ -69,7 +73,7 @@ export const Header: React.FC = () => {
             </div>
 
             {/* Zone 2: Primary Curated Navigation (Desktop) */}
-            <nav aria-label="Primary" className="hidden md:flex items-center gap-8 lg:gap-10 text-[11px] uppercase tracking-[0.18em] font-medium text-[#1F211D] dark:text-[#EDE8DB]">
+            <nav aria-label="Primary" className="hidden md:flex items-center gap-7 lg:gap-9 text-[15px] font-medium text-[#1F211D] dark:text-[#EDE8DB]">
               {[
                 { href: '/collections', label: 'Collections', active: path === '/collections' || path.startsWith('/collections/') },
                 { href: '/shop', label: 'Shop', active: path === '/shop' || path.startsWith('/products/') },
@@ -151,7 +155,7 @@ export const Header: React.FC = () => {
               >
                 <ShoppingBag className="w-4 h-4 stroke-[1.5]" />
                 {itemCount > 0 && (
-                  <span className="absolute top-1.5 right-1 md:top-0.5 md:right-0.5 min-w-[16px] h-4 px-1 bg-[#F15B3B] text-white text-[9px] font-mono font-semibold rounded-[2px] flex items-center justify-center tabular-nums">
+                  <span className="absolute top-1.5 right-1 md:top-0.5 md:right-0.5 min-w-[16px] h-4 px-1 bg-[#F15B3B] text-white text-[11px] font-mono font-semibold leading-none rounded-[2px] flex items-center justify-center tabular-nums">
                     {itemCount}
                   </span>
                 )}
@@ -175,10 +179,10 @@ export const Header: React.FC = () => {
             >
               <nav className="flex flex-col space-y-1">
                 {[
-                  { href: '/collections', label: 'Collections', code: '01' },
-                  { href: '/shop', label: 'Shop All Frames', matchPrefix: '/products', code: '02' },
-                  { href: '/custom-frame', label: 'Custom Frame Studio', code: '03' },
-                  { href: '/about', label: 'About SAWAH', code: '04' },
+                  { href: '/collections', label: 'Collections' },
+                  { href: '/shop', label: 'Shop all frames', matchPrefix: '/products' },
+                  { href: '/custom-frame', label: 'Frame your own photo' },
+                  { href: '/about', label: 'About SAWAH' },
                 ].map((item) => {
                   const active =
                     isRouteActive(item.href) ||
@@ -188,75 +192,67 @@ export const Header: React.FC = () => {
                       key={item.href}
                       href={item.href}
                       onClick={() => setIsMobileMenuOpen(false)}
-                      className={`min-h-[50px] px-3 text-[13px] font-medium tracking-[0.14em] uppercase border-b border-[#DED8CC]/80 dark:border-[#2D302A] flex items-center justify-between transition-colors ${
+                      className={`min-h-[56px] font-serif text-[26px] leading-none border-b border-[#DED8CC]/80 dark:border-[#2D302A] flex items-center transition-colors ${
                         active
-                          ? 'text-[#F15B3B] font-semibold bg-[#FAF8F5] dark:bg-[#242622]'
+                          ? 'text-[#C2411F] dark:text-[#FF8A6B]'
                           : 'text-[#1F211D] dark:text-[#EDE8DB]'
                       }`}
                     >
-                      <span className="flex items-center gap-3">
-                        <span className="text-[10px] font-mono text-[#6B695E] tabular-nums">{item.code}</span>
-                        <span>{item.label}</span>
-                      </span>
-                      <ArrowRight
-                        className={`w-4 h-4 ${
-                          active ? 'text-[#F15B3B]' : 'text-[#1F211D]/40 dark:text-[#EDE8DB]/40'
-                        }`}
-                      />
+                      {item.label}
                     </Link>
                   );
                 })}
 
-                <div className="pt-3 grid grid-cols-2 gap-2 text-[11px] uppercase tracking-[0.1em] text-[#1F211D]/80 dark:text-[#EDE8DB]/75">
+                <div className="pt-4 grid grid-cols-2 gap-x-4 text-[15px] text-[#1F211D]/80 dark:text-[#EDE8DB]/75">
                   <Link
                     href="/framing-guide"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="min-h-[44px] px-3 flex items-center border border-[#DED8CC] dark:border-[#2D302A] bg-[#FAF8F5] dark:bg-[#171916] rounded-[2px]"
+                    className="min-h-[44px] flex items-center"
                   >
-                    Framing Guide
+                    Framing guide
                   </Link>
                   <Link
                     href="/delivery"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="min-h-[44px] px-3 flex items-center border border-[#DED8CC] dark:border-[#2D302A] bg-[#FAF8F5] dark:bg-[#171916] rounded-[2px]"
+                    className="min-h-[44px] flex items-center"
                   >
-                    Delivery &amp; Care
+                    Delivery &amp; care
                   </Link>
                   <Link
                     href="/faq"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="min-h-[44px] px-3 flex items-center border border-[#DED8CC] dark:border-[#2D302A] bg-[#FAF8F5] dark:bg-[#171916] rounded-[2px]"
+                    className="min-h-[44px] flex items-center"
                   >
-                    Questions &amp; FAQ
+                    Questions
                   </Link>
                   <Link
                     href="/contact"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="min-h-[44px] px-3 flex items-center border border-[#DED8CC] dark:border-[#2D302A] bg-[#FAF8F5] dark:bg-[#171916] rounded-[2px]"
+                    className="min-h-[44px] flex items-center"
                   >
-                    Contact Us
+                    Contact us
                   </Link>
                 </div>
 
                 <div className="pt-4 mt-2 border-t border-[#DED8CC] dark:border-[#2D302A] flex items-center justify-between">
-                  <span className="text-[11px] font-mono tracking-wider uppercase text-[#6B695E] dark:text-[#EDE8DB]/70">
-                    Appearance
+                  <span className="text-[15px] text-[#6B695E] dark:text-[#EDE8DB]/70">
+                    Theme
                   </span>
                   <button
                     type="button"
                     onClick={toggleTheme}
                     aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-                    className="min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-[2px] border border-[#DED8CC] dark:border-[#2D302A] bg-[#FAF8F5] dark:bg-[#171916] text-[#1F211D] dark:text-[#EDE8DB] text-xs font-mono tracking-wider hover:border-[#1F211D] transition-colors cursor-pointer"
+                    className="min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-[2px] border border-[#DED8CC] dark:border-[#2D302A] bg-[#FAF8F5] dark:bg-[#171916] text-[#1F211D] dark:text-[#EDE8DB] text-xs font-mono hover:border-[#1F211D] transition-colors cursor-pointer"
                   >
                     {isDark ? (
                       <>
                         <Sun className="w-4 h-4 text-amber-300" />
-                        <span>Dark Theme</span>
+                        <span>Dark</span>
                       </>
                     ) : (
                       <>
                         <Moon className="w-4 h-4" />
-                        <span>Light Theme</span>
+                        <span>Light</span>
                       </>
                     )}
                   </button>

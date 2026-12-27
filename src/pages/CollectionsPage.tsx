@@ -45,11 +45,11 @@ const CollectionPieceLedger: React.FC<CollectionPieceLedgerProps> = ({ products 
   return (
     <div className="space-y-2.5 pt-1" data-testid="included-coordinated-designs">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[11px] font-mono tracking-[0.14em] uppercase text-[#77766C]">
-          Included Frames ({products.length})
+        <span className="text-sm font-semibold text-[#1F211D]">
+          In this set
         </span>
         {hasMore && (
-          <span className="text-[10px] font-mono text-[#77766C] tabular-nums">
+          <span className="text-[11px] font-mono text-[#6B695E] tabular-nums">
             {isExpanded
               ? `All ${products.length} pieces`
               : `${MAX_INITIAL_LEDGER_ITEMS} of ${products.length}`}
@@ -58,7 +58,7 @@ const CollectionPieceLedger: React.FC<CollectionPieceLedgerProps> = ({ products 
       </div>
 
       <ul className="border-t border-b border-[#DED8CC] dark:border-[#2D302A] divide-y divide-[#DED8CC]/80 dark:divide-[#2D302A]">
-        {visibleProducts.map((prod, idx) => {
+        {visibleProducts.map((prod) => {
           const finishText = prod.finish === 'white' ? 'Studio White' : 'Matte Black';
           const orientationText = prod.orientation === 'landscape' ? 'Landscape' : 'Portrait';
 
@@ -69,20 +69,17 @@ const CollectionPieceLedger: React.FC<CollectionPieceLedgerProps> = ({ products 
                 className="group/item py-3 min-h-[44px] flex items-center justify-between gap-3 transition-colors"
               >
                 <div className="flex items-baseline gap-3 min-w-0">
-                  <span className="text-[10px] font-mono text-[#77766C] tabular-nums shrink-0">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
                   <div className="min-w-0">
-                    <span className="block text-sm font-medium text-[#1F211D] group-hover/item:text-[#F15B3B] transition-colors truncate">
+                    <span className="block text-[15px] font-medium text-[#1F211D] group-hover/item:text-[#F15B3B] transition-colors truncate">
                       {prod.name}
                     </span>
-                    <span className="block text-[11px] font-mono text-[#77766C] truncate">
-                      {finishText} · {orientationText} · {prod.dimensions}
+                    <span className="block text-sm text-[#6B695E] truncate">
+                      {finishText}, {orientationText.toLowerCase()}
                     </span>
                   </div>
                 </div>
 
-                <span className="text-xs font-mono text-[#1F211D]/80 group-hover/item:text-[#F15B3B] inline-flex items-center gap-1.5 tabular-nums shrink-0 transition-colors">
+                <span className="text-sm text-[#1F211D]/80 group-hover/item:text-[#F15B3B] inline-flex items-center gap-1.5 tabular-nums shrink-0 transition-colors">
                   <span>{formatPrice(prod.basePrice || 499)}</span>
                   <ArrowRight className="w-3 h-3 transition-transform duration-200 group-hover/item:translate-x-0.5" />
                 </span>
@@ -96,7 +93,7 @@ const CollectionPieceLedger: React.FC<CollectionPieceLedgerProps> = ({ products 
         <button
           type="button"
           onClick={() => setIsExpanded((prev) => !prev)}
-          className="min-h-[40px] py-1.5 text-[11px] font-mono uppercase tracking-[0.14em] text-[#77766C] hover:text-[#1F211D] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          className="min-h-[40px] py-1.5 text-xs font-mono text-[#6B695E] hover:text-[#1F211D] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           aria-expanded={isExpanded}
         >
           {isExpanded ? (
@@ -312,26 +309,20 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
       <section className="pt-8 sm:pt-14 pb-10 sm:pb-14 border-b border-[#DED8CC] dark:border-[#2D302A]">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
           <div className="max-w-3xl space-y-4 sm:space-y-5">
-            <p className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#77766C]">
-              THE FRAME INDEX · DHAKA STUDIO
-            </p>
-
             <h1 className="font-serif text-4xl sm:text-6xl lg:text-[64px] font-normal text-[#1F211D] leading-[1.02] tracking-[-0.02em] text-balance">
               Frames made to <span className="italic">belong together.</span>
             </h1>
 
             <p className="text-sm sm:text-base text-[#1F211D]/80 font-normal leading-relaxed max-w-xl">
-              Coordinated handcrafted A4 frames designed to hang together as cohesive gallery walls. Matched in profile and finished in Dhaka — order as a bundle or choose individual pieces.
+              A4 frames chosen to hang side by side. Buy the set and save, or pick the frames one by one.
             </p>
 
-            <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-mono tracking-[0.12em] uppercase text-[#77766C]">
+            <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#6B695E]">
               <span>
                 {loading
-                  ? 'Curated Suites'
-                  : `${collections.length} Curated ${collections.length === 1 ? 'Suite' : 'Suites'}`}
+                  ? 'Sets'
+                  : `${collections.length} ${collections.length === 1 ? 'set' : 'sets'}`}
               </span>
-              <span aria-hidden="true">·</span>
-              <span>210 × 297 mm ISO A4</span>
               <span aria-hidden="true">·</span>
               <span>{loading ? 'Bundle Pricing' : introSummary.pricingHighlight}</span>
               <span aria-hidden="true">·</span>
@@ -339,7 +330,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
                 href="/shop"
                 className="text-[#1F211D] underline underline-offset-4 hover:text-[#F15B3B] transition-colors"
               >
-                Browse All Products &rarr;
+                See every frame
               </Link>
             </div>
           </div>
@@ -373,13 +364,11 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
             {entries.map((entry) => {
               const {
                 collection: col,
-                indexCode,
                 variant,
                 isReversed,
                 includedProducts,
                 pricing,
                 canPurchaseSet,
-                specSummary,
                 narrative,
                 curatorialNote,
                 classificationLabel,
@@ -413,22 +402,6 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
                         isReversed ? 'lg:order-1' : 'lg:order-2'
                       } space-y-5 sm:space-y-6`}
                     >
-                      {/* Index Header */}
-                      <div className="flex items-baseline justify-between gap-4 border-b border-[#DED8CC] dark:border-[#2D302A] pb-3">
-                        <span className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#77766C] tabular-nums">
-                          COLLECTION {indexCode}
-                        </span>
-                        <span
-                          className={`text-[11px] font-mono tracking-[0.14em] uppercase ${
-                            canPurchaseSet
-                              ? 'text-[#F15B3B] font-semibold'
-                              : 'text-[#77766C]'
-                          }`}
-                        >
-                          {classificationLabel}
-                        </span>
-                      </div>
-
                       {/* Title, Tagline & Spec Summary */}
                       <div className="space-y-2.5">
                         <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] font-normal text-[#1F211D] leading-[1.08] tracking-[-0.005em]">
@@ -440,9 +413,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
                           </Link>
                         </h2>
 
-                        <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#77766C]">
-                          {col.tagline}
-                        </p>
+                        <p className="text-sm text-[#6B695E]">{classificationLabel}</p>
 
                         {narrative && (
                           <p className="pt-1 text-sm sm:text-[15px] text-[#1F211D]/80 leading-relaxed">
@@ -450,9 +421,6 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
                           </p>
                         )}
 
-                        <p className="text-[11px] font-mono text-[#77766C] tracking-[0.06em]">
-                          {specSummary}
-                        </p>
                       </div>
 
                       {/* Included Individual Frames Ledger */}
@@ -460,7 +428,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
 
                       {/* Curatorial Hanging Note (when present) */}
                       {curatorialNote && (
-                        <p className="text-xs text-[#77766C] leading-relaxed italic">
+                        <p className="text-sm text-[#6B695E] leading-relaxed">
                           {curatorialNote}
                         </p>
                       )}
@@ -476,19 +444,19 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
                                     {formatPrice(pricing.basePrice)}
                                   </span>
                                   {pricing.hasBundleSavings && (
-                                    <span className="text-xs font-mono text-[#77766C] line-through tabular-nums">
+                                    <span className="text-sm text-[#6B695E] line-through tabular-nums">
                                       {formatPrice(pricing.regularTotal)}
                                     </span>
                                   )}
                                 </div>
                                 {pricing.hasBundleSavings && (
-                                  <span className="text-[11px] font-mono text-[#F15B3B] font-semibold block">
+                                  <span className="text-sm text-[#B23A1E] dark:text-[#FF8A6B] font-medium block">
                                     Save {formatPrice(pricing.savings)} with bundle pricing
                                   </span>
                                 )}
                               </div>
 
-                              <span className="text-[11px] font-mono text-[#77766C] tabular-nums">
+                              <span className="text-sm text-[#6B695E] tabular-nums">
                                 {pricing.frameCount} × A4 {pricing.frameCount === 1 ? 'Frame' : 'Frames'}
                               </span>
                             </div>
@@ -497,7 +465,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
                               <button
                                 type="button"
                                 onClick={(e) => handlePurchaseCollection(e, col)}
-                                className={`px-5 min-h-[46px] text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] transition-all inline-flex items-center justify-center gap-2 cursor-pointer ${
+                                className={`px-5 min-h-[46px] text-sm font-semibold rounded-[2px] transition-all inline-flex items-center justify-center gap-2 cursor-pointer ${
                                   isAdded
                                     ? 'bg-emerald-800 text-white'
                                     : 'bg-[#1F211D] text-[#F4F0E8] hover:bg-[#F15B3B] hover:text-white'
@@ -518,7 +486,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
 
                               <Link
                                 href={`/collections/${col.slug}`}
-                                className="px-5 min-h-[46px] border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer text-center"
+                                className="px-5 min-h-[46px] border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer text-center"
                               >
                                 <span>Explore Collection</span>
                                 <ArrowRight className="w-3.5 h-3.5" />
@@ -531,7 +499,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
                               <span className="block font-serif text-xl sm:text-2xl text-[#1F211D] tabular-nums">
                                 From {formatPrice(minPiecePrice)}
                               </span>
-                              <span className="block text-[11px] font-mono uppercase tracking-[0.12em] text-[#77766C]">
+                              <span className="block text-sm text-[#6B695E]">
                                 {pricing.frameCount > 0
                                   ? `${pricing.frameCount} Individual ${pricing.frameCount === 1 ? 'Frame' : 'Frames'}`
                                   : 'Individual Frames'}
@@ -540,7 +508,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
 
                             <Link
                               href={`/collections/${col.slug}`}
-                              className="w-full sm:w-auto px-6 min-h-[46px] border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"
+                              className="w-full sm:w-auto px-6 min-h-[46px] border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"
                             >
                               <span>Explore Collection</span>
                               <ArrowRight className="w-3.5 h-3.5" />
@@ -559,26 +527,23 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
             className="border border-[#DED8CC] dark:border-[#2D302A] bg-[#FAF8F5] p-8 sm:p-16 text-center rounded-[2px] space-y-4 max-w-2xl mx-auto my-6"
             data-testid="collections-page-empty-state"
           >
-            <p className="text-[11px] font-mono tracking-[0.16em] uppercase text-[#77766C]">
-              CURATED SUITES
-            </p>
             <h2 className="font-serif text-3xl sm:text-4xl text-[#1F211D] font-normal tracking-tight">
               No Collections Available Yet
             </h2>
-            <p className="text-xs sm:text-sm text-[#77766C] leading-relaxed max-w-md mx-auto">
+            <p className="text-xs sm:text-sm text-[#6B695E] leading-relaxed max-w-md mx-auto">
               Our curated collections will appear here when they're ready.
             </p>
             <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/shop"
-                className="px-6 min-h-[44px] bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors inline-flex items-center gap-2 cursor-pointer"
+                className="px-6 min-h-[44px] bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors inline-flex items-center gap-2 cursor-pointer"
               >
                 <span>Browse All Products</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               <Link
                 href="/custom-frame"
-                className="px-6 min-h-[44px] border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] transition-colors inline-flex items-center gap-2 cursor-pointer"
+                className="px-6 min-h-[44px] border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] transition-colors inline-flex items-center gap-2 cursor-pointer"
               >
                 <span>Custom Studio</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -593,31 +558,26 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             <div className="lg:col-span-7 space-y-3 sm:space-y-4">
-              <p className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#77766C]">
-                SHARED STUDIO STANDARD
-              </p>
               <h2 className="font-serif text-3xl sm:text-5xl font-normal text-[#1F211D] leading-[1.05] tracking-[-0.015em] text-balance">
                 Built to align across <span className="italic">every wall.</span>
               </h2>
               <p className="text-sm sm:text-base text-[#1F211D]/80 leading-relaxed max-w-2xl">
-                Every collection shares the same 210 × 297 mm ISO A4 profile, 2 mm shatterproof acrylic glazing, and pre-installed hanging hardware — so sets purchased together or months apart always align cleanly.
+                Every frame is the same A4 size with the same acrylic front and wall hook, so frames you buy months apart still line up.
               </p>
             </div>
 
             <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col xl:flex-row lg:justify-end gap-3">
               <Link
                 href="/shop"
-                className="w-full sm:w-auto px-7 min-h-[48px] bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                className="w-full sm:w-auto px-7 min-h-[48px] bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
               >
-                <span>All Products</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span>Shop all frames</span>
               </Link>
               <Link
                 href="/custom-frame"
-                className="w-full sm:w-auto px-7 min-h-[48px] border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                className="w-full sm:w-auto px-7 min-h-[48px] border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
               >
-                <span>Custom Studio</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span>Frame your photo</span>
               </Link>
             </div>
           </div>

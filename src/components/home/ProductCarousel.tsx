@@ -83,15 +83,15 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
         {/* Carousel Header with Navigation Controls */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 pb-4 border-b border-[#DED8CC] gap-4">
           <div>
-            <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-1">
+            <div className="flex items-center gap-2 text-xs font-mono text-[#6B695E] mb-1">
               <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
-              <span>THE A4 COLLECTION</span>
+              <span>The A4 collection</span>
             </div>
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal text-[#1F211D] tracking-tight">
               {title}
             </h2>
             {subtitle && (
-              <p className="text-xs sm:text-sm text-[#77766C] mt-1.5 max-w-xl">
+              <p className="text-xs sm:text-sm text-[#6B695E] mt-1.5 max-w-xl">
                 {subtitle}
               </p>
             )}
@@ -100,7 +100,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
           <div className="flex items-center gap-3 self-start sm:self-end">
             <Link
               href="/shop"
-              className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1 transition-colors mr-2 hidden md:inline-flex"
+              className="text-sm font-semibold text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1 transition-colors mr-2 hidden md:inline-flex"
             >
               <span>View All</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -151,8 +151,8 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
           <div className="shrink-0 w-[270px] sm:w-[320px] lg:w-[340px] snap-start">
             <div className="flex flex-col h-full bg-[#1F211D] text-[#F4F0E8] border border-[#1F211D] rounded-[2px] overflow-hidden p-6 sm:p-7 justify-between">
               <div>
-                <span className="text-[10px] font-mono tracking-[0.16em] uppercase text-[#F15B3B] block">
-                  CUSTOM STUDIO
+                <span className="text-[11px] font-mono text-[#F15B3B] block">
+                  Custom studio
                 </span>
                 <h3 className="font-serif text-2xl font-normal text-white mt-2 leading-snug">
                   Frame your own photograph.
@@ -168,7 +168,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
                 </span>
                 <Link
                   href="/custom-frame"
-                  className="px-4 py-2 bg-[#F15B3B] text-white text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#E04F30] transition-colors inline-flex items-center gap-1.5"
+                  className="px-4 py-2 bg-[#F15B3B] text-white text-sm font-semibold rounded-[2px] hover:bg-[#E04F30] transition-colors inline-flex items-center gap-1.5"
                 >
                   <span>Build</span>
                   <ArrowRight className="w-3.5 h-3.5" />

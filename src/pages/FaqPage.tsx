@@ -127,8 +127,8 @@ export const FaqPage: React.FC = () => {
       {/* Editorial Header */}
       <section className="pt-10 sm:pt-20 pb-10 sm:pb-14 border-b border-[#DED8CC]">
         <div className="max-w-4xl mx-auto px-4 sm:px-8">
-          <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-3">
-            <span>QUESTIONS &amp; ANSWERS</span>
+          <div className="flex items-center gap-2 text-xs font-mono text-[#6B695E] mb-3">
+            <span>Questions &amp; answers</span>
             <span className="text-[#F15B3B]">/</span>
             <span>FAQ</span>
           </div>
@@ -145,7 +145,7 @@ export const FaqPage: React.FC = () => {
       <div className="max-w-4xl mx-auto px-5 sm:px-8 py-16 space-y-14">
         {FAQ_DATA.map((cat) => (
           <div key={cat.category} className="space-y-4">
-            <h2 className="index-label text-[#77766C] pb-2 border-b border-[#DED8CC]">
+            <h2 className="index-label text-[#6B695E] pb-2 border-b border-[#DED8CC]">
               {cat.category}
             </h2>
 
@@ -165,14 +165,14 @@ export const FaqPage: React.FC = () => {
                         {item.q}
                       </h3>
                       <ChevronDown
-                        className={`w-4 h-4 text-[#77766C] shrink-0 transition-transform duration-200 ${
+                        className={`w-4 h-4 text-[#6B695E] shrink-0 transition-transform duration-200 ${
                           isOpen ? 'rotate-180 text-[#F15B3B]' : ''
                         }`}
                       />
                     </button>
 
                     {isOpen && (
-                      <p className="mt-3 text-xs sm:text-sm text-[#77766C] leading-relaxed max-w-2xl animate-in fade-in duration-150">
+                      <p className="mt-3 text-xs sm:text-sm text-[#6B695E] leading-relaxed max-w-2xl animate-in fade-in duration-150">
                         {item.a}
                       </p>
                     )}
@@ -199,7 +199,7 @@ export const FaqPage: React.FC = () => {
               href={SITE_CONFIG.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 sm:flex-initial min-h-[44px] px-4 sm:px-5 py-3 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] hover:bg-[#1F211D] hover:text-white rounded-[2px] text-xs font-semibold uppercase tracking-wider transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+              className="flex-1 sm:flex-initial min-h-[44px] px-4 sm:px-5 py-3 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] hover:bg-[#1F211D] hover:text-white rounded-[2px] text-sm font-semibold transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <MessageCircle className="w-3.5 h-3.5 text-[#F15B3B]" />
               <span>WhatsApp</span>
@@ -207,7 +207,7 @@ export const FaqPage: React.FC = () => {
 
             <Link
               href="/contact"
-              className="flex-1 sm:flex-initial min-h-[44px] px-5 sm:px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+              className="flex-1 sm:flex-initial min-h-[44px] px-5 sm:px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
             >
               <span>Contact Page</span>
               <ArrowRight className="w-3.5 h-3.5" />

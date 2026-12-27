@@ -64,7 +64,7 @@ export const PRIVACY_POLICY_DOC: LegalDocumentDefinition = {
             [
               'Support Inquiries',
               'Order ID, replacement claim photos, and messages you send us directly by email or WhatsApp.',
-              'Provided directly by you when requesting assistance or a 3-day replacement. Note: the inquiry form on our Contact page is currently a client-side form preview and does not transmit data to a remote database; please reach us via email or WhatsApp for order support.',
+              'Provided directly by you when requesting assistance or a 3-day replacement. Note: the form on our Contact page does not send data to our servers. It opens WhatsApp or your email app with your message filled in, and nothing is sent until you press send there.',
             ],
             [
               'Technical & Optional Analytics Data',
@@ -236,7 +236,7 @@ export const PRIVACY_POLICY_DOC: LegalDocumentDefinition = {
             [
               'সাপোর্ট যোগাযোগ',
               'অর্ডার আইডি, রিপ্লেসমেন্ট দাবির ছবি এবং ইমেইল বা হোয়াটসঅ্যাপে পাঠানো বার্তা।',
-              'সাপোর্ট বা ৩ দিনের রিপ্লেসমেন্ট সেবার জন্য সরাসরি আপনার পাঠানো তথ্য। উল্লেখ্য: কন্টাক্ট পেজের ফর্মটি বর্তমানে কেবল ব্রাউজার প্রিভিউ হিসেবে কাজ করে এবং কোনো সার্ভারে তথ্য পাঠায় না; সরাসরি সহায়তার জন্য অনুগ্রহ করে ইমেইল বা হোয়াটসঅ্যাপ ব্যবহার করুন।',
+              'সাপোর্ট বা ৩ দিনের রিপ্লেসমেন্ট সেবার জন্য সরাসরি আপনার পাঠানো তথ্য। উল্লেখ্য: কন্টাক্ট পেজের ফর্মটি আমাদের সার্ভারে কোনো তথ্য পাঠায় না। এটি আপনার লেখা বার্তাসহ WhatsApp বা আপনার ইমেইল অ্যাপ খুলে দেয়, এবং সেখানে আপনি সেন্ড না করা পর্যন্ত কিছুই পাঠানো হয় না।',
             ],
             [
               'প্রযুক্তিগত ও ঐচ্ছিক অ্যানালিটিক্স তথ্য',

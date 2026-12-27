@@ -92,15 +92,15 @@ export const CustomFramingSpotlight: React.FC = () => {
               </div>
 
               <div className="relative z-10 mt-5 sm:mt-6 pt-3.5 sm:pt-4 border-t border-[#1F211D]/15 dark:border-[#2D302A] flex items-center justify-between gap-2.5 sm:gap-3">
-                <span className="text-[10px] sm:text-[11px] font-mono tracking-[0.12em] uppercase text-[#1F211D]/70">
-                  ISO A4 · 210 × 297 MM
+                <span className="text-[11px] sm:text-xs font-mono text-[#1F211D]/70">
+                  Try the frame colour
                 </span>
                 <div className="inline-flex items-center gap-2" role="group" aria-label="Preview frame finish">
                   <button
                     type="button"
                     onClick={() => setPreviewFinish('black')}
                     aria-pressed={previewFinish === 'black'}
-                    className={`min-h-[40px] sm:min-h-0 inline-flex items-center gap-2 px-3.5 py-2 sm:px-3 sm:py-1.5 text-[11px] font-medium rounded-[2px] border transition-colors cursor-pointer ${
+                    className={`min-h-[40px] sm:min-h-0 inline-flex items-center gap-2 px-3.5 py-2 sm:px-3 sm:py-1.5 text-xs font-medium rounded-[2px] border transition-colors cursor-pointer ${
                       previewFinish === 'black'
                         ? 'bg-[#1F211D] text-[#F4F0E8] border-[#1F211D]'
                         : 'bg-transparent text-[#1F211D] border-[#DED8CC] hover:border-[#1F211D]'
@@ -113,7 +113,7 @@ export const CustomFramingSpotlight: React.FC = () => {
                     type="button"
                     onClick={() => setPreviewFinish('white')}
                     aria-pressed={previewFinish === 'white'}
-                    className={`min-h-[40px] sm:min-h-0 inline-flex items-center gap-2 px-3.5 py-2 sm:px-3 sm:py-1.5 text-[11px] font-medium rounded-[2px] border transition-colors cursor-pointer ${
+                    className={`min-h-[40px] sm:min-h-0 inline-flex items-center gap-2 px-3.5 py-2 sm:px-3 sm:py-1.5 text-xs font-medium rounded-[2px] border transition-colors cursor-pointer ${
                       previewFinish === 'white'
                         ? 'bg-[#1F211D] text-[#F4F0E8] border-[#1F211D]'
                         : 'bg-transparent text-[#1F211D] border-[#DED8CC] hover:border-[#1F211D]'
@@ -129,12 +129,6 @@ export const CustomFramingSpotlight: React.FC = () => {
 
           {/* Focused Copy & Direct Action */}
           <ScrollStaggerGroup className="lg:col-span-6 space-y-5 sm:space-y-6">
-            <ScrollStaggerItem distance={12}>
-              <p className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#6B695E]">
-                CUSTOM STUDIO · DHAKA
-              </p>
-            </ScrollStaggerItem>
-
             <ScrollStaggerItem distance={16}>
               <h2
                 id="custom-framing-heading"
@@ -146,25 +140,25 @@ export const CustomFramingSpotlight: React.FC = () => {
 
             <ScrollStaggerItem distance={14}>
               <p className="text-sm sm:text-base text-[#1F211D]/80 leading-relaxed max-w-xl">
-                Upload any photograph directly in our Studio, set your portrait or landscape crop, and preview it inside your frame in real time. Every custom order includes complimentary glossy photo paper printing, 2mm shatterproof acrylic glazing, and hand-mounted finishing in Dhaka.
+                Upload a photo, choose portrait or landscape, and move it until it looks right. What you see in the preview is what we print and frame.
               </p>
             </ScrollStaggerItem>
 
             {/* Studio Craft Ledger */}
             <ScrollStaggerItem distance={12}>
               <ScrollRule delay={0.08} />
-              <div className="grid grid-cols-3 gap-3 py-3.5 text-[11px] font-mono">
+              <div className="grid grid-cols-3 gap-3 py-4 text-sm">
                 <div>
-                  <span className="block text-[#6B695E] uppercase text-[9px] tracking-[0.14em]">Print</span>
-                  <span className="text-[#1F211D] font-medium mt-0.5 block">Glossy Included</span>
+                  <span className="block text-[#6B695E] text-sm">Print</span>
+                  <span className="text-[#1F211D] font-medium mt-0.5 block">Glossy, included</span>
                 </div>
                 <div className="border-l border-[#DED8CC] dark:border-[#2D302A] pl-3">
-                  <span className="block text-[#6B695E] uppercase text-[9px] tracking-[0.14em]">Glazing</span>
-                  <span className="text-[#1F211D] font-medium mt-0.5 block">2mm Acrylic</span>
+                  <span className="block text-[#6B695E] text-sm">Front</span>
+                  <span className="text-[#1F211D] font-medium mt-0.5 block">2mm acrylic</span>
                 </div>
                 <div className="border-l border-[#DED8CC] dark:border-[#2D302A] pl-3">
-                  <span className="block text-[#6B695E] uppercase text-[9px] tracking-[0.14em]">Starting</span>
-                  <span className="text-[#1F211D] font-medium mt-0.5 block tabular-nums">৳499 / ৳400+</span>
+                  <span className="block text-[#6B695E] text-sm">Price</span>
+                  <span className="text-[#1F211D] font-medium mt-0.5 block tabular-nums">From ৳499</span>
                 </div>
               </div>
               <ScrollRule delay={0.14} />
@@ -174,17 +168,16 @@ export const CustomFramingSpotlight: React.FC = () => {
               <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-6">
                 <Link
                   href="/custom-frame"
-                  className="min-h-[48px] justify-center px-7 py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all inline-flex items-center gap-2.5 cursor-pointer whitespace-nowrap"
+                  className="min-h-[48px] justify-center px-7 py-4 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all inline-flex items-center gap-2.5 cursor-pointer whitespace-nowrap"
                 >
-                  <span>Open Custom Frame Studio</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span>Frame your photo</span>
                 </Link>
 
                 <Link
                   href="/framing-guide"
-                  className="text-xs font-mono text-[#6B695E] hover:text-[#1F211D] underline underline-offset-4 text-center sm:text-left transition-colors"
+                  className="text-sm text-[#6B695E] hover:text-[#1F211D] underline underline-offset-4 text-center sm:text-left transition-colors"
                 >
-                  Print &amp; DPI Guide &rarr;
+                  Is my photo big enough?
                 </Link>
               </div>
             </ScrollStaggerItem>

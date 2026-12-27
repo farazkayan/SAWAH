@@ -304,9 +304,9 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
 
                 {/* Drag Hint Overlay */}
                 {crop.fitMode === 'fill' && !isDragging && (
-                  <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 px-2.5 py-1 bg-[#1F211D]/80 backdrop-blur-xs text-[10px] font-mono tracking-wider uppercase text-[#FAF8F5] rounded-[2px] flex items-center gap-1.5 whitespace-nowrap opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
+                  <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 px-2.5 py-1 bg-[#1F211D]/80 backdrop-blur-xs text-[11px] font-mono text-[#FAF8F5] rounded-[2px] flex items-center gap-1.5 whitespace-nowrap opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
                     <Move className="w-2.5 h-2.5" />
-                    <span>Drag photo to align</span>
+                    <span>Drag to move</span>
                   </div>
                 )}
               </div>
@@ -327,17 +327,15 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
               >
                 {/* Abstract subtle artwork field guide */}
                 <div className="w-24 h-32 sm:w-28 sm:h-36 border border-dashed border-[#DED8CC] flex flex-col items-center justify-center p-3 relative group-hover:border-[#1F211D] transition-colors">
-                  <Upload className="w-5 h-5 text-[#77766C] group-hover:text-[#1F211D] transition-colors stroke-[1.5] mb-2" />
-                  <span className="text-[11px] font-medium text-[#1F211D] leading-tight">
-                    Choose Picture
-                  </span>
-                  <span className="text-[9px] text-[#77766C] font-mono mt-1 whitespace-nowrap">
-                    A4 · 21×29.7 cm
+                  <Upload className="w-5 h-5 text-[#6B695E] group-hover:text-[#1F211D] transition-colors stroke-[1.5] mb-2" />
+                  <span className="text-xs font-medium text-[#1F211D] leading-tight">
+                    Choose a photo
                   </span>
                 </div>
 
-                <p className="text-xs text-[#77766C] mt-4 max-w-[200px] leading-relaxed">
-                  Drop an image here or click to browse from your device
+                <p className="text-sm text-[#6B695E] mt-4 max-w-[200px] leading-relaxed">
+                  <span className="hidden lg:inline">or drop one here</span>
+                  <span className="lg:hidden">Tap to see it in the frame</span>
                 </p>
               </div>
             )}
@@ -363,7 +361,7 @@ export const FramingStudioCanvas: React.FC<FramingStudioCanvasProps> = ({
       </div>
 
       {/* Subtle Architectural Dimension Line */}
-      <div className="sr-only sm:not-sr-only sm:absolute sm:bottom-1 sm:left-1/2 sm:-translate-x-1/2 text-[10px] font-mono tracking-[0.16em] uppercase text-[#77766C] tabular-nums whitespace-nowrap pointer-events-none">
+      <div className="sr-only sm:not-sr-only sm:absolute sm:bottom-1 sm:left-1/2 sm:-translate-x-1/2 text-[11px] font-mono text-[#6B695E] tabular-nums whitespace-nowrap pointer-events-none">
         ISO A4 · {isPortrait ? '210 × 297 MM' : '297 × 210 MM'}
       </div>
     </div>

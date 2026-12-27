@@ -80,14 +80,53 @@ function getLocationFromWindow(): { path: string; queryString: string } {
 
 function scrollToHashElement(hash: string): boolean {
   if (!hash || !hash.startsWith('#') || hash.startsWith('#/')) return false;
-  const id = decodeURIComponent(hash.slice(1));
+  let id = hash.slice(1);
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    // Malformed escape such as #100%: use the raw text
+  }
   if (!id) return false;
-  const el = document.getElementById(id) || document.querySelector(`[id="${id}"]`);
+  const el = document.getElementById(id);
   if (el) {
     el.scrollIntoView({ behavior: 'smooth' });
     return true;
   }
   return false;
+}
+
+// Scroll position of each history entry, so Back returns to the same place in a list
+const scrollPositions = new Map<string, number>();
+const currentEntryKey = (): string => window.history.state?.sawahKey ?? 'initial';
+let entryCounter = 0;
+const nextEntryState = () => ({ sawahKey: `${Date.now()}-${++entryCounter}` });
+
+/** Jump without animation: `scroll-smooth` on <html> would otherwise glide through the whole new page. */
+function jumpTo(top: number) {
+  window.scrollTo({ top, behavior: 'instant' });
+}
+
+/** Restores a position once the page is tall enough. Stops as soon as the visitor scrolls. */
+function restoreScroll(top: number): () => void {
+  const deadline = Date.now() + 2500;
+  let frame = 0;
+  const events = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
+  const stop = () => {
+    window.cancelAnimationFrame(frame);
+    events.forEach((name) => window.removeEventListener(name, stop));
+  };
+  const attempt = () => {
+    const reachable = document.documentElement.scrollHeight - window.innerHeight;
+    if (reachable >= top || Date.now() > deadline) {
+      jumpTo(Math.min(top, Math.max(0, reachable)));
+      stop();
+      return;
+    }
+    frame = window.requestAnimationFrame(attempt);
+  };
+  events.forEach((name) => window.addEventListener(name, stop, { passive: true }));
+  frame = window.requestAnimationFrame(attempt);
+  return stop;
 }
 
 export const RouterProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -101,20 +140,26 @@ export const RouterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 
   useEffect(() => {
+    let stopRestoring: (() => void) | undefined;
+
     const handlePopState = () => {
       const next = getLocationFromWindow();
       setCurrentUrl(next);
-      if (window.location.hash && !window.location.hash.startsWith('#/')) {
+      stopRestoring?.();
+      const savedTop = scrollPositions.get(currentEntryKey());
+      if (savedTop !== undefined) {
+        stopRestoring = restoreScroll(savedTop);
+      } else if (window.location.hash && !window.location.hash.startsWith('#/')) {
         pendingHashRef.current = window.location.hash;
       } else {
-        window.scrollTo(0, 0);
+        jumpTo(0);
       }
     };
 
     const handleHashChange = () => {
       if (window.location.hash.startsWith('#/')) {
         setCurrentUrl(getLocationFromWindow());
-        window.scrollTo(0, 0);
+        jumpTo(0);
       } else if (window.location.hash) {
         scrollToHashElement(window.location.hash);
       }
@@ -123,6 +168,7 @@ export const RouterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     window.addEventListener('popstate', handlePopState);
     window.addEventListener('hashchange', handleHashChange);
     return () => {
+      stopRestoring?.();
       window.removeEventListener('popstate', handlePopState);
       window.removeEventListener('hashchange', handleHashChange);
     };
@@ -150,6 +196,7 @@ export const RouterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const navigate = useCallback((to: string, options?: NavigateOptions) => {
     const historyMethod = options?.replace ? 'replaceState' : 'pushState';
+    const entryState = options?.replace ? window.history.state : nextEntryState();
 
     // If it's an external link
     if (to.startsWith('http') || to.startsWith('mailto:') || to.startsWith('tel:')) {
@@ -159,28 +206,30 @@ export const RouterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     // In-page anchor link (e.g. #resolution)
     if (to.startsWith('#') && !to.startsWith('#/')) {
-      window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}${to}`);
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${to}`);
       scrollToHashElement(to);
       return;
     }
+
+    scrollPositions.set(currentEntryKey(), window.scrollY);
 
     // Hash-based route (e.g. #/collections)
     if (to.startsWith('#/')) {
       const hashPath = to.slice(1);
       const [newPath, newQuery] = hashPath.split('?');
-      window.history[historyMethod]({}, '', to);
+      window.history[historyMethod](entryState, '', to);
       setCurrentUrl({
         path: normalizePathname(newPath),
         queryString: newQuery ? `?${newQuery}` : '',
       });
       if (!options?.preserveScroll) {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        jumpTo(0);
       }
       return;
     }
 
     const parsed = parseNavigationTarget(to);
-    window.history[historyMethod]({}, '', parsed.fullUrl);
+    window.history[historyMethod](entryState, '', parsed.fullUrl);
 
     if (parsed.hash) {
       if (parsed.path === currentUrl.path && parsed.queryString === currentUrl.queryString) {
@@ -191,7 +240,7 @@ export const RouterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     } else {
       pendingHashRef.current = null;
       if (!options?.preserveScroll) {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        jumpTo(0);
       }
     }
 

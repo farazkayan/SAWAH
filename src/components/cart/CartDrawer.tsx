@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useCart } from '../../context/CartContext';
 import { useRouter } from '../../context/RouterContext';
 import { formatPrice, amountNeededForFreeDelivery, FREE_DELIVERY_THRESHOLD } from '../../utils/pricing';
 import { clampFrameQuantity, normalizeFrameQuantity } from '../../utils/catalog';
+import { PriceBreakdown } from '../order/PriceBreakdown';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { FramePreview } from '../ui/ProductMedia';
-import { X, Minus, Plus, Trash2, ArrowRight } from 'lucide-react';
+import { X, Minus, Plus, Trash2 } from 'lucide-react';
 
 const CartQuantityControl: React.FC<{
   itemId: string;
@@ -55,7 +57,7 @@ const CartQuantityControl: React.FC<{
         }}
         onBlur={() => commitDraft(draftQty)}
         aria-label={`${itemName} quantity`}
-        className="w-10 text-center text-base sm:text-xs font-mono font-semibold text-[#1F211D] tabular-nums focus:outline-hidden py-0.5 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+        className="w-10 text-center text-base sm:text-sm font-mono font-semibold text-[#1F211D] tabular-nums focus:outline-hidden py-0.5 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
       />
       <button
         type="button"
@@ -82,6 +84,8 @@ export const CartDrawer: React.FC = () => {
     closeCart,
   } = useCart();
   const { navigate } = useRouter();
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(panelRef, isCartOpen);
 
   // Close on ESC
   useEffect(() => {
@@ -125,21 +129,19 @@ export const CartDrawer: React.FC = () => {
       onClick={closeCart}
     >
       <div
-        className="w-full max-w-md bg-[#F4F0E8] h-dvh shadow-2xl flex flex-col border-l border-[#DED8CC]"
+        ref={panelRef}
+        className="drawer-enter focus:outline-hidden w-full max-w-md bg-[#F4F0E8] h-dvh shadow-2xl flex flex-col border-l border-[#DED8CC]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-5 border-b border-[#DED8CC]">
           <div>
-            <span className="block text-[10px] font-mono tracking-[0.16em] uppercase text-[#77766C] mb-0.5">
-              THE FRAME INDEX <span className="text-[#F15B3B]">/</span> BAG
-            </span>
             <div className="flex items-baseline gap-2">
-              <h2 id="cart-drawer-heading" className="text-xl font-serif font-normal text-[#1F211D]">
-                Shopping Bag
+              <h2 id="cart-drawer-heading" className="text-3xl leading-none font-serif font-normal text-[#1F211D]">
+                Your bag
               </h2>
-              <span className="text-xs text-[#77766C] font-mono tabular-nums">
-                ({totalFrames} {totalFrames === 1 ? 'frame' : 'frames'})
+              <span className="text-sm text-[#6B695E] tabular-nums">
+                {totalFrames} {totalFrames === 1 ? 'frame' : 'frames'}
               </span>
             </div>
           </div>
@@ -147,7 +149,7 @@ export const CartDrawer: React.FC = () => {
             type="button"
             onClick={closeCart}
             aria-label="Close bag"
-            className="w-10 h-10 flex items-center justify-center -mr-1.5 text-[#77766C] hover:text-[#1F211D] hover:bg-[#FAF8F5] rounded-[2px] transition-colors cursor-pointer"
+            className="w-10 h-10 flex items-center justify-center -mr-1.5 text-[#6B695E] hover:text-[#1F211D] hover:bg-[#FAF8F5] rounded-[2px] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -155,14 +157,14 @@ export const CartDrawer: React.FC = () => {
 
         {/* Free Delivery Progress Bar */}
         {subtotal > 0 && (
-          <div className="px-4 sm:px-6 py-2.5 bg-[#FAF8F5] border-b border-[#DED8CC] text-xs text-[#1F211D] space-y-1.5">
+          <div className="px-4 sm:px-6 py-2.5 bg-[#FAF8F5] border-b border-[#DED8CC] text-sm text-[#1F211D] space-y-2">
             {qualifiesForFree ? (
               <span className="font-medium text-[#1F211D] block">
-                Complimentary delivery across Dhaka unlocked.
+                You have free delivery in Dhaka.
               </span>
             ) : (
-              <span className="text-[#77766C] block tabular-nums">
-                Add <strong className="text-[#1F211D]">{formatPrice(remainingForFreeDelivery)}</strong> more for free Dhaka delivery.
+              <span className="text-[#6B695E] block tabular-nums">
+                Add <strong className="text-[#1F211D]">{formatPrice(remainingForFreeDelivery)}</strong> more for free delivery in Dhaka.
               </span>
             )}
             <div className="w-full h-[2px] bg-[#DED8CC] overflow-hidden">
@@ -179,17 +181,27 @@ export const CartDrawer: React.FC = () => {
           {items.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center py-16">
               <h3 className="text-xl font-serif font-normal text-[#1F211D]">Your bag is empty</h3>
-              <p className="text-xs text-[#77766C] mt-1.5 max-w-[220px] leading-relaxed">
-                Choose a frame from our collection or upload your photo.
+              <p className="text-sm text-[#6B695E] mt-1.5 max-w-[240px] leading-relaxed">
+                Pick a frame from the shop, or upload a photo and see it framed.
               </p>
               <button
                 onClick={() => {
                   closeCart();
                   navigate('/shop');
                 }}
-                className="mt-6 px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
+                className="mt-6 px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
               >
-                Browse Frames
+                Browse frames
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  closeCart();
+                  navigate('/custom-frame');
+                }}
+                className="mt-2 min-h-[44px] px-4 text-sm text-[#1F211D] underline underline-offset-4 hover:text-[#F15B3B] cursor-pointer"
+              >
+                Frame your own photo
               </button>
             </div>
           ) : (
@@ -220,24 +232,24 @@ export const CartDrawer: React.FC = () => {
                 <div className="flex-1 flex flex-col justify-between min-w-0">
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <h4 className="text-sm font-serif font-normal text-[#1F211D] truncate">
+                      <h3 className="text-lg leading-snug font-serif font-normal text-[#1F211D] break-words">
                         {item.name}
-                      </h4>
+                      </h3>
                       <button
                         type="button"
                         onClick={() => removeItem(item.id)}
                         aria-label={`Remove ${item.name}`}
-                        className="w-10 h-10 -mr-2 -mt-2 flex items-center justify-center text-[#77766C] hover:text-[#F15B3B] cursor-pointer transition-colors shrink-0"
+                        className="w-10 h-10 -mr-2 -mt-2 flex items-center justify-center text-[#6B695E] hover:text-[#F15B3B] cursor-pointer transition-colors shrink-0"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
-                    <p className="text-[11px] text-[#77766C] mt-0.5 font-mono truncate">
+                    <p className="text-sm text-[#6B695E] mt-0.5 truncate">
                       {item.isCustomFrame
-                        ? `${item.frameFinish === 'black' ? 'Matte Black' : 'Studio White'} · ${item.orientation === 'portrait' ? 'Portrait' : 'Landscape'}`
+                        ? `${item.frameFinish === 'black' ? 'Matte black' : 'Studio white'}, ${item.orientation === 'portrait' ? 'portrait' : 'landscape'}`
                         : item.isCollection
-                        ? `Curated Collection · Set of ${item.frameCount || 2} Frames`
+                        ? `Set of ${item.frameCount || 2} frames`
                         : `${item.dimensions || item.sizeName}`}
                     </p>
                   </div>
@@ -250,11 +262,11 @@ export const CartDrawer: React.FC = () => {
                       onUpdate={updateQuantity}
                     />
 
-                    <span className="text-[11px] text-[#77766C] font-mono">
-                      {item.isCollection
-                        ? `${item.quantity} ${item.quantity === 1 ? 'set' : 'sets'} (${item.quantity * (item.frameCount || 2)} frames)`
-                        : `${item.quantity} ${item.quantity === 1 ? 'frame' : 'frames'}`}
-                    </span>
+                    {item.isCollection && (
+                      <span className="text-sm text-[#6B695E] tabular-nums">
+                        {item.quantity * (item.frameCount || 2)} frames
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -265,53 +277,24 @@ export const CartDrawer: React.FC = () => {
         {/* Footer */}
         {items.length > 0 && (
           <div className="px-4 sm:px-6 pt-4 pb-6 pb-safe border-t border-[#DED8CC] bg-[#FAF8F5] space-y-3.5 sm:space-y-4">
-            <div className="space-y-2 text-xs">
-              <div className="flex items-baseline justify-between text-[#77766C]">
-                <span>Total Physical Frames</span>
-                <span className="font-mono text-[#1F211D] font-medium">
-                  {totalFrames} {totalFrames === 1 ? 'piece' : 'pieces'}
-                </span>
-              </div>
+            <PriceBreakdown pricing={pricing} totalFrames={totalFrames} totalLabel="Bag total" />
 
-              {pricing.savings > 0 && (
-                <div className="flex items-baseline justify-between text-[#77766C] text-[11px]">
-                  <span>Single-frame reference ({totalFrames} × {formatPrice(499)})</span>
-                  <span className="font-mono tabular-nums">{formatPrice(pricing.referencePrice)}</span>
-                </div>
-              )}
-
-              <div className="flex items-baseline justify-between text-[#1F211D] font-medium pt-1 border-t border-[#DED8CC]">
-                <span>Frame Bundle Total</span>
-                <span className="text-xl font-serif font-normal text-[#1F211D] tabular-nums">
-                  {formatPrice(subtotal)}
-                </span>
-              </div>
-
-              {pricing.savings > 0 && (
-                <div className="flex items-center justify-between text-[11px] bg-[#F15B3B]/10 text-[#F15B3B] px-3 py-1.5 border border-[#F15B3B]/20 rounded-[1px]">
-                  <span className="font-semibold">Bundle Savings (৳99 per extra frame)</span>
-                  <span className="font-mono font-bold tabular-nums">−{formatPrice(pricing.savings)}</span>
-                </div>
-              )}
-            </div>
-
-            <p className="text-[11px] text-[#77766C] leading-relaxed">
-              Bundle rule: ৳499 first frame · ৳400 every additional frame. Delivery added at checkout.
+            <p className="text-sm text-[#6B695E]">
+              {qualifiesForFree ? 'Delivery in Dhaka is free on this order.' : 'Delivery in Dhaka is added at checkout.'}
             </p>
 
             <button
               type="button"
               onClick={handleCheckout}
-              className="w-full min-h-[48px] py-3.5 px-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs tabular-nums"
+              className="w-full min-h-[48px] py-3.5 px-4 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs tabular-nums"
             >
-              <span>Proceed to Checkout · {formatPrice(subtotal)}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span>Checkout</span>
             </button>
 
             <button
               type="button"
               onClick={closeCart}
-              className="w-full min-h-[40px] text-center text-xs text-[#77766C] hover:text-[#1F211D] underline underline-offset-2 cursor-pointer"
+              className="w-full min-h-[44px] text-center text-sm text-[#6B695E] hover:text-[#1F211D] underline underline-offset-2 cursor-pointer"
             >
               Continue shopping
             </button>

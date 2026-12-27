@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured, CustomerProfile, CustomerAddress } from '../services/supabase';
 import { clearStoredOrders } from '../services/order-service';
+import { clearUploadSession } from '../utils/upload-session';
+import { useRouter } from './RouterContext';
 
 export type AuthModalView = 'sign-in' | 'sign-up' | 'forgot-password' | 'verification-pending';
 
@@ -40,6 +42,20 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 const GUEST_SESSION_KEY = 'sawah_guest_session_id';
 
+// Google sign-in leaves the site, so the page to come back to is kept for this tab only
+const OAUTH_RETURN_KEY = 'sawah_oauth_return';
+
+/** Reads and clears the saved page. Only paths on this site are accepted. */
+function takeOAuthReturnPath(): string | null {
+  try {
+    const saved = sessionStorage.getItem(OAUTH_RETURN_KEY);
+    sessionStorage.removeItem(OAUTH_RETURN_KEY);
+    return saved && /^\/(?![/\\])/.test(saved) && saved !== '/account' ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
 function getOrCreateGuestSessionId(): string {
   try {
     let id = localStorage.getItem(GUEST_SESSION_KEY);
@@ -60,6 +76,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
   const [loading, setLoading] = useState(true);
   const [guestSessionId] = useState(getOrCreateGuestSessionId);
+  const { navigate } = useRouter();
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
 
   // Modal UI State
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -137,14 +156,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchProfile(session.user.id);
-      }
-      setLoading(false);
-    });
+    const oauthReturnPath = takeOAuthReturnPath();
+
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        setSession(session);
+        setUser(session?.user ?? null);
+        if (session?.user) {
+          fetchProfile(session.user.id);
+          if (oauthReturnPath) navigateRef.current(oauthReturnPath, { replace: true });
+        }
+      })
+      .catch((err) => {
+        console.warn('Could not restore the session:', err);
+      })
+      .finally(() => setLoading(false));
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
@@ -197,6 +224,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!isSupabaseConfigured()) {
       return { error: new Error('Supabase project connection is not yet configured.') };
     }
+    try {
+      if (authReturnTo) sessionStorage.setItem(OAUTH_RETURN_KEY, authReturnTo);
+    } catch {
+      // Without storage the customer simply lands on their account page
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -208,13 +240,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     clearStoredOrders();
-    try {
-      if (typeof sessionStorage !== 'undefined') {
-        sessionStorage.removeItem('sawah_upload_session_token');
-      }
-    } catch {
-      // Ignore sessionStorage removal errors
-    }
+    clearUploadSession(); // clears sawah_upload_session_token from memory and sessionStorage
     if (!isSupabaseConfigured()) return;
     await supabase.auth.signOut();
     setSession(null);

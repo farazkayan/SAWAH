@@ -6,6 +6,7 @@ import {
   validateCheckoutLegalConsent,
 } from '../utils/legal-consent';
 import { supabase, isSupabaseConfigured } from './supabase';
+import { createRequestKey } from '../utils/request-key';
 
 const STORAGE_KEY = 'sawah_confirmed_orders';
 const LEGACY_STORAGE_KEY = 'sawah_demo_orders';
@@ -53,7 +54,7 @@ export async function submitOrder(
     );
   }
 
-  const idempotencyKey = payload.idempotencyKey?.trim() || `sw_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+  const idempotencyKey = payload.idempotencyKey?.trim() || createRequestKey('sw');
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -132,8 +133,9 @@ export async function submitOrder(
     let serverErrorMessage = `Order placement failed (status ${res.status})`;
     try {
       const errJson = await res.json();
-      if (errJson?.error) {
-        serverErrorMessage = errJson.error;
+      // Prefer the sentence written for customers; `error` is often only a code such as EMAIL_NOT_VERIFIED
+      if (errJson?.message || errJson?.error) {
+        serverErrorMessage = errJson.message || errJson.error;
       }
     } catch {
       try {
@@ -173,7 +175,13 @@ export async function submitOrder(
     total: Number(dbOrder.grand_total),
     totalFrames: dbOrder.quantity,
     bundleTierLabel: `${dbOrder.quantity} ${dbOrder.quantity === 1 ? 'frame' : 'frames'}`,
-    shippingAddress: payload.shippingAddress,
+    // Show what was actually saved: on a retry that can differ from what is in the form now
+    shippingAddress: {
+      ...payload.shippingAddress,
+      fullName: dbOrder.customer_name || payload.shippingAddress.fullName,
+      phoneNumber: dbOrder.phone || payload.shippingAddress.phoneNumber,
+      addressLine: dbOrder.address || payload.shippingAddress.addressLine,
+    },
     deliverySpeed: payload.deliverySpeed,
     deliveryMethod: dbOrder.delivery_method || (payload.deliverySpeed === 'express' ? 'Express Delivery' : 'Standard Delivery'),
     district: dbOrder.district || (payload.shippingAddress.cityZone === 'dhaka' ? 'Dhaka' : undefined),
@@ -205,7 +213,8 @@ function saveLocalOrder(order: CustomerOrder) {
 export function getStoredOrders(): CustomerOrder[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
@@ -457,10 +466,16 @@ export async function getOrderById(orderId: string): Promise<CustomerOrder | nul
         saveLocalOrder(order);
         return order;
       }
+      if (error) {
+        // Lookup failed (for example a dropped connection right after checkout). Show the copy this
+        // device saved when the server confirmed the order, instead of "order not found".
+        console.warn('Order lookup failed, using the saved copy:', error);
+        return getStoredOrders().find((o) => o.orderId === orderId) || null;
+      }
       return null;
     } catch (err) {
       console.warn('Error fetching order from Supabase:', err);
-      return null;
+      return getStoredOrders().find((o) => o.orderId === orderId) || null;
     }
   }
 

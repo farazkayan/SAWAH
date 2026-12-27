@@ -1,8 +1,10 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter, Link } from '../context/RouterContext';
 import { useCart } from '../context/CartContext';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { CUSTOM_FRAME_CONFIG } from '../data/custom-frame-config';
 import { storeArtworkBlob, uploadArtworkBlobToB2, generateFramedThumbnail } from '../services/artwork-storage';
+import { isSupabaseConfigured } from '../services/supabase';
 import { createDisplayIntermediate } from '../utils/display-pipeline';
 import { FramingStudioCanvas } from '../components/custom-frame/FramingStudioCanvas';
 import { formatPrice, calculateFramePricing, ADVERTISED_BUNDLE_TIERS } from '../utils/pricing';
@@ -14,7 +16,6 @@ import {
   Check,
   X,
   Maximize2,
-  ShieldCheck,
   AlertCircle,
   Plus,
   Minus,
@@ -30,6 +31,10 @@ interface CropState {
   fitMode: 'fill' | 'fit';
 }
 
+const ARTWORK_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+type PhotoUploadStatus = 'idle' | 'uploading' | 'ready' | 'failed';
+
 export const CustomFramePage: React.FC = () => {
   const { navigate } = useRouter();
   const { addItem } = useCart();
@@ -37,10 +42,13 @@ export const CustomFramePage: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const imgElementRef = useRef<HTMLImageElement | null>(null);
   const activeCleanupRef = useRef<(() => void) | null>(null);
+  // Identifies the photo currently on screen, so a slow upload of a replaced photo is ignored
+  const photoTokenRef = useRef(0);
+  const uploadRef = useRef<{ file: File; promise: Promise<string | null> } | null>(null);
 
   // Studio states
   const [imageSrc, setImageSrc] = useState<string | null>(null);
-  const [artworkId, setArtworkId] = useState<string | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<PhotoUploadStatus>('idle');
   const [imageMeta, setImageMeta] = useState<{
     name: string;
     width: number;
@@ -63,15 +71,17 @@ export const CustomFramePage: React.FC = () => {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [inspectModalOpen, setInspectModalOpen] = useState(false);
+  const inspectRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(inspectRef, inspectModalOpen);
   const [mobileStep, setMobileStep] = useState<CustomFrameStepId>('photo');
   const [isInputFocused, setIsInputFocused] = useState(false);
 
-  React.useEffect(() => {
+  useEffect(() => {
     setQuantityDraft(String(quantity));
   }, [quantity]);
 
   // Cleanup object URLs when component unmounts
-  React.useEffect(() => {
+  useEffect(() => {
     return () => {
       if (activeCleanupRef.current) {
         activeCleanupRef.current();
@@ -81,7 +91,7 @@ export const CustomFramePage: React.FC = () => {
   }, []);
 
   // Inspect modal Escape key and body scroll lock
-  React.useEffect(() => {
+  useEffect(() => {
     if (!inspectModalOpen) {
       document.body.style.overflow = '';
       return;
@@ -103,6 +113,28 @@ export const CustomFramePage: React.FC = () => {
   const currentTotal = pricing.subtotal;
   const currentSavings = pricing.savings;
 
+  /** Sends the print-quality photo to private storage. Resolves to its ID, or null if it could not be saved. */
+  const startPhotoUpload = (file: File, token: number): Promise<string | null> => {
+    setUploadStatus('uploading');
+    const promise = uploadArtworkBlobToB2(file, file.name)
+      .then((res) => {
+        const id = res?.assetId?.trim();
+        return id && !res.isFallback && ARTWORK_UUID.test(id) ? id : null;
+      })
+      .catch((err) => {
+        console.warn('Photo upload error:', err);
+        return null;
+      })
+      .then((id) => {
+        if (photoTokenRef.current === token) {
+          setUploadStatus(id ? 'ready' : 'failed');
+        }
+        return id;
+      });
+    uploadRef.current = { file, promise };
+    return promise;
+  };
+
   // Handle incoming image file
   const processImageFile = async (file: File) => {
     setUploadError(null);
@@ -121,6 +153,7 @@ export const CustomFramePage: React.FC = () => {
     }
 
     const id = `art_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const token = ++photoTokenRef.current;
 
     try {
       // 1. Generate display intermediate with stepped octave downsampling
@@ -130,6 +163,12 @@ export const CustomFramePage: React.FC = () => {
         colorSpace: 'srgb',
         quality: 0.94,
       });
+
+      // The customer already picked another photo while this one was decoding
+      if (photoTokenRef.current !== token) {
+        intermediate.cleanup();
+        return;
+      }
 
       // 2. Safely revoke previous preview Object URL to prevent memory accumulation
       if (activeCleanupRef.current) {
@@ -147,7 +186,6 @@ export const CustomFramePage: React.FC = () => {
         height,
         sizeBytes: file.size,
       });
-      setArtworkId(id);
       setImageSrc(intermediate.displayUrl);
       setOrientation(suggestedOrientation);
       setCrop({
@@ -159,20 +197,10 @@ export const CustomFramePage: React.FC = () => {
       setMobileStep((prev) => (prev === 'photo' ? 'frame' : prev));
 
       // 3. Store AUTHORITATIVE, UNTOUCHED original raw file in IndexedDB & Backblaze B2
-      await storeArtworkBlob(id, file);
-
-      uploadArtworkBlobToB2(file, file.name)
-        .then((res) => {
-          const isUuid = typeof res?.assetId === 'string' &&
-            /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(res.assetId.trim());
-          if (res?.assetId && !res.isFallback && isUuid) {
-            setArtworkId(res.assetId.trim());
-          }
-        })
-        .catch((err) => {
-          console.warn('Background B2 artwork upload error:', err);
-        });
+      startPhotoUpload(file, token);
+      await storeArtworkBlob(id, file).catch(() => {});
     } catch (err) {
+      if (photoTokenRef.current !== token) return;
       console.error('Image processing failed:', err);
       setUploadError('The selected image could not be loaded. Please try another file.');
     }
@@ -220,24 +248,24 @@ export const CustomFramePage: React.FC = () => {
     if (longEdge >= CUSTOM_FRAME_CONFIG.resolutionThresholds.good) {
       return {
         level: 'good' as const,
-        label: 'Optimal Resolution',
-        description: `${imageMeta.width}×${imageMeta.height} px · Optimal for A4 print clarity`,
-        indicatorColor: 'bg-[#F15B3B]',
+        label: 'Sharp at A4',
+        description: `${imageMeta.width}×${imageMeta.height} px`,
+        indicatorColor: 'bg-emerald-600',
       };
     }
     if (longEdge >= CUSTOM_FRAME_CONFIG.resolutionThresholds.acceptable) {
       return {
         level: 'acceptable' as const,
-        label: 'Standard Resolution',
-        description: `${imageMeta.width}×${imageMeta.height} px · Suitable for gallery display`,
-        indicatorColor: 'bg-amber-600',
+        label: 'Good at A4',
+        description: `${imageMeta.width}×${imageMeta.height} px`,
+        indicatorColor: 'bg-amber-500',
       };
     }
     return {
       level: 'low' as const,
-      label: 'Low Resolution',
-      description: `${imageMeta.width}×${imageMeta.height} px · Image may appear soft when printed at A4`,
-      indicatorColor: 'bg-stone-500',
+      label: 'This photo may print blurry',
+      description: `At ${imageMeta.width}×${imageMeta.height} px it is small for A4. Use a larger copy if you have one.`,
+      indicatorColor: 'bg-red-600',
     };
   };
 
@@ -247,8 +275,22 @@ export const CustomFramePage: React.FC = () => {
   const handleAddToBag = async () => {
     if (!imageSrc || isAdding) return;
     setIsAdding(true);
+    setUploadError(null);
 
     try {
+      // Never put a frame in the bag without the print-quality photo behind it.
+      const token = photoTokenRef.current;
+      const upload = uploadRef.current;
+      let savedArtworkId = upload ? await upload.promise : null;
+      if (!savedArtworkId && upload && isSupabaseConfigured()) {
+        savedArtworkId = await startPhotoUpload(upload.file, token);
+      }
+      if (photoTokenRef.current !== token) return; // photo was replaced while waiting
+      if (!savedArtworkId && isSupabaseConfigured()) {
+        setUploadError('We could not save your photo. Check your connection, then press Add to Bag again.');
+        return;
+      }
+
       let thumbnailDataUrl = '';
       if (imgElementRef.current) {
         thumbnailDataUrl = await generateFramedThumbnail(
@@ -275,9 +317,7 @@ export const CustomFramePage: React.FC = () => {
         isCustomFrame: true,
         frameFinish,
         orientation,
-        customArtworkId: (artworkId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(artworkId.trim()))
-          ? artworkId.trim()
-          : undefined,
+        customArtworkId: savedArtworkId ?? undefined,
         customThumbnailUrl: thumbnailDataUrl || imageSrc,
         customCrop: crop,
         originalImageDimensions: imageMeta
@@ -324,11 +364,6 @@ export const CustomFramePage: React.FC = () => {
         {/* Editorial Introduction */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 mb-5 sm:mb-10 pb-5 sm:pb-6 border-b border-[#DED8CC]">
           <div className="max-w-2xl">
-            <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-1.5 sm:mb-2">
-              <span>CUSTOM STUDIO</span>
-              <span className="text-[#F15B3B]">/</span>
-              <span>A4 PHOTO FRAMING</span>
-            </div>
             <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-normal text-[#1F211D] tracking-tight leading-[1.06]">
               Put your photo in the picture.
             </h1>
@@ -342,14 +377,9 @@ export const CustomFramePage: React.FC = () => {
             )}
           </div>
 
-          <div className="text-xs font-mono text-[#77766C] md:text-right space-y-1 shrink-0">
-            <span className="block text-[#1F211D] font-medium">
-              Glossy A4 Print Included Free
-            </span>
-            <p className="tabular-nums">
-              ৳499 first · ৳400 extra · 2mm Acrylic
-            </p>
-          </div>
+          <p className="text-[15px] text-[#6B695E] leading-relaxed md:text-right md:max-w-xs shrink-0 tabular-nums">
+            ৳499 with a glossy A4 print included. Extra frames are ৳400 each.
+          </p>
         </div>
 
         {/* Studio Layout: 2 Columns on Desktop */}
@@ -392,22 +422,22 @@ export const CustomFramePage: React.FC = () => {
 
             {/* Quality Indicator under Preview */}
             {qualityInfo && (
-              <div className="mt-3 w-full flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#FAF8F5] border border-[#DED8CC] text-xs text-[#77766C] rounded-[2px]">
+              <div className="mt-3 w-full flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#FAF8F5] border border-[#DED8CC] text-xs text-[#6B695E] rounded-[2px]">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className={`w-2 h-2 rounded-[1px] shrink-0 ${qualityInfo.indicatorColor}`} />
-                  <span className="font-semibold text-[#1F211D] truncate">{qualityInfo.label}</span>
-                  <span className="hidden sm:inline text-[#DED8CC]">·</span>
-                  <span className="hidden sm:inline tabular-nums">{qualityInfo.description}</span>
+                  <p className="text-sm">
+                    <span className="font-semibold text-[#1F211D]">{qualityInfo.label}</span>{' '}
+                    <span className={`tabular-nums ${qualityInfo.level === 'low' ? '' : 'hidden sm:inline'}`}>
+                      {qualityInfo.description}
+                    </span>
+                  </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-mono text-[10px] text-[#77766C] uppercase">
-                    A4 Print Ready
-                  </span>
                   <Link
                     href="/framing-guide#resolution"
-                    className="font-mono text-[10px] text-[#F15B3B] underline hover:text-[#1F211D] transition-colors"
+                    className="text-sm text-[#1F211D] underline underline-offset-4 hover:text-[#F15B3B] transition-colors"
                   >
-                    DPI Guide ↗
+                    Photo size guide
                   </Link>
                 </div>
               </div>
@@ -428,7 +458,7 @@ export const CustomFramePage: React.FC = () => {
                     key={step.id}
                     type="button"
                     onClick={() => setMobileStep(step.id)}
-                    className={`min-h-[42px] px-2 text-[11px] font-mono font-medium rounded-[1px] transition-colors cursor-pointer ${
+                    className={`min-h-[42px] px-2 text-xs font-mono font-medium rounded-[1px] transition-colors cursor-pointer ${
                       isActive
                         ? 'bg-[#1F211D] text-[#F4F0E8] shadow-xs'
                         : 'text-[#1F211D]/75 hover:text-[#1F211D]'
@@ -440,13 +470,64 @@ export const CustomFramePage: React.FC = () => {
               })}
             </nav>
 
+            {/* STEP 1 on Mobile: Photo Selection & Upload (Shown when mobileStep === 'photo', and on lg+ when !imageSrc) */}
+            <div className={mobileStep === 'photo' ? (imageSrc ? 'lg:hidden space-y-3' : 'block space-y-3') : 'hidden'}>
+              {imageSrc ? (
+                <div className="p-4 border border-[#DED8CC] bg-[#FAF8F5] space-y-3 rounded-[2px]">
+                  <span className="index-label text-[#1F211D] block">
+                    Your photo is ready
+                  </span>
+                  {imageMeta && (
+                    <p className="text-xs text-[#6B695E] leading-relaxed">
+                      Loaded <strong className="text-[#1F211D]">{imageMeta.name}</strong> ({imageMeta.width}×{imageMeta.height} px).
+                    </p>
+                  )}
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex-1 min-h-[44px] py-2.5 border border-[#DED8CC] bg-white text-[#1F211D] text-sm font-semibold rounded-[2px] hover:border-[#1F211D] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Change photo</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMobileStep('frame')}
+                      className="flex-1 min-h-[44px] py-2.5 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D]/90 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <span>Next: frame</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-5 border border-[#DED8CC] bg-[#FAF8F5] space-y-3 rounded-[2px]">
+                  <span className="index-label text-[#1F211D] block">
+                    Start with your photo
+                  </span>
+                  <p className="text-sm text-[#6B695E] leading-relaxed">
+                    Use a JPG, PNG or WebP from your phone or computer. You can move and zoom it in the frame before you order.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="hidden lg:flex w-full min-h-[48px] py-3.5 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors items-center justify-center gap-2 cursor-pointer shadow-xs"
+                  >
+                    <Upload className="w-4 h-4 stroke-[1.75]" />
+                    <span>Choose a photo</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
             {/* STEP 2 on Mobile: Frame Finish & Orientation (Always visible on lg+) */}
             <div className={mobileStep === 'frame' ? 'block space-y-5' : 'hidden lg:block space-y-7'}>
               {/* 1. Frame Finish Selection */}
               <div className="space-y-2.5">
                 <div className="flex items-baseline justify-between">
                   <span className="index-label text-[#1F211D]">
-                    FRAME FINISH
+                    Frame colour
                   </span>
                 </div>
 
@@ -495,7 +576,7 @@ export const CustomFramePage: React.FC = () => {
               {/* 2. Orientation Selection */}
               <div className="space-y-2.5">
                 <span className="index-label text-[#1F211D] block">
-                  ORIENTATION
+                  Orientation
                 </span>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -508,7 +589,7 @@ export const CustomFramePage: React.FC = () => {
                         : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
                     }`}
                   >
-                    Portrait (210 × 297 mm)
+                    Portrait
                   </button>
 
                   <button
@@ -520,61 +601,10 @@ export const CustomFramePage: React.FC = () => {
                         : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
                     }`}
                   >
-                    Landscape (297 × 210 mm)
+                    Landscape
                   </button>
                 </div>
               </div>
-            </div>
-
-            {/* STEP 1 on Mobile: Photo Selection & Upload (Shown when mobileStep === 'photo', and on lg+ when !imageSrc) */}
-            <div className={mobileStep === 'photo' ? (imageSrc ? 'lg:hidden space-y-3' : 'block space-y-3') : 'hidden'}>
-              {imageSrc ? (
-                <div className="p-4 border border-[#DED8CC] bg-[#FAF8F5] space-y-3 rounded-[2px]">
-                  <span className="index-label text-[#1F211D] block">
-                    STEP 1: PHOTO READY
-                  </span>
-                  {imageMeta && (
-                    <p className="text-xs text-[#77766C] leading-relaxed">
-                      Loaded <strong className="text-[#1F211D]">{imageMeta.name}</strong> ({imageMeta.width}×{imageMeta.height} px).
-                    </p>
-                  )}
-                  <div className="flex flex-col sm:flex-row gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="flex-1 min-h-[44px] py-2.5 border border-[#DED8CC] bg-white text-[#1F211D] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:border-[#1F211D] transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>Choose Different Photo</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMobileStep('frame')}
-                      className="flex-1 min-h-[44px] py-2.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <span>Next: Frame Style</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-5 border border-[#DED8CC] bg-[#FAF8F5] space-y-3 rounded-[2px]">
-                  <span className="index-label text-[#1F211D] block">
-                    STEP 1: SELECT YOUR PHOTO
-                  </span>
-                  <p className="text-xs text-[#77766C] leading-relaxed">
-                    Upload any digital photograph from your phone or computer. We will size, print, and hand-mount it to true A4 proportions.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="w-full min-h-[48px] py-3.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
-                  >
-                    <Upload className="w-4 h-4 stroke-[1.75]" />
-                    <span>Choose Your Picture</span>
-                  </button>
-                </div>
-              )}
             </div>
 
             {/* STEP 3 on Mobile: Picture Alignment, Quantity & Order Summary (Always visible on lg+) */}
@@ -584,12 +614,12 @@ export const CustomFramePage: React.FC = () => {
                 <div className="space-y-4 pt-2 lg:pt-3 lg:border-t lg:border-[#DED8CC]">
                   <div className="flex items-center justify-between text-xs">
                     <span className="index-label text-[#1F211D]">
-                      PICTURE ALIGNMENT
+                      Position your photo
                     </span>
                     <button
                       type="button"
                       onClick={resetCrop}
-                      className="min-h-[36px] px-2 text-xs text-[#77766C] hover:text-[#1F211D] flex items-center gap-1 cursor-pointer"
+                      className="min-h-[36px] px-2 text-xs text-[#6B695E] hover:text-[#1F211D] flex items-center gap-1 cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>Reset</span>
@@ -607,7 +637,7 @@ export const CustomFramePage: React.FC = () => {
                           : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
                       }`}
                     >
-                      Fill Aperture
+                      Fill the frame
                     </button>
                     <button
                       type="button"
@@ -618,16 +648,16 @@ export const CustomFramePage: React.FC = () => {
                           : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
                       }`}
                     >
-                      Fit Entire Photo
+                      Show whole photo
                     </button>
                   </div>
 
                   {/* Zoom Slider with +/- Touch Buttons */}
                   {crop.fitMode === 'fill' && (
                     <div className="space-y-1.5 pt-1">
-                      <div className="flex items-center justify-between text-xs text-[#77766C]">
-                        <span>Zoom Crop</span>
-                        <span className="font-mono text-[11px] text-[#1F211D] font-semibold">{crop.zoom.toFixed(1)}×</span>
+                      <div className="flex items-center justify-between text-xs text-[#6B695E]">
+                        <span>Zoom</span>
+                        <span className="font-mono text-xs text-[#1F211D] font-semibold">{crop.zoom.toFixed(1)}×</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -649,7 +679,7 @@ export const CustomFramePage: React.FC = () => {
                             setCrop({ ...crop, zoom: parseFloat(e.target.value) })
                           }
                           aria-label="Zoom level"
-                          className="w-full h-11 bg-transparent appearance-none cursor-pointer accent-[#1F211D]"
+                          className="w-full h-11 cursor-pointer accent-[#1F211D] dark:accent-[#F5F0DC]"
                         />
                         <button
                           type="button"
@@ -661,8 +691,8 @@ export const CustomFramePage: React.FC = () => {
                           <Plus className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                      <p className="text-[11px] text-[#77766C]">
-                        Drag the photo inside the frame window to re-center.
+                      <p className="text-xs text-[#6B695E]">
+                        Drag the photo in the frame to move it.
                       </p>
                     </div>
                   )}
@@ -673,15 +703,12 @@ export const CustomFramePage: React.FC = () => {
               <div className="space-y-3 pt-2 border-t border-[#DED8CC]">
                 <div className="flex items-center justify-between text-xs">
                   <span className="index-label text-[#1F211D]">
-                    QUANTITY &amp; BUNDLE
-                  </span>
-                  <span className="text-[#77766C] font-mono text-[11px]">
-                    {quantity} {quantity === 1 ? 'frame' : 'frames'} · Total {formatPrice(currentTotal)}
+                    How many frames?
                   </span>
                 </div>
 
                 {/* Quick Picks for Advertised Tiers */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
                   {([1, 2, 3, 4] as const).map((qty) => {
                     const isSelected = quantity === qty;
                     const bundlePrice = ADVERTISED_BUNDLE_TIERS[qty];
@@ -690,16 +717,16 @@ export const CustomFramePage: React.FC = () => {
                         key={qty}
                         type="button"
                         onClick={() => setQuantity(qty)}
-                        className={`p-2.5 min-h-[48px] text-center border transition-all cursor-pointer rounded-[2px] ${
+                        className={`py-2.5 px-1 min-h-[52px] text-center border transition-all cursor-pointer rounded-[2px] ${
                           isSelected
                             ? 'border-[#1F211D] bg-[#1F211D] text-white font-semibold'
                             : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
                         }`}
                       >
-                        <span className={`block text-[11px] font-mono ${isSelected ? 'text-[#DED8CC]' : 'text-[#77766C]'}`}>
-                          {qty} {qty === 1 ? 'piece' : 'pieces'}
+                        <span className={`block text-xs ${isSelected ? 'opacity-80' : 'text-[#6B695E]'}`}>
+                          {qty} {qty === 1 ? 'frame' : 'frames'}
                         </span>
-                        <span className="block text-xs font-serif font-normal mt-0.5">
+                        <span className="block text-sm font-semibold tabular-nums mt-0.5">
                           {formatPrice(bundlePrice)}
                         </span>
                       </button>
@@ -709,7 +736,7 @@ export const CustomFramePage: React.FC = () => {
 
                 {/* Stepper with directly editable numeric input (no 4-frame cap) */}
                 <div className="flex items-center justify-between pt-1">
-                  <span className="text-xs text-[#77766C]">Adjust quantity:</span>
+                  <span className="text-sm text-[#6B695E]">Or choose a number</span>
                   <div className="flex items-center border border-[#DED8CC] bg-white h-11 rounded-[2px]">
                     <button
                       type="button"
@@ -760,20 +787,11 @@ export const CustomFramePage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Bundle Deal Explanatory Card */}
-                <div className="p-3.5 bg-[#FAF8F5] border border-[#DED8CC] text-xs text-[#1F211D] space-y-1 rounded-[2px]">
-                  <div className="flex items-baseline justify-between font-medium text-[11px]">
-                    <span>More frames. Better value.</span>
-                    {currentSavings > 0 && (
-                      <span className="text-[#F15B3B] font-semibold font-mono">
-                        You save {formatPrice(currentSavings)}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[#77766C] leading-relaxed text-[11px]">
-                    ৳499 for your first frame. Each additional frame is ৳400 (Save ৳99 on each extra frame). Custom photo mounting is included free.
+                {currentSavings > 0 && (
+                  <p className="text-sm text-[#6B695E] tabular-nums">
+                    You save {formatPrice(currentSavings)} on {quantity} frames.
                   </p>
-                </div>
+                )}
               </div>
 
               {/* 5. Summary & Add to Bag */}
@@ -781,11 +799,11 @@ export const CustomFramePage: React.FC = () => {
                 <div className="flex items-baseline justify-between">
                   <div>
                     <h3 className="font-serif text-2xl font-normal text-[#1F211D]">
-                      Custom A4 Frame
+                      Your A4 frame
                     </h3>
-                    <p className="text-xs text-[#77766C] mt-0.5 font-mono">
-                      {frameFinish === 'black' ? 'Matte Black' : 'Studio White'} ·{' '}
-                      {orientation === 'portrait' ? 'Portrait' : 'Landscape'} · Qty {quantity}
+                    <p className="text-sm text-[#6B695E] mt-0.5">
+                      {frameFinish === 'black' ? 'Matte black' : 'Studio white'},{' '}
+                      {orientation === 'portrait' ? 'portrait' : 'landscape'}
                     </p>
                   </div>
 
@@ -793,8 +811,8 @@ export const CustomFramePage: React.FC = () => {
                     <span className="font-serif text-3xl font-normal text-[#1F211D] tabular-nums">
                       {formatPrice(currentTotal)}
                     </span>
-                    <span className="block text-[10px] text-[#77766C] font-mono">
-                      {quantity === 1 ? 'Frame + Photo Print' : `Total for ${quantity} pieces`}
+                    <span className="block text-sm text-[#6B695E]">
+                      {quantity === 1 ? 'frame and print' : `for ${quantity} frames`}
                     </span>
                   </div>
                 </div>
@@ -804,25 +822,23 @@ export const CustomFramePage: React.FC = () => {
                     type="button"
                     onClick={handleAddToBag}
                     disabled={isAdding}
-                    className="w-full min-h-[48px] py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
+                    className="w-full min-h-[48px] py-4 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
                   >
-                    <span>{isAdding ? 'Preparing Frame...' : 'Add to Bag'}</span>
-                    <span className="font-mono ml-1 tabular-nums">· {formatPrice(currentTotal)} ({quantity} {quantity === 1 ? 'frame' : 'frames'})</span>
+                    <span>{isAdding ? (uploadStatus === 'uploading' ? 'Saving your photo…' : 'Preparing frame…') : 'Add to bag'}</span>
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full min-h-[48px] py-4 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D] hover:text-white transition-colors cursor-pointer"
+                    className="w-full min-h-[48px] py-4 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D] hover:text-white transition-colors cursor-pointer"
                   >
-                    Upload Picture to Continue
+                    Choose a photo to continue
                   </button>
                 )}
 
-                <div className="pt-1 flex items-center gap-2 text-xs text-[#77766C]">
-                  <ShieldCheck className="w-4 h-4 text-[#F15B3B] shrink-0" />
-                  <span>Handcrafted with care by Sawah · Shatterproof acrylic front protection · Handcrafted and assembled with care in Dhaka</span>
-                </div>
+                <p className="text-sm text-[#6B695E] leading-relaxed">
+                  Shatterproof acrylic front, handcrafted in Dhaka. Pay in cash on delivery.
+                </p>
               </div>
             </div>
           </div>
@@ -839,7 +855,7 @@ export const CustomFramePage: React.FC = () => {
             <span className="block font-serif text-xl leading-none text-[#1F211D] tabular-nums">
               {formatPrice(currentTotal)}
             </span>
-            <span className="block text-[10px] font-mono text-[#77766C] uppercase tracking-wider truncate mt-0.5">
+            <span className="block text-[11px] font-mono text-[#6B695E] truncate mt-0.5">
               {frameFinish === 'black' ? 'Black' : 'White'} · {orientation === 'portrait' ? 'Portrait' : 'Landscape'} · {quantity} {quantity === 1 ? 'pc' : 'pcs'}
             </span>
           </div>
@@ -848,18 +864,18 @@ export const CustomFramePage: React.FC = () => {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="min-h-[44px] px-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+              className="min-h-[44px] px-4 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] flex items-center justify-center gap-2 shrink-0 cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" />
-              <span>Upload Photo</span>
+              <span>Choose a photo</span>
             </button>
           ) : mobileStep !== 'adjust' ? (
             <button
               type="button"
               onClick={() => setMobileStep(getNextStudioStep(mobileStep))}
-              className="min-h-[44px] px-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+              className="min-h-[44px] px-4 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] flex items-center justify-center gap-2 shrink-0 cursor-pointer"
             >
-              <span>{mobileStep === 'photo' ? 'Next: Frame' : 'Next: Align & Order'}</span>
+              <span>{mobileStep === 'photo' ? 'Next: frame' : 'Next: position'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           ) : (
@@ -867,9 +883,9 @@ export const CustomFramePage: React.FC = () => {
               type="button"
               onClick={handleAddToBag}
               disabled={isAdding}
-              className="min-h-[44px] px-5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] flex items-center justify-center gap-2 disabled:opacity-50 shrink-0 cursor-pointer"
+              className="min-h-[44px] px-5 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] flex items-center justify-center gap-2 disabled:opacity-50 shrink-0 cursor-pointer"
             >
-              <span>{isAdding ? 'Preparing...' : 'Add to Bag'}</span>
+              <span>{isAdding ? (uploadStatus === 'uploading' ? 'Saving photo…' : 'Preparing…') : 'Add to bag'}</span>
             </button>
           )}
         </div>
@@ -878,8 +894,10 @@ export const CustomFramePage: React.FC = () => {
       {/* Inspect Large View Modal */}
       {inspectModalOpen && imageSrc && (
         <div
+          ref={inspectRef}
           role="dialog"
           aria-modal="true"
+          aria-label="Large preview"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-black/60 backdrop-blur-sm"
           onClick={() => setInspectModalOpen(false)}
         >
@@ -891,17 +909,14 @@ export const CustomFramePage: React.FC = () => {
               type="button"
               onClick={() => setInspectModalOpen(false)}
               aria-label="Close inspection preview"
-              className="absolute top-3 right-3 w-11 h-11 flex items-center justify-center text-[#77766C] hover:text-[#1F211D] cursor-pointer"
+              className="absolute top-3 right-3 w-11 h-11 flex items-center justify-center text-[#6B695E] hover:text-[#1F211D] cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div className="text-center mb-4 sm:mb-6 pt-2">
-              <span className="index-label text-[#77766C] block">
-                STUDIO INSPECTION PREVIEW
-              </span>
               <h3 className="font-serif text-xl sm:text-2xl font-normal text-[#1F211D] mt-1">
-                Custom A4 Frame · {frameFinish === 'black' ? 'Matte Black' : 'Studio White'}
+                {frameFinish === 'black' ? 'Matte black' : 'Studio white'} A4 frame
               </h3>
             </div>
 
@@ -923,9 +938,9 @@ export const CustomFramePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setInspectModalOpen(false)}
-                className="min-h-[44px] px-6 py-3 bg-[#1F211D] text-white text-xs font-semibold uppercase tracking-wider rounded-[2px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
+                className="min-h-[44px] px-6 py-3 bg-[#1F211D] text-white text-sm font-semibold rounded-[2px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
               >
-                Continue Customizing
+                Back to editing
               </button>
             </div>
           </div>

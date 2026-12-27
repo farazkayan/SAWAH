@@ -10,9 +10,9 @@ export interface CustomFrameStep {
 }
 
 export const CUSTOM_FRAME_STEPS: readonly CustomFrameStep[] = [
-  { id: 'photo', index: 0, label: 'Select Photo', shortLabel: '01. Photo' },
-  { id: 'frame', index: 1, label: 'Frame Style', shortLabel: '02. Frame' },
-  { id: 'adjust', index: 2, label: 'Align & Order', shortLabel: '03. Order' },
+  { id: 'photo', index: 0, label: 'Select Photo', shortLabel: 'Photo' },
+  { id: 'frame', index: 1, label: 'Frame Style', shortLabel: 'Frame' },
+  { id: 'adjust', index: 2, label: 'Align & Order', shortLabel: 'Order' },
 ] as const;
 
 export function getNextStudioStep(current: CustomFrameStepId): CustomFrameStepId {

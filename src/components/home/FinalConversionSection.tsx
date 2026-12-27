@@ -55,12 +55,6 @@ export const FinalConversionSection: React.FC<FinalConversionSectionProps> = ({
           {/* Open Editorial Statement, Founder Pull-Quote & Single Primary CTA */}
           <ScrollStaggerGroup className="lg:col-span-7 space-y-6 sm:space-y-8 order-2 lg:order-1">
             <div className="space-y-4 sm:space-y-5">
-              <ScrollStaggerItem distance={12}>
-                <p className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#6B695E]">
-                  The SAWAH Studio · Dhaka
-                </p>
-              </ScrollStaggerItem>
-
               <ScrollStaggerItem distance={16}>
                 <h2
                   id="final-conversion-heading"
@@ -75,8 +69,8 @@ export const FinalConversionSection: React.FC<FinalConversionSectionProps> = ({
                   <blockquote className="font-serif italic text-lg sm:text-[22px] text-[#1F211D]/85 leading-[1.5]">
                     “{founderQuote}”
                   </blockquote>
-                  <figcaption className="text-[11px] font-mono tracking-[0.14em] uppercase text-[#6B695E]">
-                    — Founders’ Note · Dhaka Studio
+                  <figcaption className="text-sm text-[#6B695E]">
+                    The founders of SAWAH
                   </figcaption>
                 </figure>
               </ScrollStaggerItem>
@@ -86,14 +80,13 @@ export const FinalConversionSection: React.FC<FinalConversionSectionProps> = ({
               <div className="pt-2 sm:pt-3 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-4 sm:gap-6">
                 <Link
                   href="/custom-frame"
-                  className="min-h-[48px] justify-center px-8 py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all inline-flex items-center gap-2.5 cursor-pointer whitespace-nowrap"
+                  className="min-h-[48px] justify-center px-8 py-4 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all inline-flex items-center gap-2.5 cursor-pointer whitespace-nowrap"
                 >
-                  <span>Create Your Frame</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span>Frame your photo</span>
                 </Link>
 
-                <p className="text-[11px] font-mono text-[#6B695E] tabular-nums text-center sm:text-left">
-                  From ৳499 · 210 × 297 mm ISO A4 · Ready to hang
+                <p className="text-sm text-[#6B695E] tabular-nums text-center sm:text-left">
+                  From ৳499, print included
                 </p>
               </div>
             </ScrollStaggerItem>
@@ -168,8 +161,8 @@ export const FinalConversionSection: React.FC<FinalConversionSectionProps> = ({
               </m.div>
             </div>
 
-            <span className="mt-3 w-full max-w-[320px] sm:max-w-[370px] text-right text-[10px] font-mono tracking-[0.16em] uppercase text-[#6B695E] tabular-nums block">
-              Matte Charcoal · 210 × 297 mm
+            <span className="mt-3 w-full max-w-[320px] sm:max-w-[370px] text-right text-sm text-[#6B695E] tabular-nums block">
+              Matte black, A4
             </span>
           </ScrollReveal>
         </div>

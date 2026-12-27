@@ -88,10 +88,10 @@ const CookiePolicyPage = React.lazy(() =>
 );
 
 class RouteErrorBoundary extends React.Component<
-  { children: React.ReactNode },
+  { children: React.ReactNode; resetKey: string },
   { hasError: boolean }
 > {
-  constructor(props: { children: React.ReactNode }) {
+  constructor(props: { children: React.ReactNode; resetKey: string }) {
     super(props);
     this.state = { hasError: false };
   }
@@ -100,11 +100,17 @@ class RouteErrorBoundary extends React.Component<
     return { hasError: true };
   }
 
+  componentDidUpdate(prevProps: { resetKey: string }) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
+  }
+
   render() {
     if (this.state.hasError) {
       return (
         <div className="min-h-[60vh] flex flex-col items-center justify-center px-6 py-16 text-center">
-          <p className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#6B695E] mb-3">
+          <p className="text-xs font-mono tracking-[0.18em] uppercase text-[#6B695E] mb-3">
             SAWAH STUDIO
           </p>
           <h1 className="font-serif text-3xl text-[#1F211D] font-normal mb-3">
@@ -131,7 +137,7 @@ function RouteFallback() {
   return (
     <div className="min-h-[55vh] flex flex-col items-center justify-center px-6 py-16 text-center">
       <div className="w-8 h-[1px] bg-[#DED8CC] mb-4 animate-pulse" />
-      <p className="text-[10px] font-mono tracking-[0.2em] uppercase text-[#6B695E]">
+      <p className="text-[11px] font-mono tracking-[0.2em] uppercase text-[#6B695E]">
         Loading Studio View…
       </p>
     </div>
@@ -289,6 +295,18 @@ function RouteSwitch() {
   return <NotFoundPage />;
 }
 
+/** Keyed by path so an error on one page clears as soon as the visitor opens another. */
+function RoutedContent() {
+  const { path } = useRouter();
+  return (
+    <RouteErrorBoundary resetKey={path}>
+      <Suspense fallback={<RouteFallback />}>
+        <RouteSwitch />
+      </Suspense>
+    </RouteErrorBoundary>
+  );
+}
+
 function LazyCartDrawerSlot() {
   const { isCartOpen } = useCart();
   if (!isCartOpen) return null;
@@ -319,18 +337,15 @@ export default function App() {
               <CartProvider>
                 <div className="min-h-screen flex flex-col bg-[#F4F0E8] text-[#1F211D] selection:bg-[#F15B3B]/15 selection:text-[#1F211D] transition-colors duration-200">
                   {/* Top Announcement Bar */}
+                  <a href="#main-content" className="skip-link">Skip to content</a>
                   <AnnouncementBar />
 
                   {/* Sticky Navigation Header with Shop Mega-Menu */}
                   <Header />
 
                   {/* Main Route Content */}
-                  <main className="flex-1">
-                    <RouteErrorBoundary>
-                      <Suspense fallback={<RouteFallback />}>
-                        <RouteSwitch />
-                      </Suspense>
-                    </RouteErrorBoundary>
+                  <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-hidden">
+                    <RoutedContent />
                   </main>
 
                   {/* Shared Cart Drawer Modal (loaded on demand) */}
