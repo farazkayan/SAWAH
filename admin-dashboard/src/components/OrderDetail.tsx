@@ -35,6 +35,25 @@ interface OrderDetailProps {
   onEdit: (order: Order) => void;
 }
 
+/** order_items only stores black or white, so hand-entered orders show the colour typed on the order. */
+function finishLabel(item: any, order: Order): string {
+  return item.product_id === 'manual-frame' ? order.frameColor : item.frame_finish;
+}
+
+/** The customer's chosen framing, in words the person printing can follow. */
+function describeCrop(crop: any): string | null {
+  if (!crop || typeof crop !== 'object') return null;
+  if (crop.fitMode === 'fit') return 'Show the whole photo, no cropping';
+  const x = Math.round(Number(crop.x) || 0);
+  const y = Math.round(Number(crop.y) || 0);
+  const shift = [
+    x !== 0 ? `${Math.abs(x * 2)}% ${x > 0 ? 'right' : 'left'}` : '',
+    y !== 0 ? `${Math.abs(y * 2)}% ${y > 0 ? 'down' : 'up'}` : '',
+  ].filter(Boolean);
+  const zoom = (Number(crop.zoom) || 1).toFixed(2).replace(/0$/, '');
+  return `Fill the frame, zoom ${zoom}×, ${shift.length > 0 ? `photo moved ${shift.join(' and ')}` : 'centred'}`;
+}
+
 export function OrderDetail({ order, isEditing = false, onClose, onEdit }: OrderDetailProps) {
   const [updating, setUpdating] = useState(false);
   const [currentStatus, setCurrentStatus] = useState<OrderStatus>(order.status);
@@ -243,7 +262,14 @@ export function OrderDetail({ order, isEditing = false, onClose, onEdit }: Order
         ? `880${cleanPhone}`
         : `88${cleanPhone}`;
     
-    const message = `Assalamu Alaikum ${order.customerName},\n\nYour *Sawah* order is confirmed! 🌿\n\n📦 Order: *${order.id}*\n🖼 Product: ${order.productType} (${order.frameColor} Frame)\n🎨 Design: ${order.designSelected}\n📍 Delivery: ${order.deliveryMethod}\n🗓 Est. Date: ${formatDate(order.estimatedDeliveryDate)}\n\n💰 Grand Total: ৳${order.grandTotal}\n${order.balanceDue > 0 ? `⚠️ Balance Due: ৳${order.balanceDue}` : '✅ Fully Paid'}\n\nThank you for choosing Sawah. Your order is being packed with care. 🌿`;
+    // Every line of the order, not only the first one
+    const frameLines =
+      orderItems.length > 0
+        ? orderItems.map((item) => `🖼 ${item.product_name || 'A4 Frame'} (${finishLabel(item, order)}) × ${item.quantity}`).join('\n') +
+          (order.createdBy !== 'customer-account' && order.designSelected ? `\n🎨 Design: ${order.designSelected}` : '')
+        : `🖼 Product: ${order.productType} (${order.frameColor} Frame)\n🎨 Design: ${order.designSelected}`;
+
+    const message = `Assalamu Alaikum ${order.customerName},\n\nYour *Sawah* order is confirmed! 🌿\n\n📦 Order: *${order.id}*\n${frameLines}\n📍 Delivery: ${order.deliveryMethod}\n🗓 Est. Date: ${formatDate(order.estimatedDeliveryDate)}\n\n💰 Grand Total: ৳${order.grandTotal}\n${order.balanceDue > 0 ? `⚠️ Balance Due: ৳${order.balanceDue}` : '✅ Fully Paid'}\n\nThank you for choosing Sawah. Your order is being packed with care. 🌿`;
     
     const url = `https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(message)}`;
     const anchor = document.createElement('a');
@@ -344,7 +370,7 @@ export function OrderDetail({ order, isEditing = false, onClose, onEdit }: Order
                 <tr>
                   <td>
                     <b>${escapeHtml(item.product_name)}</b><br>
-                    <span style="font-size: 12px; color: #666;">Finish: ${escapeHtml(item.frame_finish)} | Orientation: ${escapeHtml(item.orientation)} | Qty: ${escapeHtml(item.quantity)}</span>
+                    <span style="font-size: 12px; color: #666;">Finish: ${escapeHtml(finishLabel(item, order))} | Orientation: ${escapeHtml(item.orientation)} | Qty: ${escapeHtml(item.quantity)}</span>
                   </td>
                   <td style="text-align: right;">৳${escapeHtml(lineTotal)}</td>
                 </tr>`;
@@ -657,11 +683,21 @@ export function OrderDetail({ order, isEditing = false, onClose, onEdit }: Order
                       <div>
                         <p className="font-bold text-sm text-sawah-cream">{item.product_name}</p>
                         <p className="text-xs text-sawah-muted mt-0.5">
-                          Finish: <span className="text-sawah-cream font-medium capitalize">{item.frame_finish}</span> · Orientation: <span className="text-sawah-cream font-medium capitalize">{item.orientation}</span>
+                          Finish: <span className="text-sawah-cream font-medium capitalize">{finishLabel(item, order)}</span> · Orientation: <span className="text-sawah-cream font-medium capitalize">{item.orientation}</span>
                         </p>
                         <p className="text-xs text-sawah-muted mt-0.5">
                           Quantity: <span className="font-bold text-sawah-cream">× {item.quantity}</span> · ৳{item.unit_price} each
                         </p>
+                        {item.is_custom_frame && describeCrop(item.custom_crop) && (
+                          <p className="text-xs text-sawah-muted mt-0.5">
+                            Crop: <span className="text-sawah-cream font-medium">{describeCrop(item.custom_crop)}</span>
+                          </p>
+                        )}
+                        {item.is_custom_frame && !item.custom_artwork_id && (
+                          <p className="text-xs text-sawah-warning mt-1 font-medium">
+                            No print photo was saved. Ask the customer to send it on WhatsApp.
+                          </p>
+                        )}
                       </div>
                     </div>
 

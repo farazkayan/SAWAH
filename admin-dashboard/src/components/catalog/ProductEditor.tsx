@@ -13,6 +13,7 @@ import {
 } from '../../lib/catalog';
 import { ProductImageManager } from './ProductImageManager';
 import { showToast } from '../../lib/toast';
+import { FIRST_FRAME_PRICE } from '../../lib/pricing';
 import { ArrowLeft, Save, Loader2, Sparkles, ExternalLink, FileCode2 } from 'lucide-react';
 import { StagedImportBanner } from './StagedImportBanner';
 import { ProductComposeModal } from './ProductComposeModal';
@@ -53,7 +54,6 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
   const [slug, setSlug] = useState('');
   const [tagline, setTagline] = useState('');
   const [description, setDescription] = useState('');
-  const [basePrice, setBasePrice] = useState(499);
   const [status, setStatus] = useState<CatalogStatus>('draft');
   const [dimensions, setDimensions] = useState('210 × 297 mm');
   const [finish, setFinish] = useState<FrameFinish>('black');
@@ -77,7 +77,6 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
     setSlugManuallyEdited(false);
     setTagline('');
     setDescription('');
-    setBasePrice(499);
     setStatus('draft');
     setDimensions('210 × 297 mm');
     setFinish('black');
@@ -100,7 +99,6 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
     setSlugManuallyEdited(Boolean(item.slug));
     setTagline(item.tagline || '');
     setDescription(item.description || '');
-    setBasePrice(item.base_price || 499);
     setStatus(item.status || 'draft');
     setDimensions(item.dimensions || '210 × 297 mm');
     setFinish(item.finish || 'black');
@@ -151,7 +149,6 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
             setSlugManuallyEdited(true);
             setTagline(prod.tagline || '');
             setDescription(prod.description || '');
-            setBasePrice(prod.base_price ?? 499);
             setStatus(prod.status);
             setDimensions(prod.dimensions || '');
             setFinish(prod.finish || 'black');
@@ -223,7 +220,7 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
         slug: finalSlug,
         tagline: tagline.trim() || null,
         description: description.trim(),
-        base_price: Math.max(0, Math.floor(basePrice)),
+        base_price: FIRST_FRAME_PRICE,
         status,
         dimensions: dimensions.trim() || (orientation === 'landscape' ? '297 × 210 mm' : '210 × 297 mm'),
         finish,
@@ -273,7 +270,7 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
         slug: slug.trim(),
         tagline: tagline.trim() || null,
         description: description.trim(),
-        base_price: Math.max(0, Math.floor(basePrice)),
+        base_price: FIRST_FRAME_PRICE,
         status,
         dimensions: dimensions.trim() || (orientation === 'landscape' ? '297 × 210 mm' : '210 × 297 mm'),
         finish,
@@ -442,15 +439,12 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({
                   min="0"
                   step="1"
                   required
-                  value={basePrice}
-                  onChange={(e) => {
-                    const parsed = parseInt(e.target.value, 10);
-                    setBasePrice(Number.isFinite(parsed) ? Math.max(0, parsed) : 0);
-                  }}
-                  className="input-field font-mono"
+                  value={FIRST_FRAME_PRICE}
+                  readOnly
+                  className="input-field font-mono read-only:opacity-60"
                 />
                 <span className="text-[10px] text-sawah-muted mt-1 block">
-                  Standard Sawah frame price (1 pc = ৳499)
+                  Checkout charges this for every design: ৳499 for the first frame, ৳400 for each extra one.
                 </span>
               </div>
             </div>

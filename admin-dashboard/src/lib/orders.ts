@@ -213,6 +213,25 @@ export async function updateOrder(orderId: string, orderData: Partial<Order>): P
       .eq('id', orderId);
 
     if (error) throw error;
+
+    // Orders entered by hand have one summary line. Keep it in step so receipts match the order.
+    const itemUpdates: Record<string, unknown> = {};
+    if (sanitizedData.quantity !== undefined) itemUpdates.quantity = sanitizedData.quantity;
+    if (sanitizedData.unitPrice !== undefined) itemUpdates.unit_price = sanitizedData.unitPrice;
+    if (sanitizedData.totalPrice !== undefined) itemUpdates.total_price = sanitizedData.totalPrice;
+    if (sanitizedData.productType !== undefined) itemUpdates.product_name = sanitizedData.productType;
+    if (sanitizedData.designSelected !== undefined) itemUpdates.design_selected = sanitizedData.designSelected;
+    if (sanitizedData.frameColor !== undefined) {
+      itemUpdates.frame_finish = sanitizedData.frameColor.toLowerCase().includes('white') ? 'white' : 'black';
+    }
+    if (Object.keys(itemUpdates).length > 0) {
+      const { error: itemError } = await supabase
+        .from('order_items')
+        .update(itemUpdates)
+        .eq('order_id', orderId)
+        .eq('product_id', 'manual-frame');
+      if (itemError) throw itemError;
+    }
   }
 
   // Update in-memory and local cache immediately and notify subscribers
@@ -268,6 +287,23 @@ let ordersPollInterval: ReturnType<typeof setInterval> | null = null;
 let isFetchingOrders = false;
 let pendingOrdersRefresh = false;
 
+/** The API returns at most 1,000 rows per request, so read page by page or totals would silently stop growing. */
+async function fetchAllOrderRows(): Promise<{ data: any[] | null; error: { message: string } | null }> {
+  const pageSize = 1000;
+  const rows: any[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from('orders')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, from + pageSize - 1);
+    if (error || !data) return { data: null, error };
+    rows.push(...data);
+    if (data.length < pageSize) return { data: rows, error: null };
+  }
+}
+
 export async function fetchAllOrders(): Promise<Order[]> {
   if (isFetchingOrders) {
     pendingOrdersRefresh = true;
@@ -277,10 +313,7 @@ export async function fetchAllOrders(): Promise<Order[]> {
   isFetchingOrders = true;
   try {
     if (isSupabaseConfigured()) {
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const { data, error } = await fetchAllOrderRows();
 
       if (!error && data) {
         const mapped = data.map(mapDbRowToOrder);

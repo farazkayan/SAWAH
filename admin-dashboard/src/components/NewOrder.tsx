@@ -13,6 +13,7 @@ import { Package, User, MapPin, Truck, DollarSign, Save, Search, Sparkles } from
 import { toast } from '../lib/toast';
 import { Order, PaymentStatus } from '../types';
 import { normalizeOrderPayment } from '../lib/order-analytics';
+import { computeOrderSubtotal, normalizePhone, suggestDeliveryCharge } from '../lib/pricing';
 
 interface NewOrderProps {
   onSuccess: () => void;
@@ -36,6 +37,10 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
       }
     };
   }, []);
+
+  // The delivery charge follows the storefront rule until someone types their own
+  const standardDeliveryRef = useRef(70);
+  const deliveryEditedRef = useRef(false);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -64,6 +69,7 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
           setProductTypes(settings.productTypes || STATIC_PRODUCT_TYPES);
           setFrameColors(settings.frameColors || STATIC_FRAME_COLORS);
           setPackagingItems(settings.packagingItems || []);
+          standardDeliveryRef.current = settings.defaultDeliveryCharge ?? 70;
           setFormData(prev => ({
             ...prev,
             unitPrice: settings.defaultUnitPrice ?? 499,
@@ -120,7 +126,7 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
   };
 
   // Derived Values
-  const totalPrice = formData.quantity * formData.unitPrice;
+  const { gross, bundleSavings, totalPrice } = computeOrderSubtotal(formData.quantity, formData.unitPrice);
   const grandTotal = totalPrice + formData.deliveryCharge;
   const normalizedPayment = normalizeOrderPayment(
     grandTotal,
@@ -136,6 +142,8 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
       const packagingChecklist = new Array(packagingItems.length).fill(false);
       const newOrder = await createOrder({
         ...formData,
+        phone: normalizePhone(formData.phone),
+        bundleSavings,
         paymentStatus: normalizedPayment.paymentStatus,
         amountReceived: normalizedPayment.amountReceived,
         totalPrice,
@@ -187,7 +195,7 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
     if (name === 'paymentStatus') {
       const nextStatus = value as PaymentStatus;
       setFormData(prev => {
-        const nextGrandTotal = prev.quantity * prev.unitPrice + prev.deliveryCharge;
+        const nextGrandTotal = computeOrderSubtotal(prev.quantity, prev.unitPrice).totalPrice + prev.deliveryCharge;
         const synced = normalizeOrderPayment(nextGrandTotal, nextStatus, prev.amountReceived);
         return {
           ...prev,
@@ -213,9 +221,15 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
           ? 1
           : 0;
 
+      if (name === 'deliveryCharge') deliveryEditedRef.current = true;
+
       setFormData(prev => {
         const next = { ...prev, [name]: safeNum };
-        const nextGrandTotal = next.quantity * next.unitPrice + next.deliveryCharge;
+        const nextSubtotal = computeOrderSubtotal(next.quantity, next.unitPrice).totalPrice;
+        if (!deliveryEditedRef.current) {
+          next.deliveryCharge = suggestDeliveryCharge(nextSubtotal, next.district, standardDeliveryRef.current);
+        }
+        const nextGrandTotal = nextSubtotal + next.deliveryCharge;
 
         if (name === 'amountReceived') {
           let nextStatus: PaymentStatus = 'Unpaid';
@@ -236,10 +250,15 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
       return;
     }
 
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFormData(prev => {
+      const next = { ...prev, [name]: value };
+      if (name === 'district' && !deliveryEditedRef.current) {
+        const subtotal = computeOrderSubtotal(next.quantity, next.unitPrice).totalPrice;
+        next.deliveryCharge = suggestDeliveryCharge(subtotal, value, standardDeliveryRef.current);
+        if (next.paymentStatus === 'Paid') next.amountReceived = subtotal + next.deliveryCharge;
+      }
+      return next;
+    });
   };
 
   if (success) {
@@ -492,8 +511,14 @@ export function NewOrder({ onSuccess }: NewOrderProps) {
           <div className="space-y-4">
             <div className="flex justify-between items-center text-sm">
               <span className="text-sawah-muted tracking-wide uppercase text-[10px]">Subtotal (Qty × {formData.unitPrice})</span>
-              <span className="font-bold tracking-wider">৳{totalPrice}</span>
+              <span className="font-bold tracking-wider">৳{gross}</span>
             </div>
+            {bundleSavings > 0 && (
+              <div className="flex justify-between items-center text-sm text-sawah-success">
+                <span className="tracking-wide uppercase text-[10px]">Bundle price (৳400 per extra frame)</span>
+                <span className="font-bold tracking-wider">−৳{bundleSavings}</span>
+              </div>
+            )}
             <div className="flex justify-between items-center text-sm">
               <span className="text-sawah-muted tracking-wide uppercase text-[10px]">Delivery Charge</span>
               <span className="font-bold tracking-wider">৳{formData.deliveryCharge}</span>
