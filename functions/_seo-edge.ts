@@ -498,7 +498,8 @@ export function buildProductEdgeSeoPayload(
   mediaWorkerBase: string = DEFAULT_MEDIA_WORKER_URL
 ): EdgeSeoPayload {
   const canonicalUrl = `${EDGE_SITE_URL}/products/${product.slug}`;
-  const price = Number(product.base_price ?? product.price ?? 499) || 499;
+  // Every frame sells at the one standard price, whatever an older catalogue row says
+  const price = 499;
   const orientation =
     product.orientation === 'landscape' ||
     (product.dimensions && product.dimensions.trim().startsWith('297'))

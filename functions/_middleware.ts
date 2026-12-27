@@ -7,6 +7,8 @@ import {
   shouldBypassEdgeSeo,
 } from './_seo-edge';
 
+import { applySecurityHeaders } from './_security-headers';
+
 interface PagesContext {
   request: Request;
   env: EdgeEnv;
@@ -60,6 +62,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
   if (!HTMLRewriterCtor) {
     const headers = new Headers(originResponse.headers);
     if (seo.cacheControl) headers.set('Cache-Control', seo.cacheControl);
+    applySecurityHeaders(headers);
     return new Response(originResponse.body, {
       status: seo.status,
       headers,
@@ -168,6 +171,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     headers.set('Cache-Control', seo.cacheControl);
   }
   headers.set('X-Sawah-Edge-SEO', '1');
+  applySecurityHeaders(headers);
 
   return new Response(transformed.body, {
     status: seo.status,
