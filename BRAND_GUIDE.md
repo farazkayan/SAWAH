@@ -46,7 +46,7 @@ Sawah is an independent business run by two founders in Dhaka, Bangladesh. We st
   - 5 Frames: ৳2,099 (Save ৳396)
   - *No upper limit of 4 frames exists.*
 - **Custom Photo Framing**: Complimentary. The same formula applies whether buying a standard frame or personalizing with a personal photo.
-- **Delivery**: Calculated separately at checkout (Dhaka standard ৳120 / express ৳250; Outside Dhaka standard ৳220 / express ৳380; Free Dhaka standard delivery on orders over ৳5,000).
+- **Delivery**: Calculated separately at checkout (Dhaka only, ৳70 standard; free on orders of ৳5,000 or more).
 
 ---
 
@@ -62,7 +62,7 @@ The signature visual language is **THE FRAME INDEX** — a disciplined visual sy
 2. **The Index Label**:
    - Precise, functional typographic labels inspired by archive prints:
      `SAWAH / A4 FRAME`, `BLACK / PORTRAIT`, `WHITE / LANDSCAPE`, `YOUR PHOTO / YOUR FRAME`, `FRAME 01`.
-   - Small, restrained tracking (`text-[10px]` to `text-[12px]`, `tracking-[0.14em]`, uppercase).
+   - On the website, labels are Manrope in sentence case at 12px or larger, so they stay readable on phones. Uppercase, widely tracked labels are kept for print and the homepage marquee.
 3. **The Crop**:
    - Asymmetric, art-directed compositions where frames intersect or extend into layout zones.
    - Clean rectangular geometry — frames are rectangular; zero pill badges, zero floating blobs.

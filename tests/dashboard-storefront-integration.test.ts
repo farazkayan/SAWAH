@@ -30,7 +30,7 @@ import type { Order } from '../admin-dashboard/src/types';
 const ROOT = process.cwd();
 
 function readRepoFile(relPath: string): string {
-  return fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+  return fs.readFileSync(path.join(ROOT, relPath), 'utf8').replace(/\r\n/g, '\n');
 }
 
 describe('Dashboard <-> Storefront Integration: Order Pricing & Bundle Preservation', () => {

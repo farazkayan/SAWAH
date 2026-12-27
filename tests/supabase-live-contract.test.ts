@@ -81,7 +81,8 @@ test('Database migration: verifies RLS policies and atomic procedures in schema 
 
 test('Stage 1 Migration: verifies customer order tracking, security hardening, and status history schema', () => {
   const schemaPath = resolve(process.cwd(), 'supabase/migrations/20261031010000_customer_order_tracking.sql');
-  const sql = readFileSync(schemaPath, 'utf-8');
+  // Windows checkouts use CRLF; the assertions below span lines
+  const sql = readFileSync(schemaPath, 'utf-8').replace(/\r\n/g, '\n');
 
   // 1. Constraint update
   assert.ok(

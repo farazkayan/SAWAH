@@ -140,7 +140,7 @@ describe('SAWAH Homepage Scroll Motion System', () => {
       );
 
       assert.ok(html.includes('ART THAT FEELS LIKE HOME'));
-      assert.ok(html.includes('Curated Collections.'));
+      assert.ok(html.includes('Sets that hang together'));
       assert.ok(html.includes('Make something'));
       assert.ok(html.includes('Give your memories'));
     });

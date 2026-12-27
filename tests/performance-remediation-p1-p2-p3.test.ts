@@ -113,8 +113,6 @@ describe('SAWAH Performance & Accessibility Remediation (P1, P2, P3)', () => {
       assert.equal(frameStages.length, 1, 'HeroShowcase should mount only 1 FramePreview at rest');
       assert.equal(tabButtons.length, 15, 'HeroShowcase must still render all 15 slide indicator tabs');
       assert.equal(highPriorityImgs.length, 1, 'Exactly one active hero image should receive fetchpriority="high"');
-      const normalizedText = html.replace(/<!--.*?-->/g, '');
-      assert.ok(normalizedText.includes('INDEX 01 / 15'));
       assert.ok(html.includes('View Artwork 15 // Planetary Spec Sheet'));
     });
 

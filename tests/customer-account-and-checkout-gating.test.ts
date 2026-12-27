@@ -121,15 +121,15 @@ test('Stage 4 Checkout Gating: CheckoutPage enforces auth and email confirmation
 
   // 3. UI banners and disabled button states
   assert.ok(
-    checkoutCode.includes('Customer Account Required'),
+    checkoutCode.includes('Sign in to place your order'),
     'Checkout UI must render banner when user is not signed in'
   );
   assert.ok(
-    checkoutCode.includes('Email Verification Required'),
+    checkoutCode.includes('Confirm your email to place your order'),
     'Checkout UI must render warning banner when email is not confirmed'
   );
   assert.ok(
-    checkoutCode.includes('Verify Email to Place Order'),
+    checkoutCode.includes('Confirm your email to order'),
     'Submit button must be disabled with verification message when email is unverified'
   );
 });
