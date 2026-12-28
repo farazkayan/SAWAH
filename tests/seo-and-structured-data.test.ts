@@ -36,11 +36,9 @@ describe('SAWAH — Comprehensive Technical SEO & Structured Data Verification',
       assert.match(content, /Allow:\s*\/products\//);
     });
 
-    it('verifies public/robots.txt excludes admin portals while allowing noindex tag discovery on transactional routes', () => {
+    it('verifies public/robots.txt names no admin address and allows noindex tag discovery on transactional routes', () => {
       const content = fs.readFileSync(robotsPath, 'utf-8');
-      assert.match(content, /Disallow:\s*\/admin/);
-      assert.match(content, /Disallow:\s*\/admin-dashboard\//);
-      assert.match(content, /Disallow:\s*\/dashboard/);
+      assert.doesNotMatch(content, /admin|dashboard/i);
       // Ensure transactional routes are NOT blocked in robots.txt so Googlebot can discover their noindex meta tag
       assert.strictEqual(content.includes('Disallow: /checkout'), false);
       assert.strictEqual(content.includes('Disallow: /account'), false);

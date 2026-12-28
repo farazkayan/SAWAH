@@ -31,11 +31,5 @@ Allow: /delivery
 Allow: /faq
 Allow: /contact
 
-# Internal management portals
-Disallow: /admin
-Disallow: /admin/
-Disallow: /admin-dashboard/
-Disallow: /dashboard
-
 # Sitemaps
 Sitemap: https://sawah.farazkh.dev/sitemap.xml

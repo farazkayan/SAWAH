@@ -4,14 +4,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { SECURITY_HEADERS, applySecurityHeaders } from '../functions/_security-headers';
+import { resolveEdgeSeoForRequest, shouldBypassEdgeSeo } from '../functions/_seo-edge';
 
 const read = (file: string) =>
   fs.readFileSync(path.resolve(process.cwd(), file), 'utf8').replace(/\r\n/g, '\n');
 
-const headerBlock = (route: string): Record<string, string> => {
-  const lines = read('public/_headers').split('\n');
+const headerBlock = (route: string, file = 'public/_headers'): Record<string, string> => {
+  const lines = read(file).split('\n');
   const start = lines.indexOf(route);
-  assert.ok(start >= 0, `public/_headers has no ${route} block`);
+  assert.ok(start >= 0, `${file} has no ${route} block`);
   const block: Record<string, string> = {};
   for (const line of lines.slice(start + 1)) {
     if (!line.startsWith('  ')) break;
@@ -53,9 +54,31 @@ describe('Security headers', () => {
     assert.match(csp, /connect-src [^;]*https:\/\/\*\.supabase\.co wss:\/\/\*\.supabase\.co/);
   });
 
-  it('keep the admin dashboard out of caches and search results', () => {
-    const adminHeaders = headerBlock('/admin-dashboard/*');
-    assert.equal(adminHeaders['Cache-Control'], 'no-store');
-    assert.match(adminHeaders['X-Robots-Tag'], /noindex/);
+  it('protect the separate admin site and keep it out of search results', () => {
+    const admin = headerBlock('/*', 'admin-dashboard/public/_headers');
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+      if (name !== 'Content-Security-Policy') assert.equal(admin[name], value, name);
+    }
+    assert.match(admin['Content-Security-Policy'], /frame-ancestors 'none'/);
+    assert.match(admin['Content-Security-Policy'], /connect-src [^;]*https:\/\/\*\.supabase\.co wss:\/\/\*\.supabase\.co/);
+    assert.doesNotMatch(admin['Content-Security-Policy'], /script-src [^;]*('unsafe-inline'|'unsafe-eval')/);
+    assert.match(admin['X-Robots-Tag'], /noindex/);
+  });
+});
+
+describe('The admin dashboard lives only on its own subdomain', () => {
+  it('is not built into, routed by or named on the storefront', () => {
+    for (const file of ['vite.config.ts', 'src/App.tsx', 'public/_headers', 'public/robots.txt', 'public/sitemap.xml']) {
+      assert.doesNotMatch(read(file), /\/admin|admin-dashboard|'\/dashboard'/, file);
+    }
+  });
+
+  it('returns a real 404 at the old addresses', async () => {
+    for (const route of ['/admin-dashboard/', '/admin-dashboard', '/admin-dashboard/index.html', '/admin', '/dashboard']) {
+      assert.equal(shouldBypassEdgeSeo(route), false, route);
+      const seo = await resolveEdgeSeoForRequest(route, '', {});
+      assert.equal(seo.status, 404, route);
+      assert.equal(seo.robots, 'noindex, nofollow', route);
+    }
   });
 });

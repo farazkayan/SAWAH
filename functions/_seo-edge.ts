@@ -348,7 +348,7 @@ export function getEdgeAliasRedirect(rawPath: string): string | null {
 }
 
 /**
- * Returns true if the request path is a static file, discovery resource, or admin path
+ * Returns true if the request path is a static file or discovery resource
  * that should bypass HTML SEO middleware completely.
  */
 export function shouldBypassEdgeSeo(pathname: string): boolean {
@@ -361,7 +361,6 @@ export function shouldBypassEdgeSeo(pathname: string): boolean {
     lower.startsWith('/.well-known/') ||
     lower.startsWith('/assets/') ||
     lower.startsWith('/images/') ||
-    lower.startsWith('/admin-dashboard') ||
     lower.startsWith('/api/')
   ) {
     return true;
@@ -377,9 +376,7 @@ export function isPrivateNoindexRoute(rawPath: string): boolean {
     clean === '/checkout' ||
     clean === '/account' ||
     clean.startsWith('/account/') ||
-    clean.startsWith('/order-confirmation/') ||
-    clean === '/admin' ||
-    clean === '/dashboard'
+    clean.startsWith('/order-confirmation/')
   );
 }
 
