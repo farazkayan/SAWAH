@@ -2,6 +2,7 @@
  * Security headers for HTML produced by the Pages middleware. Cloudflare does not apply
  * public/_headers to responses a Function creates, so both places carry the same values.
  * tests/security-headers.test.ts fails if they drift apart.
+ * The admin dashboard is a separate site with its own admin-dashboard/public/_headers.
  */
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -9,14 +10,13 @@ export const CONTENT_SECURITY_POLICY = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  // 'wasm-unsafe-eval' lets the admin PDF importer (pdf.js) run its WebAssembly decoders. It does not allow eval().
-  "script-src 'self' 'wasm-unsafe-eval' https://www.googletagmanager.com https://static.cloudflareinsights.com",
+  "script-src 'self' https://www.googletagmanager.com https://static.cloudflareinsights.com",
   "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  "connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://*.workers.dev https://*.backblazeb2.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://cloudflareinsights.com https://cdn.jsdelivr.net",
+  "connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://*.workers.dev https://*.backblazeb2.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://cloudflareinsights.com",
   "frame-src 'self'",
   "manifest-src 'self'",
   "upgrade-insecure-requests",

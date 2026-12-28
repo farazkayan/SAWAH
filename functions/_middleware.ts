@@ -21,7 +21,7 @@ interface PagesContext {
  * 2. Injects route-accurate <title>, <meta description>, <link rel="canonical">, robots, Open Graph,
  *    Twitter Cards, JSON-LD structured data, and LCP image preload into the initial HTML response.
  * 3. Returns genuine HTTP 404 + noindex on nonexistent routes and unpublished/missing product or collection slugs.
- * 4. Completely bypasses static assets, /llms.txt, /.well-known/*, /robots.txt, /sitemap.xml, and /admin-dashboard.
+ * 4. Completely bypasses static assets, /llms.txt, /.well-known/*, /robots.txt, and /sitemap.xml.
  */
 export async function onRequest(context: PagesContext): Promise<Response> {
   const { request, env } = context;

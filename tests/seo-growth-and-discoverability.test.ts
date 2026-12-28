@@ -197,7 +197,6 @@ describe('SAWAH SEO Growth & Organic Discoverability Suite', () => {
         '/sitemap.xml',
         '/assets/index-123.js',
         '/images/products/a4-black-portrait.webp',
-        '/admin-dashboard/',
       ]) {
         assert.equal(shouldBypassEdgeSeo(p), true, `Expected edge SEO bypass for ${p}`);
       }

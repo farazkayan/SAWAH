@@ -11,14 +11,6 @@ export default defineConfig(() => {
         '@': path.resolve(import.meta.dirname ?? '.'),
       },
     },
-    build: {
-      rollupOptions: {
-        input: {
-          main: path.resolve(import.meta.dirname ?? '.', 'index.html'),
-          admin: path.resolve(import.meta.dirname ?? '.', 'admin-dashboard/index.html'),
-        },
-      },
-    },
     server: {
       host: '0.0.0.0',
       port: 3000,
