@@ -5,6 +5,7 @@ import { Link } from '../../context/RouterContext';
 import { formatPrice } from '../../utils/pricing';
 import { ProductMedia } from '../ui/ProductMedia';
 import { CollectionCoverMedia } from '../ui/CollectionCoverMedia';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { Search, X } from 'lucide-react';
 
 interface SearchModalProps {
@@ -16,6 +17,8 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<CatalogListing[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, isOpen);
 
   useEffect(() => {
     if (isOpen) {
@@ -67,12 +70,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl bg-[#F4F0E8] border border-[#DED8CC] shadow-2xl p-4 sm:p-6 relative max-h-[82dvh] flex flex-col rounded-[2px]"
+        ref={dialogRef}
+        className="focus:outline-hidden w-full max-w-xl bg-[#F4F0E8] border border-[#DED8CC] shadow-2xl p-4 sm:p-6 relative max-h-[82dvh] flex flex-col rounded-[2px]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Prominent input */}
         <div className="flex items-center gap-2.5 border-b border-[#DED8CC] pb-2.5">
-          <Search className="w-4 h-4 text-[#77766C] shrink-0" />
+          <Search className="w-4 h-4 text-[#6B695E] shrink-0" />
           <input
             ref={inputRef}
             type="search"
@@ -80,13 +84,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search collections or individual frames..."
-            className="w-full bg-transparent text-base text-[#1F211D] placeholder:text-[#77766C] focus:outline-hidden font-medium min-h-[40px]"
+            className="w-full bg-transparent text-base text-[#1F211D] placeholder:text-[#6B695E] focus:outline-hidden font-medium min-h-[40px]"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="w-11 h-11 -mr-1.5 flex items-center justify-center text-[#77766C] hover:text-[#1F211D] transition-colors cursor-pointer shrink-0"
+            className="w-11 h-11 -mr-1.5 flex items-center justify-center text-[#6B695E] hover:text-[#1F211D] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -96,8 +100,8 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
         <div className="mt-4 overflow-y-auto flex-1 divide-y divide-[#DED8CC] pr-1">
           {results.length > 0 ? (
             <div className="space-y-1">
-              <span className="index-label text-[#77766C] block pb-2">
-                {query ? `OFFERINGS (${results.length})` : 'CATALOGUE HIGHLIGHTS'}
+              <span className="index-label text-[#6B695E] block pb-2">
+                {query ? `Results (${results.length})` : 'Popular frames'}
               </span>
               {results.map((item) => {
                 const isCollection = item.kind === 'collection';
@@ -130,8 +134,8 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className={`text-[9px] font-mono tracking-wider uppercase px-1 py-0.2 rounded-[1px] ${
-                          isCollection ? 'bg-[#1F211D] text-white' : 'border border-[#DED8CC] text-[#77766C]'
+                        <span className={`text-[11px] font-mono tracking-wider uppercase px-1 py-0.2 rounded-[1px] ${
+                          isCollection ? 'bg-[#1F211D] text-white' : 'border border-[#DED8CC] text-[#6B695E]'
                         }`}>
                           {item.badgeLabel}
                         </span>
@@ -139,7 +143,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
                           {item.title}
                         </h4>
                       </div>
-                      <p className="text-[11px] text-[#77766C] font-mono truncate mt-0.5">
+                      <p className="text-xs text-[#6B695E] font-mono truncate mt-0.5">
                         {item.subtitle}
                       </p>
                     </div>
@@ -148,11 +152,11 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
                         {formatPrice(item.price)}
                       </span>
                       {item.savingsAmount ? (
-                        <span className="text-[10px] text-[#F15B3B] font-mono block">
+                        <span className="text-[11px] text-[#F15B3B] font-mono block">
                           Save {formatPrice(item.savingsAmount)}
                         </span>
                       ) : (
-                        <span className="text-[10px] text-[#77766C] font-mono block">
+                        <span className="text-[11px] text-[#6B695E] font-mono block">
                           (৳400 in bundles)
                         </span>
                       )}
@@ -162,7 +166,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
               })}
             </div>
           ) : (
-            <div className="py-12 text-center text-xs text-[#77766C]">
+            <div className="py-12 text-center text-xs text-[#6B695E]">
               No offerings found matching &ldquo;{query}&rdquo;
             </div>
           )}

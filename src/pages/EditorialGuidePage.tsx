@@ -53,7 +53,7 @@ export const EditorialGuidePage: React.FC<EditorialGuidePageProps> = ({ slug }) 
         <div className="max-w-4xl mx-auto px-4 sm:px-8">
           <nav
             aria-label="Breadcrumb"
-            className="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-[0.12em] text-[#6B695E] mb-5"
+            className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#6B695E] mb-5"
           >
             <Link href="/" className="hover:text-[#1F211D] transition-colors">
               Home
@@ -68,7 +68,7 @@ export const EditorialGuidePage: React.FC<EditorialGuidePageProps> = ({ slug }) 
             </span>
           </nav>
 
-          <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono tracking-[0.14em] uppercase text-[#6B695E] mb-3">
+          <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-[#6B695E] mb-3">
             <span className="text-[#F15B3B] font-semibold">{guide.category}</span>
             <span aria-hidden="true">·</span>
             <span>{guide.readingTime}</span>
@@ -123,7 +123,7 @@ export const EditorialGuidePage: React.FC<EditorialGuidePageProps> = ({ slug }) 
           aria-label="In this guide"
           className="border border-[#DED8CC] bg-[#FAF8F5] p-5 sm:p-6 rounded-[2px] space-y-3"
         >
-          <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#6B695E] block">
+          <span className="text-xs font-mono text-[#6B695E] block">
             In This Guide
           </span>
           <ol className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm">
@@ -133,7 +133,7 @@ export const EditorialGuidePage: React.FC<EditorialGuidePageProps> = ({ slug }) 
                   href={`#${section.id}`}
                   className="text-[#1F211D] hover:text-[#F15B3B] transition-colors inline-flex items-baseline gap-2"
                 >
-                  <span className="font-mono text-[11px] text-[#6B695E]">
+                  <span className="font-mono text-xs text-[#6B695E]">
                     {section.eyebrow.split('/')[0].trim()}.
                   </span>
                   <span>{section.heading}</span>
@@ -151,7 +151,7 @@ export const EditorialGuidePage: React.FC<EditorialGuidePageProps> = ({ slug }) 
               id={section.id}
               className="border-t border-[#DED8CC] pt-10 space-y-4 scroll-mt-24"
             >
-              <p className="text-[11px] font-mono tracking-[0.14em] uppercase text-[#6B695E]">
+              <p className="text-xs font-mono text-[#6B695E]">
                 {section.eyebrow}
               </p>
               <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#1F211D] leading-snug">
@@ -184,7 +184,7 @@ export const EditorialGuidePage: React.FC<EditorialGuidePageProps> = ({ slug }) 
 
               {section.callout && (
                 <div className="border-l-2 border-[#F15B3B] bg-[#FAF8F5] px-5 py-4 space-y-1.5">
-                  <p className="text-xs font-mono uppercase tracking-[0.12em] text-[#1F211D] font-semibold">
+                  <p className="text-xs font-mono text-[#1F211D] font-semibold">
                     {section.callout.title}
                   </p>
                   <p className="text-xs sm:text-sm text-[#1F211D]/80 leading-relaxed">
@@ -199,8 +199,8 @@ export const EditorialGuidePage: React.FC<EditorialGuidePageProps> = ({ slug }) 
         {/* Recommended Next Steps */}
         <section className="border-t border-[#DED8CC] pt-10 space-y-5">
           <div className="space-y-1">
-            <p className="text-[11px] font-mono tracking-[0.16em] uppercase text-[#6B695E]">
-              NEXT STEPS
+            <p className="text-xs font-mono text-[#6B695E]">
+              Next steps
             </p>
             <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#1F211D]">
               Put this guide into practice
@@ -220,7 +220,7 @@ export const EditorialGuidePage: React.FC<EditorialGuidePageProps> = ({ slug }) 
                   </span>
                   <p className="text-xs text-[#6B695E] leading-relaxed">{item.note}</p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.12em] text-[#1F211D]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[#1F211D]">
                   <span>Explore</span>
                   <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
                 </span>
@@ -237,7 +237,7 @@ export const EditorialGuidePage: React.FC<EditorialGuidePageProps> = ({ slug }) 
             </h2>
             <Link
               href="/guides"
-              className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-mono uppercase tracking-[0.12em] text-[#1F211D] hover:text-[#F15B3B] transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-mono text-[#1F211D] hover:text-[#F15B3B] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>All Guides</span>
@@ -249,7 +249,7 @@ export const EditorialGuidePage: React.FC<EditorialGuidePageProps> = ({ slug }) 
               href="/framing-guide"
               className="border border-[#DED8CC] bg-white hover:border-[#1F211D] p-4 rounded-[2px] space-y-1.5 transition-colors"
             >
-              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#6B695E] block">
+              <span className="text-[11px] font-mono text-[#6B695E] block">
                 Technical Reference
               </span>
               <span className="block font-serif text-lg text-[#1F211D]">
@@ -263,7 +263,7 @@ export const EditorialGuidePage: React.FC<EditorialGuidePageProps> = ({ slug }) 
                 href={sibling.path}
                 className="border border-[#DED8CC] bg-white hover:border-[#1F211D] p-4 rounded-[2px] space-y-1.5 transition-colors"
               >
-                <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#6B695E] block">
+                <span className="text-[11px] font-mono text-[#6B695E] block">
                   {sibling.category}
                 </span>
                 <span className="block font-serif text-lg text-[#1F211D]">
@@ -286,7 +286,7 @@ export const EditorialGuidePage: React.FC<EditorialGuidePageProps> = ({ slug }) 
           </div>
           <Link
             href="/custom-frame"
-            className="px-6 min-h-[46px] bg-[#F15B3B] text-white text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#E04F30] transition-colors inline-flex items-center justify-center gap-2 shrink-0"
+            className="px-6 min-h-[46px] bg-[#F15B3B] text-white text-sm font-semibold rounded-[2px] hover:bg-[#E04F30] transition-colors inline-flex items-center justify-center gap-2 shrink-0"
           >
             <Upload className="w-3.5 h-3.5" />
             <span>Open Custom Studio</span>

@@ -10,15 +10,18 @@ import {
 } from '../utils/pricing';
 import { CityZone, DeliverySpeed } from '../types';
 import { submitOrder } from '../services/order-service';
-import { ProductMedia } from '../components/ui/ProductMedia';
+import { FramePreview } from '../components/ui/FramePreview';
+import { PriceBreakdown } from '../components/order/PriceBreakdown';
 import { validateCheckoutFields } from '../utils/mobile-studio';
 import {
   buildOrderLegalConsent,
   cartHasCustomPhotoItems,
   validateCheckoutLegalConsent,
 } from '../utils/legal-consent';
-import { ArrowLeft, AlertCircle, Bookmark, Check, User as UserIcon, AlertTriangle, MapPin, ChevronDown } from 'lucide-react';
+import { ArrowLeft, AlertCircle, Bookmark, User as UserIcon, AlertTriangle, MapPin, ChevronDown } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
+import { createRequestKey } from '../utils/request-key';
+import { isSupabaseConfigured } from '../services/supabase';
 
 export const CheckoutPage: React.FC = () => {
   const { items, subtotal, pricing, totalFrames, clearCart } = useCart();
@@ -58,14 +61,12 @@ export const CheckoutPage: React.FC = () => {
   }, [resendCooldown]);
 
   // Stable idempotency key for the current checkout attempt session
-  const [checkoutAttemptId, setCheckoutAttemptId] = useState<string>(() =>
-    `sw_checkout_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
-  );
+  const [checkoutAttemptId, setCheckoutAttemptId] = useState<string>(() => createRequestKey('sw_checkout'));
 
   // If cart contents change, regenerate attempt key so updated cart gets a fresh key
   const cartFingerprint = items.map((i) => `${i.id}:${i.quantity}`).join(',');
   useEffect(() => {
-    setCheckoutAttemptId(`sw_checkout_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`);
+    setCheckoutAttemptId(createRequestKey('sw_checkout'));
   }, [cartFingerprint]);
 
   // Auto-populate when authenticated customer profile is available
@@ -108,11 +109,11 @@ export const CheckoutPage: React.FC = () => {
       if (error) {
         setVerificationFeedback(`Error: ${error.message}`);
       } else {
-        setVerificationFeedback(`Verification link dispatched to ${user.email}. Check your inbox.`);
+        setVerificationFeedback(`We sent a new link to ${user.email}.`);
         setResendCooldown(60);
       }
     } catch (err: any) {
-      setVerificationFeedback(err?.message || 'Failed to dispatch verification email.');
+      setVerificationFeedback(err?.message || 'We could not send the email. Please try again.');
     }
   };
 
@@ -120,12 +121,12 @@ export const CheckoutPage: React.FC = () => {
     return (
       <div className="max-w-md mx-auto px-5 py-24 text-center">
         <h2 className="font-serif text-3xl font-normal text-[#1F211D]">Your bag is empty</h2>
-        <p className="text-xs text-[#77766C] mt-2">
+        <p className="text-xs text-[#6B695E] mt-2">
           Select a frame before proceeding to checkout.
         </p>
         <Link
           href="/shop"
-          className="mt-6 inline-block px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors"
+          className="mt-6 inline-block px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D]/90 transition-colors"
         >
           Browse Frames
         </Link>
@@ -178,6 +179,17 @@ export const CheckoutPage: React.FC = () => {
           fieldValidation.phoneError ||
           fieldValidation.addressError ||
           'Please check the highlighted delivery details.'
+      );
+      return;
+    }
+
+    // A custom frame without its saved photo cannot be printed, so stop before the order is placed
+    const frameMissingPhoto = isSupabaseConfigured()
+      ? items.find((item) => item.isCustomFrame && !item.customArtworkId)
+      : undefined;
+    if (frameMissingPhoto) {
+      setFormError(
+        `The photo for "${frameMissingPhoto.name}" was not saved. Please remove it from your bag and add it again from the Custom Frame Studio.`
       );
       return;
     }
@@ -264,7 +276,7 @@ export const CheckoutPage: React.FC = () => {
       <div className="mb-4 sm:mb-6">
         <Link
           href="/shop"
-          className="inline-flex items-center gap-1.5 min-h-[40px] text-xs text-[#77766C] hover:text-[#1F211D] transition-colors"
+          className="inline-flex items-center gap-1.5 min-h-[40px] text-xs text-[#6B695E] hover:text-[#1F211D] transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Return to shop</span>
@@ -272,16 +284,11 @@ export const CheckoutPage: React.FC = () => {
       </div>
 
       <div className="border-b border-[#DED8CC] pb-5 sm:pb-6 mb-6 sm:mb-10">
-        <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-1">
-          <span>SAWAH</span>
-          <span className="text-[#F15B3B]">/</span>
-          <span>CHECKOUT</span>
-        </div>
         <h1 className="font-serif text-3xl sm:text-5xl font-normal text-[#1F211D] tracking-tight">
-          Complete Your Order
+          Checkout
         </h1>
-        <p className="text-xs text-[#77766C] mt-1.5">
-          Handcrafted in Dhaka. Cash on Delivery (COD) available throughout Dhaka.
+        <p className="text-[15px] text-[#6B695E] mt-2">
+          Delivered in Dhaka within 3–5 days. You pay in cash when it arrives.
         </p>
       </div>
 
@@ -293,10 +300,10 @@ export const CheckoutPage: React.FC = () => {
           aria-expanded={mobileSummaryOpen}
           className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between text-left cursor-pointer"
         >
-          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#1F211D]">
-            <span>{mobileSummaryOpen ? 'Hide Order Summary' : 'Order Summary'}</span>
-            <span className="text-[#77766C]">({totalFrames} {totalFrames === 1 ? 'frame' : 'frames'})</span>
-            <ChevronDown className={`w-3.5 h-3.5 text-[#77766C] transition-transform ${mobileSummaryOpen ? 'rotate-180' : ''}`} />
+          <div className="flex items-center gap-2 text-sm font-medium text-[#1F211D]">
+            <span>{mobileSummaryOpen ? 'Hide order' : 'Show order'}</span>
+            <span className="text-[#6B695E]">({totalFrames} {totalFrames === 1 ? 'frame' : 'frames'})</span>
+            <ChevronDown className={`w-3.5 h-3.5 text-[#6B695E] transition-transform ${mobileSummaryOpen ? 'rotate-180' : ''}`} />
           </div>
           <span className="font-serif text-xl text-[#1F211D] tabular-nums">
             {formatPrice(finalTotal)}
@@ -304,38 +311,26 @@ export const CheckoutPage: React.FC = () => {
         </button>
 
         {mobileSummaryOpen && (
-          <div className="px-4 pb-4 pt-2 border-t border-[#DED8CC] space-y-3 text-xs">
+          <div className="px-4 pb-4 pt-2 border-t border-[#DED8CC] space-y-3 text-sm">
             <div className="divide-y divide-[#DED8CC]">
               {items.map((item) => (
                 <div key={item.id} className="py-2.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-medium text-[#1F211D] truncate">{item.name}</p>
-                    <p className="text-[11px] font-mono text-[#77766C]">
-                      {item.frameFinish === 'white' ? 'Studio White' : 'Matte Black'} · Qty {item.quantity}
+                    <p className="text-sm text-[#6B695E]">
+                      {item.frameFinish === 'white' ? 'Studio white' : 'Matte black'}, {item.quantity} {item.quantity === 1 ? 'piece' : 'pieces'}
                     </p>
                   </div>
                 </div>
               ))}
             </div>
-            <div className="border-t border-[#DED8CC] pt-2.5 space-y-1.5 text-[#77766C]">
-              <div className="flex justify-between">
-                <span>Frames ({totalFrames} {totalFrames === 1 ? 'piece' : 'pieces'})</span>
-                <span className="font-mono text-[#1F211D]">{formatPrice(subtotal)}</span>
-              </div>
-              {pricing.savings > 0 && (
-                <div className="flex justify-between text-[#F15B3B]">
-                  <span>Bundle Savings</span>
-                  <span className="font-mono font-semibold">−{formatPrice(pricing.savings)}</span>
-                </div>
-              )}
-              <div className="flex justify-between">
-                <span>Delivery (Dhaka)</span>
-                <span className="font-mono text-[#1F211D]">{formatPrice(deliveryFee)}</span>
-              </div>
-              <div className="flex justify-between pt-1.5 border-t border-[#DED8CC] text-[#1F211D] font-semibold">
-                <span>Total Due (COD)</span>
-                <span className="font-mono">{formatPrice(finalTotal)}</span>
-              </div>
+            <div className="border-t border-[#DED8CC] pt-3">
+              <PriceBreakdown
+                pricing={pricing}
+                totalFrames={totalFrames}
+                deliveryFee={deliveryFee}
+                totalLabel="Total"
+              />
             </div>
           </div>
         )}
@@ -344,7 +339,7 @@ export const CheckoutPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
         {/* Left: Form */}
         <div className="lg:col-span-7">
-          <form onSubmit={handleSubmitOrder} noValidate className="space-y-8">
+          <form onSubmit={handleSubmitOrder} noValidate className="space-y-10">
             {formError && (
               <div
                 role="alert"
@@ -360,33 +355,33 @@ export const CheckoutPage: React.FC = () => {
 
             {/* Authentication and Verification Gating Banners */}
             {!user && (
-              <div className="p-4 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="p-4 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
                 <div className="flex items-start gap-3">
                   <UserIcon className="w-4 h-4 text-[#1F211D] mt-0.5 shrink-0" />
                   <div>
-                    <p className="font-semibold text-[#1F211D]">Customer Account Required</p>
-                    <p className="text-[#77766C] mt-0.5">Please sign in or create an account to place and track your order.</p>
+                    <p className="font-semibold text-[#1F211D]">Sign in to place your order</p>
+                    <p className="text-[#6B695E] mt-0.5">It takes a minute, and you can follow your order from your account.</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => openAuthModal('sign-in', '/checkout')}
-                  className="px-4 py-2 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors shrink-0 cursor-pointer text-center"
+                  className="min-h-[44px] px-5 py-2 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D]/90 transition-colors shrink-0 cursor-pointer text-center"
                 >
-                  Sign In / Register
+                  Sign in or register
                 </button>
               </div>
             )}
 
             {user && !isEmailVerified && (
-              <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-[2px] text-xs text-amber-900 space-y-2">
+              <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-[2px] text-sm text-amber-900 space-y-2">
                 <div className="flex items-start gap-2.5">
                   <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <div className="space-y-1">
-                    <p className="font-semibold text-amber-950">Email Verification Required</p>
+                    <p className="font-semibold text-amber-950">Confirm your email to place your order</p>
                     <p className="text-amber-800 leading-relaxed">
-                      We sent a confirmation link to <span className="font-medium font-mono text-amber-950">{user.email}</span> via Brevo (<span className="font-mono text-[11px]">SAWAH &lt;no-reply@auth.sawah.farazkh.dev&gt;</span>).
-                      Please check your inbox and verify your email to unlock order placement.
+                      We sent a link to <span className="font-medium text-amber-950">{user.email}</span>. Open it,
+                      then come back here. If you can’t find it, check your spam folder.
                     </p>
                   </div>
                 </div>
@@ -395,12 +390,12 @@ export const CheckoutPage: React.FC = () => {
                     type="button"
                     disabled={resendCooldown > 0}
                     onClick={handleResendVerification}
-                    className="px-3 py-1.5 bg-amber-900 text-white font-medium text-[11px] rounded-[2px] hover:bg-amber-800 transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                    className="min-h-[40px] px-4 py-1.5 bg-amber-900 text-white font-medium text-sm rounded-[2px] hover:bg-amber-800 transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                   >
-                    {resendCooldown > 0 ? `Resend link in ${resendCooldown}s` : 'Resend Verification Email'}
+                    {resendCooldown > 0 ? `Send again in ${resendCooldown}s` : 'Send the link again'}
                   </button>
                   {verificationFeedback && (
-                    <span className="text-[11px] text-amber-900 font-medium">{verificationFeedback}</span>
+                    <span className="text-xs text-amber-900 font-medium">{verificationFeedback}</span>
                   )}
                 </div>
               </div>
@@ -408,18 +403,17 @@ export const CheckoutPage: React.FC = () => {
 
             {/* Recipient */}
             <div className="space-y-4">
-              <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC] flex items-center gap-2">
-                <span className="text-[#F15B3B]">01</span>
-                <span>CONTACT INFORMATION</span>
-              </h2>
+              <h2 className="font-serif text-2xl leading-tight font-normal text-[#1F211D]">Your details</h2>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 <div>
                   <label htmlFor="fullName" className="block text-[#1F211D] font-medium mb-1.5">
-                    Full Name *
+                    Full name
                   </label>
                   <input
                     id="fullName"
+                    aria-invalid={Boolean(fullNameError)}
+                    aria-describedby={fullNameError ? 'fullName-error' : undefined}
                     type="text"
                     autoComplete="name"
                     required
@@ -428,20 +422,22 @@ export const CheckoutPage: React.FC = () => {
                       setFullName(e.target.value);
                       if (fullNameError) setFullNameError(null);
                     }}
-                    placeholder="e.g. Faraz Rahman"
-                    className={`w-full bg-white border px-3.5 min-h-[44px] py-2.5 text-base sm:text-xs text-[#1F211D] rounded-[2px] focus:outline-hidden ${
+                    placeholder="Your name"
+                    className={`w-full bg-white border px-3.5 min-h-[44px] py-2.5 text-base sm:text-sm text-[#1F211D] rounded-[2px] focus:outline-hidden ${
                       fullNameError ? 'border-red-500' : 'border-[#DED8CC] focus:border-[#1F211D]'
                     }`}
                   />
-                  {fullNameError && <p className="text-[11px] text-red-600 mt-1">{fullNameError}</p>}
+                  {fullNameError && <p id="fullName-error" className="text-sm text-red-600 mt-1">{fullNameError}</p>}
                 </div>
 
                 <div>
                   <label htmlFor="phoneNumber" className="block text-[#1F211D] font-medium mb-1.5">
-                    Mobile Number (Bangladesh) *
+                    Mobile number
                   </label>
                   <input
                     id="phoneNumber"
+                    aria-invalid={Boolean(phoneError)}
+                    aria-describedby={phoneError ? 'phoneNumber-error' : undefined}
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
@@ -453,32 +449,29 @@ export const CheckoutPage: React.FC = () => {
                     }}
                     onBlur={handlePhoneBlur}
                     placeholder="01712-345678"
-                    className={`w-full bg-white border px-3.5 min-h-[44px] py-2.5 text-base sm:text-xs text-[#1F211D] rounded-[2px] focus:outline-hidden ${
+                    className={`w-full bg-white border px-3.5 min-h-[44px] py-2.5 text-base sm:text-sm text-[#1F211D] rounded-[2px] focus:outline-hidden ${
                       phoneError ? 'border-red-500' : 'border-[#DED8CC] focus:border-[#1F211D]'
                     }`}
                   />
-                  {phoneError && <p className="text-[11px] text-red-600 mt-1">{phoneError}</p>}
+                  {phoneError && <p id="phoneNumber-error" className="text-sm text-red-600 mt-1">{phoneError}</p>}
                 </div>
               </div>
             </div>
 
             {/* Delivery Destination */}
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#DED8CC]">
-                <h2 className="index-label text-[#1F211D] flex items-center gap-2">
-                  <span className="text-[#F15B3B]">02</span>
-                  <span>DELIVERY DESTINATION</span>
-                </h2>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="font-serif text-2xl leading-tight font-normal text-[#1F211D]">Delivery address</h2>
                 {user && (
-                  <span className="text-[11px] text-[#77766C] truncate max-w-full">
-                    Logged in as {user.email}
+                  <span className="text-xs text-[#6B695E] truncate max-w-full">
+                    Signed in as {user.email}
                   </span>
                 )}
               </div>
 
               {addresses.length > 0 && (
                 <div className="space-y-2">
-                  <span className="text-[11px] font-medium text-[#77766C] block">
+                  <span className="text-xs font-medium text-[#6B695E] block">
                     Choose from saved addresses:
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -496,23 +489,25 @@ export const CheckoutPage: React.FC = () => {
                         <div className="font-semibold text-[#1F211D] truncate flex items-center justify-between">
                           <span>{addr.fullName}</span>
                           {addr.isDefault && (
-                            <span className="text-[10px] text-[#F15B3B] font-mono uppercase tracking-wider">Default</span>
+                            <span className="text-[11px] text-[#F15B3B] font-mono">Default</span>
                           )}
                         </div>
-                        <p className="text-[11px] text-[#77766C] truncate mt-0.5">{addr.addressLine}</p>
+                        <p className="text-xs text-[#6B695E] truncate mt-0.5">{addr.addressLine}</p>
                       </button>
                     ))}
                   </div>
                 </div>
               )}
 
-              <div className="space-y-4 text-xs">
+              <div className="space-y-4 text-sm">
                 <div>
                   <label htmlFor="addressLine" className="block text-[#1F211D] font-medium mb-1.5">
-                    Street Address &amp; House / Apartment *
+                    House, road and area
                   </label>
                   <input
                     id="addressLine"
+                    aria-invalid={Boolean(addressError)}
+                    aria-describedby={addressError ? 'addressLine-error' : undefined}
                     type="text"
                     autoComplete="street-address"
                     required
@@ -522,33 +517,25 @@ export const CheckoutPage: React.FC = () => {
                       if (addressError) setAddressError(null);
                     }}
                     placeholder="House 14, Road 7, Banani"
-                    className={`w-full bg-white border px-3.5 min-h-[44px] py-2.5 text-base sm:text-xs text-[#1F211D] rounded-[2px] focus:outline-hidden ${
+                    className={`w-full bg-white border px-3.5 min-h-[44px] py-2.5 text-base sm:text-sm text-[#1F211D] rounded-[2px] focus:outline-hidden ${
                       addressError ? 'border-red-500' : 'border-[#DED8CC] focus:border-[#1F211D]'
                     }`}
                   />
-                  {addressError && <p className="text-[11px] text-red-600 mt-1">{addressError}</p>}
+                  {addressError && <p id="addressLine-error" className="text-sm text-red-600 mt-1">{addressError}</p>}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[#1F211D] font-medium mb-1.5">
-                      City Zone
-                    </label>
-                    <select
-                      value={cityZone}
-                      onChange={(e) => setCityZone(e.target.value as CityZone)}
-                      className="w-full bg-white border border-[#DED8CC] px-3.5 min-h-[44px] py-2.5 text-base sm:text-xs text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D] cursor-pointer"
-                    >
-                      <option value="dhaka">Dhaka Metropolitan Area (Dhaka Only)</option>
-                    </select>
-                    <p className="text-[11px] text-[#77766C] mt-1">
-                      SAWAH currently delivers exclusively within Dhaka, Bangladesh.
+                    <span className="block text-[#1F211D] font-medium mb-1.5">City</span>
+                    <p className="min-h-[44px] flex items-center text-base sm:text-sm text-[#1F211D]">
+                      Dhaka
                     </p>
+                    <p className="text-[#6B695E]">We only deliver inside Dhaka for now.</p>
                   </div>
 
                   <div>
                     <label htmlFor="postalCode" className="block text-[#1F211D] font-medium mb-1.5">
-                      Postal Code (Optional)
+                      Postal code (optional)
                     </label>
                     <input
                       id="postalCode"
@@ -557,74 +544,55 @@ export const CheckoutPage: React.FC = () => {
                       autoComplete="postal-code"
                       value={postalCode}
                       onChange={(e) => setPostalCode(e.target.value)}
-                      placeholder="e.g. 1213"
-                      className="w-full bg-white border border-[#DED8CC] px-3.5 min-h-[44px] py-2.5 text-base sm:text-xs text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
+                      placeholder="1213"
+                      className="w-full bg-white border border-[#DED8CC] px-3.5 min-h-[44px] py-2.5 text-base sm:text-sm text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
                     />
                   </div>
                 </div>
 
                 <div>
                   <label htmlFor="specialNotes" className="block text-[#1F211D] font-medium mb-1.5">
-                    Delivery Instructions (Optional)
+                    Delivery notes (optional)
                   </label>
                   <input
                     id="specialNotes"
                     type="text"
                     value={specialNotes}
                     onChange={(e) => setSpecialNotes(e.target.value)}
-                    placeholder="e.g. Call upon arrival; leave with concierge"
-                    className="w-full bg-white border border-[#DED8CC] px-3.5 min-h-[44px] py-2.5 text-base sm:text-xs text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
+                    placeholder="Call when you arrive, or leave with the guard"
+                    className="w-full bg-white border border-[#DED8CC] px-3.5 min-h-[44px] py-2.5 text-base sm:text-sm text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
                   />
                 </div>
               </div>
             </div>
 
-            {/* Delivery Method */}
+            {/* Delivery & payment: one of each, so stated rather than offered as a choice */}
             <div className="space-y-4">
-              <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC] flex items-center gap-2">
-                <span className="text-[#F15B3B]">03</span>
-                <span>DELIVERY METHOD</span>
-              </h2>
-
-              <div className="p-4 border border-[#1F211D] bg-[#1F211D] text-white rounded-[2px] text-xs">
-                <div className="flex justify-between items-baseline font-semibold">
-                  <span>Standard Delivery (Dhaka)</span>
-                  <span className="font-mono text-[11px] tabular-nums">{deliveryFee === 0 ? 'Complimentary' : formatPrice(deliveryFee)}</span>
+              <h2 className="font-serif text-2xl leading-tight font-normal text-[#1F211D]">Delivery and payment</h2>
+              <dl className="border-y border-[#DED8CC] divide-y divide-[#DED8CC] text-sm">
+                <div className="py-3.5 flex items-start justify-between gap-6">
+                  <div>
+                    <dt className="font-semibold text-[#1F211D]">Delivery in Dhaka</dt>
+                    <dd className="mt-0.5 text-[#6B695E]">Arrives in 3–5 days.</dd>
+                  </div>
+                  <dd className="font-semibold text-[#1F211D] tabular-nums">
+                    {deliveryFee === 0 ? 'Free' : formatPrice(deliveryFee)}
+                  </dd>
                 </div>
-                <p className="text-[11px] text-[#DED8CC] mt-1 leading-relaxed">
-                  Estimated 3–5 days (calendar days). Delivery charge of ৳70 is charged separately from the frame price.
-                </p>
-              </div>
-            </div>
-
-            {/* Payment Method */}
-            <div className="space-y-3">
-              <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC] flex items-center gap-2">
-                <span className="text-[#F15B3B]">04</span>
-                <span>PAYMENT METHOD</span>
-              </h2>
-
-              <div className="p-4 border border-[#DED8CC] bg-white rounded-[2px] flex items-start gap-3 text-xs">
-                <div className="w-4 h-4 rounded-[1px] bg-[#1F211D] text-[#F4F0E8] flex items-center justify-center mt-0.5 shrink-0">
-                  <Check className="w-3 h-3 stroke-[2.5]" />
+                <div className="py-3.5">
+                  <dt className="font-semibold text-[#1F211D]">Cash on delivery</dt>
+                  <dd className="mt-0.5 text-[#6B695E]">
+                    Check your package when it arrives, then pay in cash.
+                  </dd>
                 </div>
-                <div className="space-y-1">
-                  <span className="font-semibold text-[#1F211D] block">Cash on Delivery (COD)</span>
-                  <p className="text-[#77766C] leading-relaxed">
-                    Pay in cash upon receiving and inspecting your package in Dhaka.
-                  </p>
-                </div>
-              </div>
+              </dl>
             </div>
 
             {/* Legal Agreement & Photo-Rights Confirmation */}
             <div className="space-y-3" data-testid="checkout-legal-section">
-              <h2 className="index-label text-[#1F211D] pb-2 border-b border-[#DED8CC] flex items-center gap-2">
-                <span className="text-[#F15B3B]">05</span>
-                <span>ORDER AGREEMENT</span>
-              </h2>
+              <h2 className="font-serif text-2xl leading-tight font-normal text-[#1F211D]">Before you order</h2>
 
-              <div className="p-4 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] space-y-3.5 text-xs">
+              <div className="p-4 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] space-y-3.5 text-sm">
                 <div>
                   <label className="flex items-start gap-3 cursor-pointer select-none">
                     <input
@@ -664,7 +632,7 @@ export const CheckoutPage: React.FC = () => {
                     </span>
                   </label>
                   {termsError && (
-                    <p role="alert" className="text-[11px] text-red-600 mt-1.5 pl-7">
+                    <p role="alert" className="text-xs text-red-600 mt-1.5 pl-7">
                       {termsError}
                     </p>
                   )}
@@ -691,7 +659,7 @@ export const CheckoutPage: React.FC = () => {
                       </span>
                     </label>
                     {photoRightsError && (
-                      <p role="alert" className="text-[11px] text-red-600 mt-1.5 pl-7">
+                      <p role="alert" className="text-xs text-red-600 mt-1.5 pl-7">
                         {photoRightsError}
                       </p>
                     )}
@@ -701,50 +669,49 @@ export const CheckoutPage: React.FC = () => {
             </div>
 
             {/* Concise Pre-Submit Recap on Mobile */}
-            <div className="p-3.5 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] text-xs space-y-1.5">
-              <div className="flex items-center justify-between text-[#77766C]">
-                <span>Frames ({totalFrames} {totalFrames === 1 ? 'piece' : 'pieces'}) · Dhaka Delivery ({deliveryFee === 0 ? 'Complimentary' : formatPrice(deliveryFee)})</span>
-                <span className="font-mono font-semibold text-[#1F211D]">{formatPrice(finalTotal)}</span>
-              </div>
-              <p className="text-[11px] text-[#77766C]">
-                Pay via Cash on Delivery in 3–5 calendar days.
-              </p>
+            <div className="lg:hidden border-t border-[#DED8CC] pt-4 text-sm space-y-1">
+              <PriceBreakdown
+                pricing={pricing}
+                totalFrames={totalFrames}
+                deliveryFee={deliveryFee}
+                totalLabel="Total to pay"
+              />
             </div>
 
             {!user ? (
               <button
                 type="button"
                 onClick={() => openAuthModal('sign-in', '/checkout')}
-                className="w-full min-h-[48px] py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all cursor-pointer shadow-xs flex items-center justify-center gap-2 tabular-nums"
+                className="w-full min-h-[48px] py-4 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all cursor-pointer shadow-xs flex items-center justify-center gap-2 tabular-nums"
               >
-                Sign In to Complete Order · {formatPrice(finalTotal)}
+                Sign in to order
               </button>
             ) : !isEmailVerified ? (
               <div className="space-y-2">
                 <button
                   type="button"
                   disabled
-                  className="w-full min-h-[48px] py-4 bg-[#DED8CC] text-[#77766C] text-xs font-semibold tracking-wider uppercase rounded-[2px] cursor-not-allowed flex items-center justify-center gap-2 select-none tabular-nums"
+                  className="w-full min-h-[48px] py-4 bg-[#DED8CC] text-[#6B695E] text-sm font-semibold rounded-[2px] cursor-not-allowed flex items-center justify-center gap-2 select-none tabular-nums"
                 >
-                  Verify Email to Place Order · {formatPrice(finalTotal)}
+                  Confirm your email to order
                 </button>
-                <p className="text-[11px] text-center text-amber-800 font-medium">
-                  Email verification is required before placing an order. Check your inbox for the confirmation link.
+                <p className="text-sm text-center text-amber-800 dark:text-amber-200 font-medium">
+                  Open the link we emailed you, then place your order.
                 </p>
               </div>
             ) : (
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full min-h-[48px] py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all disabled:opacity-50 cursor-pointer shadow-xs disabled:cursor-not-allowed flex items-center justify-center gap-2 tabular-nums"
+                className="w-full min-h-[48px] py-4 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all disabled:opacity-50 cursor-pointer shadow-xs disabled:cursor-not-allowed flex items-center justify-center gap-2 tabular-nums"
               >
                 {submitting ? (
                   <>
                     <div className="w-3.5 h-3.5 border-2 border-[#F4F0E8] border-t-transparent rounded-full animate-spin" />
-                    <span>Verifying &amp; Placing Order...</span>
+                    <span>Placing your order…</span>
                   </>
                 ) : (
-                  `Place Order · ${formatPrice(finalTotal)}`
+                  `Place order, ${formatPrice(finalTotal)}`
                 )}
               </button>
             )}
@@ -752,17 +719,17 @@ export const CheckoutPage: React.FC = () => {
         </div>
 
         {/* Right: Order Summary */}
-        <div className="lg:col-span-5">
+        <div className="hidden lg:block lg:col-span-5">
           <div className="border border-[#DED8CC] bg-[#FAF8F5] p-6 sm:p-7 sticky top-24 space-y-5 rounded-[2px]">
-            <h2 className="font-serif text-2xl font-normal text-[#1F211D] pb-2 border-b border-[#DED8CC]">
-              Order Summary
+            <h2 className="font-serif text-2xl font-normal text-[#1F211D] pb-3 border-b border-[#DED8CC]">
+              Your order
             </h2>
 
             {/* Line items */}
             <div className="divide-y divide-[#DED8CC] max-h-72 overflow-y-auto pr-1">
               {items.map((item) => (
-                <div key={item.id} className="py-3 flex gap-3 text-xs">
-                  <div className="w-12 h-14 shrink-0 bg-[#EBE6DC] overflow-hidden border border-[#DED8CC] rounded-[1px] relative">
+                <div key={item.id} className="py-3 flex gap-4 text-sm">
+                  <div className="w-16 h-20 shrink-0 bg-[#EFE9DF] p-1.5 overflow-hidden border border-[#DED8CC] rounded-[1px] relative flex items-center justify-center">
                     {item.isCustomFrame && item.customThumbnailUrl ? (
                       <img
                         src={item.customThumbnailUrl}
@@ -771,13 +738,14 @@ export const CheckoutPage: React.FC = () => {
                         style={{ imageRendering: 'auto' }}
                       />
                     ) : (
-                      <ProductMedia
+                      <FramePreview
                         src={item.imagePath}
                         alt={item.name}
-                        aspectRatio="4/5"
-                        frameTone={item.frameTone}
+                        aspectRatio="gallery-fill"
+                        finish={item.frameTone === 'white' ? 'white' : 'black'}
+                        orientation={item.orientation}
                         dimensions={item.dimensions}
-                        showMatting={false}
+                        showGlassSheen={false}
                       />
                     )}
                   </div>
@@ -788,7 +756,7 @@ export const CheckoutPage: React.FC = () => {
                         × {item.quantity}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#77766C] mt-0.5 font-mono">
+                    <p className="text-sm text-[#6B695E] mt-0.5">
                       {item.isCustomFrame
                         ? `${item.frameFinish === 'black' ? 'Matte Black' : 'Studio White'} · ${item.orientation === 'portrait' ? 'Portrait' : 'Landscape'}`
                         : `${item.sizeName?.split('·')[0].trim() || 'A4 Frame'} · ${item.frameFinish === 'white' ? 'Studio White' : 'Matte Black'}`}
@@ -798,55 +766,17 @@ export const CheckoutPage: React.FC = () => {
               ))}
             </div>
 
-            {/* Authoritative Calculations */}
-            <div className="border-t border-[#DED8CC] pt-3 space-y-2 text-xs text-[#77766C]">
-              <div className="flex justify-between">
-                <span>Total Physical Frames</span>
-                <span className="font-mono text-[#1F211D] font-semibold">
-                  {totalFrames} {totalFrames === 1 ? 'piece' : 'pieces'}
-                </span>
-              </div>
-
-              {pricing.savings > 0 && (
-                <div className="flex justify-between text-[#77766C] text-[11px]">
-                  <span>Single-frame reference ({totalFrames} × {formatPrice(499)})</span>
-                  <span className="font-mono tabular-nums">{formatPrice(pricing.referencePrice)}</span>
-                </div>
-              )}
-
-              <div className="flex justify-between text-[#1F211D] pt-1 border-t border-[#DED8CC]">
-                <span className="font-medium">Frame Bundle Total</span>
-                <span className="font-semibold tabular-nums font-mono">
-                  {formatPrice(subtotal)}
-                </span>
-              </div>
-
-              {pricing.savings > 0 && (
-                <div className="flex items-center justify-between text-[11px] bg-[#F15B3B]/10 text-[#F15B3B] px-3 py-1.5 border border-[#F15B3B]/20 rounded-[1px]">
-                  <span className="font-semibold">Bundle Savings (৳99/extra frame)</span>
-                  <span className="font-mono font-bold tabular-nums">
-                    −{formatPrice(pricing.savings)}
-                  </span>
-                </div>
-              )}
-
-              <div className="flex justify-between">
-                <span>Delivery (Dhaka)</span>
-                <span className="font-semibold text-[#1F211D] tabular-nums font-mono">
-                  {formatPrice(deliveryFee)}
-                </span>
-              </div>
-
-              <div className="border-t border-[#DED8CC] pt-3 flex justify-between items-baseline text-base font-semibold text-[#1F211D]">
-                <span>Total Due</span>
-                <span className="font-serif text-2xl tabular-nums">
-                  {formatPrice(finalTotal)}
-                </span>
-              </div>
+            <div className="border-t border-[#DED8CC] pt-4">
+              <PriceBreakdown
+                pricing={pricing}
+                totalFrames={totalFrames}
+                deliveryFee={deliveryFee}
+                totalLabel="Total to pay"
+              />
             </div>
 
-            <p className="text-[11px] text-[#77766C] pt-1 leading-relaxed">
-              All frames handcrafted with shatterproof acrylic front protection and packed in shock-absorbing protective foam.
+            <p className="text-sm text-[#6B695E] leading-relaxed">
+              Every frame has a shatterproof acrylic front and is packed in protective foam.
             </p>
           </div>
         </div>

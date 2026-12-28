@@ -45,12 +45,12 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
           noindex={true}
         />
         <h1 className="font-serif text-3xl font-normal text-[#1F211D]">Order Not Located</h1>
-        <p className="text-[#77766C] text-xs mt-2">
+        <p className="text-[#6B695E] text-xs mt-2">
           Reference &ldquo;{orderId}&rdquo; was not found in active session history.
         </p>
         <Link
           href="/shop"
-          className="mt-6 inline-block px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors"
+          className="mt-6 inline-block px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D]/90 transition-colors"
         >
           Return to Shop
         </Link>
@@ -72,7 +72,7 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>
             <span className="index-label text-[#F15B3B] block mb-1">
-              ORDER CONFIRMED
+              Order confirmed
             </span>
             <h1 className="font-serif text-3xl font-normal text-[#1F211D] leading-tight">
               Thank you for your order.
@@ -94,7 +94,7 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
 
         {/* Subtle Delivery Reassurance & Navigation */}
         <div className="mt-6 text-center space-y-5">
-          <p className="text-xs text-[#77766C] leading-relaxed">
+          <p className="text-xs text-[#6B695E] leading-relaxed">
             Your order is being prepared in Dhaka. We will coordinate delivery on{' '}
             <strong className="text-[#1F211D] font-medium tabular-nums">
               {order.shippingAddress.phoneNumber}
@@ -106,7 +106,7 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
             {user && (
               <Link
                 href={`/account/orders/${order.orderId}`}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase text-[#1F211D] underline underline-offset-4 hover:text-[#F15B3B] transition-colors"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1F211D] underline underline-offset-4 hover:text-[#F15B3B] transition-colors"
               >
                 <Package className="w-3.5 h-3.5" />
                 <span>Track Order</span>
@@ -114,7 +114,7 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
             )}
             <Link
               href="/shop"
-              className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-[#1F211D] underline underline-offset-4 hover:text-[#F15B3B] transition-colors"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#1F211D] underline underline-offset-4 hover:text-[#F15B3B] transition-colors"
             >
               <span>Continue to Shop</span>
               <ArrowRight className="w-3.5 h-3.5" />

@@ -184,6 +184,13 @@ Deno.serve(async (req) => {
     return new Response("ok", { status: 200, headers: corsHeaders });
   }
 
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed" }), {
+      status: 405,
+      headers: { ...corsHeaders, "Content-Type": "application/json", "Allow": "POST, OPTIONS" },
+    });
+  }
+
   try {
     const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false },
@@ -209,11 +216,17 @@ Deno.serve(async (req) => {
       }
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return new Response(
+        JSON.stringify({ error: "Request body must be a JSON object." }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
     const { action } = body;
 
     // Helper to resolve guest upload session
-    const rawSessionToken = (
+    const rawSessionToken = String(
       req.headers.get("x-upload-session-token") ||
       req.headers.get("x-guest-session-token") ||
       req.headers.get("x-guest-session-id") ||
@@ -221,7 +234,7 @@ Deno.serve(async (req) => {
       body.guestSessionToken ||
       body.guestSessionId ||
       ""
-    ).trim();
+    ).trim().slice(0, 100);
 
     async function getActiveGuestSession(token: string) {
       if (!token) return null;
@@ -239,7 +252,7 @@ Deno.serve(async (req) => {
 
     // 1. ISSUE SHORT-LIVED GUEST UPLOAD AUTHORIZATION
     if (action === "request-upload-authorization") {
-      const purpose = body.purpose || "custom_framing_checkout";
+      const purpose = body.purpose === "cart_customization" ? "cart_customization" : "custom_framing_checkout";
       const sessionToken = crypto.randomUUID();
       const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString(); // 1 hour validity
 
@@ -324,6 +337,26 @@ Deno.serve(async (req) => {
         );
       }
 
+      // Reserve one upload slot atomically. The compare-and-set on upload_count means parallel
+      // requests cannot all pass the quota check above using the same stale count.
+      if (guestSession) {
+        const { data: reserved, error: reserveErr } = await supabaseAdmin
+          .from("guest_upload_sessions")
+          .update({ upload_count: guestSession.upload_count + 1 })
+          .eq("id", guestSession.id)
+          .eq("upload_count", guestSession.upload_count)
+          .select("id");
+        if (reserveErr) {
+          throw new Error(`Failed to reserve guest upload slot: ${reserveErr.message}`);
+        }
+        if (!reserved || reserved.length === 0) {
+          return new Response(
+            JSON.stringify({ error: "Another upload is starting. Please try again in a moment." }),
+            { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+      }
+
       // Generate secure non-guessable object key strictly controlled by server
       const fileExt =
         normalizedType === "image/png"
@@ -373,13 +406,6 @@ Deno.serve(async (req) => {
 
       if (dbError) {
         throw new Error(`Database error storing artwork metadata: ${dbError.message}`);
-      }
-
-      if (guestSession) {
-        await supabaseAdmin
-          .from("guest_upload_sessions")
-          .update({ upload_count: guestSession.upload_count + 1 })
-          .eq("id", guestSession.id);
       }
 
       return new Response(
@@ -500,7 +526,8 @@ Deno.serve(async (req) => {
           is_verified: true,
           content_type: detectedMime,
           file_size_bytes: actualSize,
-          retention_until: verifiedRetentionUntil,
+          // Only the first confirmation sets retention, so repeat calls cannot extend it forever
+          ...(asset.is_verified ? {} : { retention_until: verifiedRetentionUntil }),
         })
         .eq("id", assetId);
 
@@ -632,10 +659,15 @@ Deno.serve(async (req) => {
       }
 
       // Check linked orders: never delete artwork needed for active fulfillment or active 3-day replacement window
-      const { data: linkedItems } = await supabaseAdmin
+      const { data: linkedItems, error: linkedErr } = await supabaseAdmin
         .from("order_items")
         .select("order_id, orders(id, status, updated_at)")
         .eq("custom_artwork_id", assetId);
+
+      // Fail closed: deletion is permanent, so never delete when the order check itself failed
+      if (linkedErr) {
+        throw new Error(`Could not check linked orders before deletion: ${linkedErr.message}`);
+      }
 
       for (const item of linkedItems || []) {
         const order = (item as any).orders;
@@ -696,7 +728,7 @@ Deno.serve(async (req) => {
   } catch (err: any) {
     console.error("artwork-storage edge function error:", err);
     return new Response(
-      JSON.stringify({ error: err.message || "Internal server error" }),
+      JSON.stringify({ error: "The photo service had a problem. Please try again in a moment." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

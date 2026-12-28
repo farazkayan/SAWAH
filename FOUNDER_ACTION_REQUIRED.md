@@ -20,7 +20,7 @@ Update `src/data/legal-config.ts`, `src/data/legal-privacy-terms.ts`, and `src/d
 ## 2. Reconcile Documentation vs. Live Shipping Rates
 
 - [ ] **Confirm Dhaka delivery fee policy**: The live storefront (`src/utils/delivery.ts`), checkout (`src/pages/CheckoutPage.tsx`), `order-operations` Edge Function, and new legal policies all use **Dhaka-only flat ৳70 standard delivery** and **free delivery on orders ≥ ৳5,000**.
-- [ ] **Update `BRAND_GUIDE.md`**: `BRAND_GUIDE.md` still references outdated shipping tiers (`৳120` Dhaka / `৳220` outside Dhaka). Update `BRAND_GUIDE.md` so internal marketing copy never contradicts live checkout or published legal policies.
+- [x] **Update `BRAND_GUIDE.md`**: Done. It now states Dhaka-only ৳70 delivery, free from ৳5,000.
 
 ---
 
@@ -33,6 +33,8 @@ Run the following deployments against your live Supabase project (`iwfcwwzbijwan
   supabase db push
   ```
   Applies `supabase/migrations/20261211000000_legal_consent_and_artwork_security.sql` (adds legal consent columns to `orders`, updates `create_order_atomic`, adds `deleted_by` / `deletion_reason` to `artwork_assets`, and fixes `sync_collection_products`).
+  Also applies `supabase/migrations/20261228000000_customer_profile_insert_policy.sql`, which lets customers save their own profile and address. Until it is applied, saving a profile fails for accounts without an existing profile row.
+- [ ] **Check for old prices**: every frame sells for ৳499, and the dashboard now only saves that price. Google Shopping still reads `base_price`, so look for older rows: `select slug, base_price from products where base_price <> 499;`
 - [ ] **Deploy updated Edge Functions**:
   ```bash
   supabase functions deploy order-operations
@@ -58,9 +60,9 @@ The hardened `artwork-retention-cleanup` Edge Function now safely deletes abando
 
 ## 5. Operational & Product Follow-Ups Identified During Audit
 
-- [ ] **Connect `/contact` form to a real backend**: `src/pages/ContactPage.tsx` currently displays a client-side confirmation without transmitting messages to an email/database endpoint. Either wire it to a Supabase Edge Function / email service or direct customers primarily to email and WhatsApp. (This behavior is honestly disclosed in the Privacy Policy.)
+- [x] **`/contact` form**: Done. The form now opens WhatsApp or the customer’s email app with the message already written, and says so. The English and Bangla Privacy Policy sentence about the form was updated to match; include it in the legal review below.
 - [ ] **Configure GA4 Measurement ID (only if analytics are desired)**: Set `VITE_GA4_MEASUREMENT_ID` in Cloudflare Pages environment variables. Because GA4 is strictly consent-gated, leaving it unset keeps analytics completely off; setting it will activate GA4 **only** for visitors who explicitly opt in via the cookie banner or preferences modal.
-- [ ] **Remove unused `@google/genai` dependency (recommended)**: Audit confirmed zero imports or runtime calls to `@google/genai` anywhere in the codebase. Removing it from `package.json` cleanly reinforces SAWAH's commitment that customer photographs are never sent to AI providers.
+- [x] **Remove unused `@google/genai` dependency**: Done in both `package.json` files.
 - [ ] **Verify Backblaze B2 Bucket Lifecycle & Private Access Settings**: Confirm the `sawah-customer-artworks` B2 bucket remains strictly **Private** (never public) and review B2 lifecycle rules so deleted versions are permanently purged without lingering hidden copies.
 
 ---

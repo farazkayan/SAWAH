@@ -252,7 +252,7 @@ export const A4PictureFrame = React.memo(function A4PictureFrame({
           {/* LAYER C & D: Archival Aperture & Artwork (Preserving True A4 Proportion 210:297) */}
           <div
             className={cn(
-              'relative w-full h-full overflow-hidden flex items-center justify-center bg-[#FAF8F5]',
+              'relative w-full h-full overflow-hidden flex items-center justify-center frame-paper',
               showMat && 'border border-[#1F211D]/10 rounded-[0.5px]',
               isLandscape ? 'aspect-[297/210]' : 'aspect-[210/297]'
             )}

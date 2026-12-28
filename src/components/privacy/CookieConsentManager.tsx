@@ -62,11 +62,11 @@ export const CookieConsentManager: React.FC = () => {
               <div className="space-y-1.5 max-w-xl">
                 <div className="flex items-center gap-2 text-[#1F211D]">
                   <ShieldCheck className="w-4 h-4 text-[#F15B3B] shrink-0" />
-                  <h2 className="text-xs font-semibold uppercase tracking-wider">
+                  <h2 className="text-sm font-semibold">
                     Privacy &amp; Cookie Preferences
                   </h2>
                 </div>
-                <p className="text-xs sm:text-[13px] text-[#77766C] leading-relaxed">
+                <p className="text-xs sm:text-[13px] text-[#6B695E] leading-relaxed">
                   SAWAH uses strictly necessary browser storage for sign-in, your cart, and custom
                   photo previews. With your permission, we also use optional Google Analytics 4 to
                   understand site performance. No marketing or advertising trackers are used.{' '}
@@ -92,7 +92,7 @@ export const CookieConsentManager: React.FC = () => {
                   type="button"
                   onClick={rejectOptional}
                   data-testid="cookie-reject-optional"
-                  className="min-h-[44px] px-4 py-2.5 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-xs font-semibold uppercase tracking-wider rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] transition-colors cursor-pointer"
+                  className="min-h-[44px] px-4 py-2.5 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] transition-colors cursor-pointer"
                 >
                   Reject Optional
                 </button>
@@ -100,7 +100,7 @@ export const CookieConsentManager: React.FC = () => {
                   type="button"
                   onClick={acceptAll}
                   data-testid="cookie-accept-all"
-                  className="min-h-[44px] px-4 py-2.5 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-xs font-semibold uppercase tracking-wider rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] transition-colors cursor-pointer"
+                  className="min-h-[44px] px-4 py-2.5 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] transition-colors cursor-pointer"
                 >
                   Accept All
                 </button>
@@ -139,7 +139,7 @@ export const CookieConsentManager: React.FC = () => {
               type="button"
               onClick={closePreferences}
               aria-label="Close cookie preferences"
-              className="absolute top-3 right-3 w-11 h-11 flex items-center justify-center text-[#77766C] hover:text-[#1F211D] transition-colors cursor-pointer"
+              className="absolute top-3 right-3 w-11 h-11 flex items-center justify-center text-[#6B695E] hover:text-[#1F211D] transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -152,7 +152,7 @@ export const CookieConsentManager: React.FC = () => {
               >
                 Cookie Preferences
               </h2>
-              <p className="text-xs text-[#77766C] mt-1.5 leading-relaxed">
+              <p className="text-xs text-[#6B695E] mt-1.5 leading-relaxed">
                 Choose whether to allow optional website analytics. You can change or withdraw your
                 decision at any time from the footer. Read our{' '}
                 <Link
@@ -172,13 +172,13 @@ export const CookieConsentManager: React.FC = () => {
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <h3 className="text-sm font-semibold text-[#1F211D]">Strictly Necessary</h3>
-                    <p className="text-xs text-[#77766C] mt-1 leading-relaxed">
+                    <p className="text-xs text-[#6B695E] mt-1 leading-relaxed">
                       Required for account sign-in, shopping cart persistence, light/dark display
                       preference, Custom Frame Studio photo previews, upload session security, and
                       saving this consent choice.
                     </p>
                   </div>
-                  <span className="shrink-0 text-[10px] font-mono uppercase tracking-wider px-2 py-1 border border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] rounded-[2px]">
+                  <span className="shrink-0 text-[11px] font-mono px-2 py-1 border border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] rounded-[2px]">
                     Always On
                   </span>
                 </div>
@@ -191,7 +191,7 @@ export const CookieConsentManager: React.FC = () => {
                     <h3 id="analytics-toggle-label" className="text-sm font-semibold text-[#1F211D]">
                       Analytics (Google Analytics 4)
                     </h3>
-                    <p className="text-xs text-[#77766C] mt-1 leading-relaxed">
+                    <p className="text-xs text-[#6B695E] mt-1 leading-relaxed">
                       Measures aggregated page views and site navigation to help us improve SAWAH.
                       Blocked completely unless enabled. We do not use advertising or marketing
                       pixels.
@@ -221,7 +221,7 @@ export const CookieConsentManager: React.FC = () => {
             </div>
 
             {consent && (
-              <p className="mt-4 text-[11px] font-mono text-[#77766C]">
+              <p className="mt-4 text-xs font-mono text-[#6B695E]">
                 Saved decision: {consent.categories.analytics ? 'Analytics On' : 'Optional Rejected'}{' '}
                 · Policy {LEGAL_VERSIONS.cookie} ({LEGAL_DATES.lastUpdatedIso})
               </p>
@@ -233,7 +233,7 @@ export const CookieConsentManager: React.FC = () => {
                   type="button"
                   onClick={rejectOptional}
                   data-testid="cookie-modal-reject"
-                  className="min-h-[44px] px-4 py-2.5 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-xs font-semibold uppercase tracking-wider rounded-[2px] hover:bg-[#EBE6DC] transition-colors cursor-pointer"
+                  className="min-h-[44px] px-4 py-2.5 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-sm font-semibold rounded-[2px] hover:bg-[#EBE6DC] transition-colors cursor-pointer"
                 >
                   Reject Optional
                 </button>
@@ -241,7 +241,7 @@ export const CookieConsentManager: React.FC = () => {
                   type="button"
                   onClick={acceptAll}
                   data-testid="cookie-modal-accept"
-                  className="min-h-[44px] px-4 py-2.5 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-xs font-semibold uppercase tracking-wider rounded-[2px] hover:bg-[#EBE6DC] transition-colors cursor-pointer"
+                  className="min-h-[44px] px-4 py-2.5 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-sm font-semibold rounded-[2px] hover:bg-[#EBE6DC] transition-colors cursor-pointer"
                 >
                   Accept All
                 </button>
@@ -250,7 +250,7 @@ export const CookieConsentManager: React.FC = () => {
                 type="button"
                 onClick={() => savePreferences({ analytics: draftAnalytics })}
                 data-testid="cookie-modal-save"
-                className="min-h-[44px] px-5 py-2.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold uppercase tracking-wider rounded-[2px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
+                className="min-h-[44px] px-5 py-2.5 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
               >
                 Save Preferences
               </button>

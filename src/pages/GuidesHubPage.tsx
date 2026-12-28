@@ -44,7 +44,7 @@ export const GuidesHubPage: React.FC = () => {
         <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-12">
           <nav
             aria-label="Breadcrumb"
-            className="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-[0.12em] text-[#6B695E] mb-5"
+            className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#6B695E] mb-5"
           >
             <Link href="/" className="hover:text-[#1F211D] transition-colors">
               Home
@@ -54,8 +54,8 @@ export const GuidesHubPage: React.FC = () => {
           </nav>
 
           <div className="max-w-3xl space-y-4">
-            <p className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#6B695E]">
-              SAWAH STUDIO JOURNAL · DHAKA
+            <p className="text-xs font-mono text-[#6B695E]">
+              SAWAH studio journal · Dhaka
             </p>
             <h1 className="font-serif text-4xl sm:text-5xl lg:text-[58px] font-normal text-[#1F211D] leading-[1.04] tracking-tight">
               Practical guides to <span className="italic">framing well.</span>
@@ -83,7 +83,7 @@ export const GuidesHubPage: React.FC = () => {
           </div>
           <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between gap-6">
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono tracking-[0.14em] uppercase text-[#6B695E]">
+              <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-[#6B695E]">
                 <span className="text-[#F15B3B] font-semibold">Core Reference</span>
                 <span aria-hidden="true">·</span>
                 <span>Dimensions, DPI &amp; Hanging</span>
@@ -100,7 +100,7 @@ export const GuidesHubPage: React.FC = () => {
             <div>
               <Link
                 href="/framing-guide"
-                className="inline-flex items-center gap-2 px-5 min-h-[44px] bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors"
+                className="inline-flex items-center gap-2 px-5 min-h-[44px] bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors"
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>Read Framing &amp; Print Guide</span>
@@ -138,7 +138,7 @@ export const GuidesHubPage: React.FC = () => {
                   />
                 </Link>
                 <div className="p-6 space-y-3">
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono uppercase tracking-[0.12em] text-[#6B695E]">
+                  <div className="flex items-center justify-between gap-2 text-xs font-mono text-[#6B695E]">
                     <span>{guide.category}</span>
                     <span>{guide.readingTime}</span>
                   </div>
@@ -156,7 +156,7 @@ export const GuidesHubPage: React.FC = () => {
               <div className="px-6 pb-6 pt-2">
                 <Link
                   href={guide.path}
-                  className="inline-flex items-center gap-2 min-h-[44px] text-xs font-semibold uppercase tracking-[0.12em] text-[#1F211D] hover:text-[#F15B3B] transition-colors"
+                  className="inline-flex items-center gap-2 min-h-[44px] text-sm font-semibold text-[#1F211D] hover:text-[#F15B3B] transition-colors"
                 >
                   <span>Read Guide</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -171,8 +171,8 @@ export const GuidesHubPage: React.FC = () => {
       <section className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 pt-14">
         <div className="border border-[#1F211D] bg-[#1F211D] text-[#F4F0E8] p-8 sm:p-10 rounded-[2px] flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-xl">
-            <p className="text-[11px] font-mono tracking-[0.16em] uppercase text-[#F15B3B]">
-              READY TO FRAME
+            <p className="text-xs font-mono text-[#F15B3B]">
+              Ready to frame
             </p>
             <h2 className="font-serif text-2xl sm:text-3xl font-normal text-white">
               Try your own photo in the Custom Frame Studio.
@@ -184,14 +184,14 @@ export const GuidesHubPage: React.FC = () => {
           <div className="flex flex-wrap gap-3">
             <Link
               href="/custom-frame"
-              className="px-6 min-h-[46px] bg-[#F15B3B] text-white text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#E04F30] transition-colors inline-flex items-center gap-2"
+              className="px-6 min-h-[46px] bg-[#F15B3B] text-white text-sm font-semibold rounded-[2px] hover:bg-[#E04F30] transition-colors inline-flex items-center gap-2"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>Create a Frame</span>
             </Link>
             <Link
               href="/shop"
-              className="px-6 min-h-[46px] border border-[#DED8CC]/40 text-[#F4F0E8] hover:border-white text-xs font-semibold tracking-[0.14em] uppercase rounded-[2px] transition-colors inline-flex items-center gap-2"
+              className="px-6 min-h-[46px] border border-[#DED8CC]/40 text-[#F4F0E8] hover:border-white text-sm font-semibold rounded-[2px] transition-colors inline-flex items-center gap-2"
             >
               <span>Shop All Frames</span>
               <ArrowRight className="w-3.5 h-3.5" />

@@ -75,7 +75,7 @@ export function FlowButton({
     </>
   );
 
-  const sharedClasses = `sawah-flow-btn group relative inline-flex items-center justify-center gap-1 overflow-hidden rounded-[2px] border px-7 py-4 text-xs font-semibold uppercase tracking-[0.12em] cursor-pointer transition-all duration-[600ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:translate-y-[1px] shadow-xs select-none ${variantStyles.base} ${className}`;
+  const sharedClasses = `sawah-flow-btn group relative inline-flex items-center justify-center gap-1 overflow-hidden rounded-[2px] border px-7 py-4 text-sm font-semibold cursor-pointer transition-all duration-[600ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:translate-y-[1px] shadow-xs select-none ${variantStyles.base} ${className}`;
 
   if (href) {
     return (

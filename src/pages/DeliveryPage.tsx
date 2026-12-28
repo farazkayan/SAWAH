@@ -31,10 +31,10 @@ export const DeliveryPage: React.FC = () => {
       {/* Editorial Header */}
       <section className="pt-10 sm:pt-20 pb-10 sm:pb-14 border-b border-[#DED8CC]">
         <div className="max-w-4xl mx-auto px-4 sm:px-8">
-          <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-3">
-            <span>DELIVERY &amp; CARE</span>
+          <div className="flex items-center gap-2 text-xs font-mono text-[#6B695E] mb-3">
+            <span>Delivery &amp; care</span>
             <span className="text-[#F15B3B]">/</span>
-            <span>STANDARDS</span>
+            <span>Standards</span>
           </div>
           <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-normal text-[#1F211D] tracking-tight leading-[1.06]">
             Delivery &amp; Policy Standards
@@ -48,8 +48,8 @@ export const DeliveryPage: React.FC = () => {
       <div className="max-w-4xl mx-auto px-5 sm:px-8 py-16 space-y-16">
         {/* Rates & Transit */}
         <section className="space-y-6">
-          <span className="index-label text-[#77766C] block">
-            RATES &amp; TIMELINES
+          <span className="index-label text-[#6B695E] block">
+            Rates &amp; timelines
           </span>
           <h2 className="font-serif text-3xl font-normal text-[#1F211D]">
             Dhaka Delivery Standards
@@ -59,15 +59,15 @@ export const DeliveryPage: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-[#DED8CC] pb-4">
               <div>
                 <h3 className="font-serif text-2xl font-normal text-[#1F211D]">Dhaka Metropolitan Area</h3>
-                <p className="text-[#77766C] text-xs mt-0.5">Online delivery service exclusively throughout Dhaka</p>
+                <p className="text-[#6B695E] text-xs mt-0.5">Online delivery service exclusively throughout Dhaka</p>
               </div>
               <div className="text-left sm:text-right">
                 <span className="font-mono text-xl font-semibold text-[#1F211D]">{formatPrice(SITE_CONFIG.delivery.charge)}</span>
-                <span className="block text-[11px] text-[#77766C]">Flat delivery fee</span>
+                <span className="block text-xs text-[#6B695E]">Flat delivery fee</span>
               </div>
             </div>
 
-            <div className="space-y-3 pt-2 text-[#77766C] leading-relaxed">
+            <div className="space-y-3 pt-2 text-[#6B695E] leading-relaxed">
               <p>
                 • <strong>Service Area:</strong> SAWAH is an online-only contemporary framing business serving <strong>Dhaka, Bangladesh only</strong>. We do not operate a physical shop or showroom.
               </p>
@@ -86,8 +86,8 @@ export const DeliveryPage: React.FC = () => {
 
         {/* 3-Day Replacement Policy */}
         <section id="replacement" className="border-t border-[#DED8CC] pt-12 space-y-6 scroll-mt-24">
-          <span className="index-label text-[#77766C] block">
-            REPLACEMENT POLICY
+          <span className="index-label text-[#6B695E] block">
+            Replacement policy
           </span>
           <h2 className="font-serif text-3xl font-normal text-[#1F211D]">
             Our 3-Day Replacement Policy
@@ -98,21 +98,21 @@ export const DeliveryPage: React.FC = () => {
               <RotateCcw className="w-5 h-5 text-[#F15B3B] shrink-0 mt-0.5" />
               <div className="space-y-2 text-[#1F211D]">
                 <h3 className="font-semibold text-sm">Full Replacement Guarantee</h3>
-                <p className="text-[#77766C] leading-relaxed">
+                <p className="text-[#6B695E] leading-relaxed">
                   SAWAH offers a <strong>full replacement</strong> if:
                 </p>
                 <ul className="list-disc pl-5 space-y-1 text-[#1F211D]">
                   <li>A frame arrives damaged during transit.</li>
                   <li>The photo printing is incorrect.</li>
                 </ul>
-                <p className="text-[#77766C] leading-relaxed pt-1">
+                <p className="text-[#6B695E] leading-relaxed pt-1">
                   Customers must request the replacement within <strong>3 days of receiving the frame</strong>.
                 </p>
               </div>
             </div>
 
             <div className="pt-4 border-t border-[#DED8CC] flex flex-wrap items-center gap-4 text-xs">
-              <span className="text-[#77766C]">To request a replacement, contact us with your order reference:</span>
+              <span className="text-[#6B695E]">To request a replacement, contact us with your order reference:</span>
               <a
                 href={SITE_CONFIG.whatsappUrl}
                 target="_blank"
@@ -126,7 +126,7 @@ export const DeliveryPage: React.FC = () => {
                 href={`tel:${SITE_CONFIG.phoneTel}`}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#DED8CC] bg-white text-[#1F211D] hover:border-[#1F211D] rounded-[1px] transition-colors font-medium"
               >
-                <Phone className="w-3.5 h-3.5 text-[#77766C]" />
+                <Phone className="w-3.5 h-3.5 text-[#6B695E]" />
                 <span>Call {SITE_CONFIG.phone}</span>
               </a>
             </div>
@@ -135,8 +135,8 @@ export const DeliveryPage: React.FC = () => {
 
         {/* Protection & Front Glazing */}
         <section id="packaging" className="border-t border-[#DED8CC] pt-12 space-y-6 scroll-mt-24">
-          <span className="index-label text-[#77766C] block">
-            FRONT PROTECTION &amp; PACKAGING
+          <span className="index-label text-[#6B695E] block">
+            Front protection &amp; packaging
           </span>
           <h2 className="font-serif text-3xl font-normal text-[#1F211D]">
             Shatterproof Acrylic Front Protection
@@ -171,13 +171,13 @@ export const DeliveryPage: React.FC = () => {
 
         {/* Care Guidelines */}
         <section id="care" className="border-t border-[#DED8CC] pt-12 space-y-4 scroll-mt-24">
-          <span className="index-label text-[#77766C] block">
-            MAINTENANCE &amp; CARE
+          <span className="index-label text-[#6B695E] block">
+            Maintenance &amp; care
           </span>
           <h2 className="font-serif text-3xl font-normal text-[#1F211D]">
             Caring for Your Sawah Frame
           </h2>
-          <div className="space-y-3 text-xs text-[#77766C] leading-relaxed max-w-2xl">
+          <div className="space-y-3 text-xs text-[#6B695E] leading-relaxed max-w-2xl">
             <p>
               • <strong>Cleaning the acrylic:</strong> Wipe gently with a dry, clean microfiber cloth. Never use paper towels, coarse cloths, or ammonia-based household window cleaners, as these can haze acrylic surfaces.
             </p>

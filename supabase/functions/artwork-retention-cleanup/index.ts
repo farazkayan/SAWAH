@@ -48,6 +48,21 @@ const ACTIVE_ORDER_STATUSES = new Set([
 const POST_DELIVERY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000; // 30 days after delivery (covers 3-day replacement + safety buffer)
 const ACTIVE_ORDER_EXTENSION_MS = 14 * 24 * 60 * 60 * 1000; // Extend by 14 days while order is still in fulfillment
 
+/** Compare secrets by digest so response timing reveals nothing about the expected value. */
+async function secretsMatch(provided: string, expected: string): Promise<boolean> {
+  if (!provided || !expected) return false;
+  const encoder = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(provided)),
+    crypto.subtle.digest("SHA-256", encoder.encode(expected)),
+  ]);
+  const left = new Uint8Array(a);
+  const right = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < left.length; i++) diff |= left[i] ^ right[i];
+  return diff === 0;
+}
+
 function getS3Client() {
   if (!B2_KEY_ID || !B2_APP_KEY) {
     throw new Error("Backblaze B2 credentials (B2_ARTWORKS_KEY_ID, B2_ARTWORKS_APPLICATION_KEY) are not configured");
@@ -148,9 +163,9 @@ Deno.serve(async (req) => {
 
     let isAuthorized = false;
 
-    if (CRON_SECRET && cronSecretHeader && cronSecretHeader === CRON_SECRET) {
+    if (await secretsMatch(cronSecretHeader, CRON_SECRET)) {
       isAuthorized = true;
-    } else if (token && SUPABASE_SERVICE_ROLE_KEY && token === SUPABASE_SERVICE_ROLE_KEY) {
+    } else if (await secretsMatch(token, SUPABASE_SERVICE_ROLE_KEY)) {
       isAuthorized = true;
     } else if (token) {
       const { data: { user }, error: userErr } = await supabaseAdmin.auth.getUser(token);
@@ -225,10 +240,15 @@ Deno.serve(async (req) => {
         }
 
         // Active Order & Post-Delivery Window Guard
-        const { data: linkedItems } = await supabaseAdmin
+        const { data: linkedItems, error: linkedErr } = await supabaseAdmin
           .from("order_items")
           .select("order_id, orders(id, status, updated_at)")
           .eq("custom_artwork_id", asset.id);
+
+        // Fail closed: if the order lookup fails, keep the photo and retry on the next run
+        if (linkedErr) {
+          throw new Error(`Could not check linked orders: ${linkedErr.message}`);
+        }
 
         let protectUntilMs: number | null = null;
         for (const item of linkedItems || []) {

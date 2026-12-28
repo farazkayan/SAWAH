@@ -41,7 +41,7 @@ export const OrderReceiptCard: React.FC<OrderReceiptCardProps> = ({
 
       {/* Customer Details */}
       <section className="mb-5">
-        <h3 className="text-[11px] uppercase tracking-[1px] text-[#888888] font-semibold mb-1.5">
+        <h3 className="text-xs uppercase tracking-[1px] text-[#888888] font-semibold mb-1.5">
           Customer
         </h3>
         <p className="text-sm font-semibold text-[#2E3328] m-0">{receipt.customerName}</p>
@@ -55,10 +55,10 @@ export const OrderReceiptCard: React.FC<OrderReceiptCardProps> = ({
       <table className="w-full border-collapse mt-5">
         <thead>
           <tr>
-            <th className="text-left text-[11px] uppercase tracking-[0.5px] text-[#888888] font-semibold pb-2.5">
+            <th className="text-left text-xs uppercase tracking-[0.5px] text-[#888888] font-semibold pb-2.5">
               Product Details
             </th>
-            <th className="text-right text-[11px] uppercase tracking-[0.5px] text-[#888888] font-semibold pb-2.5">
+            <th className="text-right text-xs uppercase tracking-[0.5px] text-[#888888] font-semibold pb-2.5">
               Amount
             </th>
           </tr>

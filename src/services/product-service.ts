@@ -2,7 +2,7 @@ import { supabase, isSupabaseConfigured } from './supabase';
 import { PRODUCTS as INITIAL_PRODUCTS } from '../data/products';
 import { COLLECTIONS as INITIAL_COLLECTIONS } from '../data/collections';
 import { Product, Collection, FilterState, CatalogListing, CatalogFilterState } from '../types';
-import { calculateFrameSubtotal, calculateBundleSavings } from '../utils/pricing';
+import { FIRST_FRAME_PRICE, calculateFrameSubtotal, calculateBundleSavings } from '../utils/pricing';
 import { getProductMediaUrl } from '../utils/media';
 import { matchCollectionProducts } from '../utils/catalog';
 
@@ -131,7 +131,8 @@ export function mapDbProduct(raw: any): Product {
     collectionId: primaryColId,
     tagline: raw.tagline || `${raw.dimensions || 'A4'} · Contemporary Handcrafted Frame`,
     description: raw.description || '',
-    basePrice: raw.base_price || 499,
+    // Checkout charges the same price for every design, so show that price, not a stored one
+    basePrice: FIRST_FRAME_PRICE,
     imagePath: primaryUrl,
     detailImages: detailImgs,
     materials,
@@ -149,7 +150,7 @@ export function mapDbProduct(raw: any): Product {
         id: `v-${raw.id}`,
         sizeName: `A4 ${raw.orientation === 'landscape' ? 'Landscape' : 'Portrait'} · ${raw.dimensions || '210 × 297 mm'}`,
         dimensions: raw.dimensions || '210 × 297 mm',
-        price: raw.base_price || 499,
+        price: FIRST_FRAME_PRICE,
         inStock: true,
       },
     ],

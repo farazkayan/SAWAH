@@ -38,28 +38,22 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 sm:gap-12 pb-12 sm:pb-16 border-b border-[#2E312B]">
           {/* Editorial Wordmark & Studio Colophon */}
           <div className="md:col-span-5 space-y-4 sm:space-y-5 pr-0 md:pr-10">
-            <span className="block text-[10px] font-mono tracking-[0.2em] uppercase text-[#9C988C]">
-              THE FRAME INDEX · DHAKA STUDIO
-            </span>
             <Link
               href="/"
               className="inline-block font-serif text-4xl sm:text-5xl lg:text-6xl tracking-[0.14em] uppercase font-normal text-white hover:text-[#F15B3B] transition-colors leading-none"
             >
               SAWAH
             </Link>
-            <p className="text-xs sm:text-sm text-[#DED8CC]/80 font-normal leading-relaxed max-w-sm">
-              Handcrafted A4 picture frames with shatterproof acrylic front protection. Handcrafted and assembled with care in Dhaka to help people give their favourite photos a place in everyday life.
+            <p className="text-sm text-[#DED8CC]/80 font-normal leading-relaxed max-w-sm">
+              A4 picture frames with a shatterproof acrylic front, handcrafted in Dhaka to give your favourite photos a place in everyday life.
             </p>
-            <div className="pt-2 border-t border-[#2E312B] text-[11px] font-mono tracking-[0.12em] uppercase text-[#9C988C] tabular-nums">
-              <span>ISO A4 (210 × 297 MM) · MATTE BLACK &amp; STUDIO WHITE · FROM ৳499</span>
-            </div>
           </div>
 
           {/* Navigation Columns */}
-          <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-7 sm:gap-8 text-xs">
+          <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-7 sm:gap-8 text-sm">
             <div className="space-y-3">
               <span className="index-label text-[#9C988C] block">
-                SHOPPING
+                Shopping
               </span>
               <ul className="space-y-2 text-[#DED8CC]">
                 <li>
@@ -89,7 +83,7 @@ export const Footer: React.FC = () => {
 
             <div className="space-y-3">
               <span className="index-label text-[#9C988C] block">
-                STUDIO
+                Studio
               </span>
               <ul className="space-y-2 text-[#DED8CC]">
                 <li>
@@ -122,7 +116,7 @@ export const Footer: React.FC = () => {
 
             <div className="space-y-3 col-span-2 sm:col-span-1">
               <span className="index-label text-[#9C988C] block">
-                CONTACT &amp; SOCIAL
+                Contact &amp; social
               </span>
               <ul className="space-y-2 text-[#DED8CC]">
                 <li>
@@ -207,7 +201,7 @@ export const Footer: React.FC = () => {
             type="button"
             onClick={openPreferences}
             data-testid="footer-cookie-preferences"
-            className="min-h-[36px] px-3 py-1 border border-[#2E312B] hover:border-[#77766C] rounded-[2px] text-[11px] font-mono uppercase tracking-wider text-[#DED8CC] hover:text-white transition-colors cursor-pointer"
+            className="min-h-[36px] px-3 py-1 border border-[#2E312B] hover:border-[#77766C] rounded-[2px] text-xs font-mono text-[#DED8CC] hover:text-white transition-colors cursor-pointer"
           >
             Cookie Preferences
           </button>
@@ -216,11 +210,7 @@ export const Footer: React.FC = () => {
         {/* Bottom Bar: Clean, honest attribution & theme toggle */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#9C988C] text-center sm:text-left">
           <span>&copy; {new Date().getFullYear()} Sawah. Handcrafted in Dhaka, Bangladesh.</span>
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-[11px] font-mono">
-            <span>BDT (৳)</span>
-            <span aria-hidden="true">·</span>
-            <span>SHATTERPROOF ACRYLIC</span>
-            <span aria-hidden="true">·</span>
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs font-mono">
             <button
               type="button"
               onClick={toggleTheme}
@@ -230,12 +220,12 @@ export const Footer: React.FC = () => {
               {isDark ? (
                 <>
                   <Sun className="w-3.5 h-3.5 text-amber-300" />
-                  <span>LIGHT THEME</span>
+                  <span>Light theme</span>
                 </>
               ) : (
                 <>
                   <Moon className="w-3.5 h-3.5" />
-                  <span>DARK THEME</span>
+                  <span>Dark theme</span>
                 </>
               )}
             </button>

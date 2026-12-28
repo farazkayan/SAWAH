@@ -5,7 +5,6 @@ import { FramePreview } from '../ui/FramePreview';
 import { CollectionCoverMedia } from '../ui/CollectionCoverMedia';
 import { formatPrice } from '../../utils/pricing';
 import { buildProductAltText } from '../../utils/seo-content';
-import { ArrowRight } from 'lucide-react';
 
 interface ProductCardProps {
   product?: Product;
@@ -64,57 +63,26 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
           />
         </Link>
 
-        {/* Clean Typographic Information */}
-        <div className="p-3 sm:p-5 lg:p-6 flex flex-col justify-between flex-1 bg-[#FAF8F5]">
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-1 sm:mb-2">
-              <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.14em] text-[#77766C]">
-                Gallery Set
-              </span>
-              {listing?.savingsAmount && listing.savingsAmount > 0 && (
-                <span className="text-[10px] font-mono text-[#F15B3B] font-medium tabular-nums">
-                  Save {formatPrice(listing.savingsAmount)}
-                </span>
-              )}
-            </div>
-
-            <h3 className="font-serif text-base sm:text-2xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors leading-snug sm:leading-tight break-words">
-              <Link href={detailUrl}>
-                {displayTitle}
-              </Link>
+        <div className="p-3 sm:p-5 flex-1 bg-[#FAF8F5]">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h3 className="font-serif text-lg sm:text-2xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors leading-tight break-words">
+              <Link href={detailUrl}>{displayTitle}</Link>
             </h3>
-
-            <p className="hidden sm:block text-xs text-[#77766C] mt-2 line-clamp-2 leading-relaxed">
-              {listing?.description || 'Curated collection of coordinated A4 frames designed to hang together.'}
-            </p>
+            <span className="text-base font-semibold text-[#1F211D] tabular-nums">{formatPrice(price)}</span>
           </div>
-
-          {/* Pricing & Navigation Row */}
-          <div className="mt-3 sm:mt-6 pt-2.5 sm:pt-4 border-t border-[#DED8CC] flex items-baseline justify-between gap-1.5">
-            <div className="min-w-0">
-              <span className="text-sm sm:text-lg font-mono font-semibold text-[#1F211D] tabular-nums">
-                {formatPrice(price)}
-              </span>
-              <span className="hidden sm:inline text-[11px] text-[#77766C] font-mono ml-1.5">
-                set price
-              </span>
-            </div>
-
-            <Link
-              href={detailUrl}
-              className="text-[11px] sm:text-xs font-semibold tracking-wider uppercase text-[#1F211D] group-hover:text-[#F15B3B] inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
-            >
-              <span>Explore</span>
-              <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 transition-transform group-hover:translate-x-1" />
-            </Link>
-          </div>
+          <p className="mt-1.5 text-xs sm:text-sm text-[#6B695E] tabular-nums">
+            {listing?.frameCount ? `Set of ${listing.frameCount} A4 frames` : 'Set of A4 frames'}
+            {listing?.savingsAmount && listing.savingsAmount > 0
+              ? `, saves ${formatPrice(listing.savingsAmount)}`
+              : ''}
+          </p>
         </div>
       </article>
     );
   }
 
   // 2. Individual Frame Card (Image-First with Code-Generated Frame)
-  const compactSpecs = `A4 · ${isLandscape ? 'Landscape' : 'Portrait'}`;
+  const compactSpecs = `A4 ${isLandscape ? 'landscape' : 'portrait'}`;
   const isWhiteFinish = finish === 'white';
 
   return (
@@ -148,51 +116,24 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, listing, prio
         </div>
       </Link>
 
-      {/* 2. Editorial Information Hierarchy: Name, Specs, Price, Action */}
-      <div className="p-3 sm:p-5 lg:p-6 flex flex-col justify-between flex-1 bg-[#FAF8F5]">
-        <div>
-          {/* Product Name */}
-          <h3 className="font-serif text-base sm:text-2xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors leading-snug sm:leading-tight break-words">
-            <Link href={detailUrl}>
-              {displayTitle}
-            </Link>
+      <div className="p-3 sm:p-5 flex-1 bg-[#FAF8F5]">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h3 className="font-serif text-lg sm:text-2xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors leading-tight break-words">
+            <Link href={detailUrl}>{displayTitle}</Link>
           </h3>
-
-          {/* Compact Specifications with Architectural Finish Swatch */}
-          <div className="mt-1 sm:mt-1.5 flex items-center gap-1.5 min-w-0">
-            <span
-              aria-hidden="true"
-              className={`w-2 h-2 rounded-[1px] shrink-0 ${
-                isWhiteFinish
-                  ? 'bg-white border border-[#1F211D]/25'
-                  : 'bg-[#181615] border border-white/20'
-              }`}
-            />
-            <p className="text-[10px] sm:text-xs font-mono text-[#77766C] tracking-wider uppercase truncate">
-              {compactSpecs}
-            </p>
-          </div>
+          <span className="text-base font-semibold text-[#1F211D] tabular-nums">{formatPrice(price)}</span>
         </div>
-
-        {/* Pricing & Interaction Row */}
-        <div className="mt-3 sm:mt-6 pt-2.5 sm:pt-4 border-t border-[#DED8CC] flex items-baseline justify-between gap-1.5">
-          <div className="flex items-baseline gap-2 min-w-0">
-            <span className="text-sm sm:text-lg font-mono font-semibold text-[#1F211D] tabular-nums">
-              {formatPrice(price)}
-            </span>
-            <span className="hidden sm:inline text-[10px] text-[#77766C] font-mono tabular-nums">
-              (৳400 in sets)
-            </span>
-          </div>
-
-          <Link
-            href={detailUrl}
-            className="text-[11px] sm:text-xs font-semibold tracking-wider uppercase text-[#1F211D] group-hover:text-[#F15B3B] inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
-          >
-            <span>Details</span>
-            <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 transition-transform group-hover:translate-x-1" />
-          </Link>
-        </div>
+        <p className="mt-1.5 flex items-center gap-2 text-xs sm:text-sm text-[#6B695E]">
+          <span
+            aria-hidden="true"
+            className={`w-2.5 h-2.5 rounded-[1px] shrink-0 ${
+              isWhiteFinish
+                ? 'swatch-white border border-[#1F211D]/25'
+                : 'bg-[#181615] border border-white/40'
+            }`}
+          />
+          {compactSpecs}
+        </p>
       </div>
     </article>
   );

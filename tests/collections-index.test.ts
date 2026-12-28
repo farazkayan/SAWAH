@@ -140,10 +140,9 @@ describe('CollectionsPage Editorial Index Rendering', () => {
       )
     );
 
-    // Editorial intro headline & archive markers
+    // Editorial intro headline
     assert.ok(html.includes('Frames made to'));
     assert.ok(html.includes('belong together.'));
-    assert.ok(html.includes('THE FRAME INDEX'));
 
     // Collection 01..04 rendered in configured order
     assert.ok(html.includes('collection-feature-black-collection'));

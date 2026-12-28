@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useCustomerAuth, AuthModalView } from '../../context/AuthContext';
 import { useRouter } from '../../context/RouterContext';
 import { X, Eye, EyeOff, Mail, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { validateBangladeshiPhone } from '../../utils/pricing';
 
 export const AuthModal: React.FC = () => {
@@ -87,6 +88,9 @@ export const AuthModal: React.FC = () => {
     }
   }, [user, isEmailVerified, isAuthModalOpen, authReturnTo, closeAuthModal, navigate]);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, isAuthModalOpen);
+
   if (!isAuthModalOpen) return null;
 
   const handleSignIn = async (e: React.FormEvent) => {
@@ -140,8 +144,8 @@ export const AuthModal: React.FC = () => {
       return;
     }
 
-    if (password.length < 6) {
-      setErrorMsg('Password must be at least 6 characters.');
+    if (password.length < 8) {
+      setErrorMsg('Please use a password of at least 8 characters.');
       return;
     }
 
@@ -230,33 +234,33 @@ export const AuthModal: React.FC = () => {
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#1F211D]/60 backdrop-blur-xs animate-in fade-in duration-200"
     >
       <div
-        className="relative w-full max-w-md bg-[#FAF8F5] border border-[#DED8CC] shadow-2xl p-5 sm:p-8 rounded-[2px] max-h-[90dvh] overflow-y-auto pb-safe"
+        ref={dialogRef}
+        className="focus:outline-hidden relative w-full max-w-md bg-[#FAF8F5] border border-[#DED8CC] shadow-2xl p-5 sm:p-8 rounded-[2px] max-h-[90dvh] overflow-y-auto pb-safe"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close button */}
         <button
           type="button"
           onClick={closeAuthModal}
-          className="absolute top-3 right-3 w-11 h-11 flex items-center justify-center text-[#77766C] hover:text-[#1F211D] transition-colors cursor-pointer"
-          aria-label="Close authentication modal"
+          className="absolute top-3 right-3 w-11 h-11 flex items-center justify-center text-[#6B695E] hover:text-[#1F211D] transition-colors cursor-pointer"
+          aria-label="Close"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* View Header */}
         <div className="mb-5 pr-8">
-          <p className="index-label text-[#77766C] mb-1">Customer Account</p>
           <h2 id="auth-modal-title" className="font-serif text-2xl sm:text-3xl font-normal text-[#1F211D]">
             {authModalView === 'sign-in' && 'Sign in to SAWAH'}
             {authModalView === 'sign-up' && 'Create your account'}
             {authModalView === 'verification-pending' && 'Verify your email'}
             {authModalView === 'forgot-password' && 'Reset your password'}
           </h2>
-          <p className="text-xs text-[#77766C] mt-1.5 leading-relaxed">
-            {authModalView === 'sign-in' && 'Access your order history, live frame tracking, and saved delivery addresses.'}
-            {authModalView === 'sign-up' && 'Sign up to track handcrafted frames and complete your order. Email verification required.'}
-            {authModalView === 'verification-pending' && 'We require verified email addresses before orders can be placed.'}
-            {authModalView === 'forgot-password' && 'Enter your registered email and we will send you a secure reset link.'}
+          <p className="text-sm text-[#6B695E] mt-1.5 leading-relaxed">
+            {authModalView === 'sign-in' && 'See your orders and saved addresses.'}
+            {authModalView === 'sign-up' && 'You need an account to order. We will email you a link to confirm your address.'}
+            {authModalView === 'verification-pending' && 'Open the link we sent you, then you can place your order.'}
+            {authModalView === 'forgot-password' && 'Enter your email and we will send you a link to choose a new password.'}
           </p>
         </div>
 
@@ -279,7 +283,7 @@ export const AuthModal: React.FC = () => {
         {authModalView === 'sign-in' && (
           <form onSubmit={handleSignIn} className="space-y-4">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1F211D] mb-1.5">
+              <label className="block text-sm font-semibold text-[#1F211D] mb-1.5">
                 Email Address
               </label>
               <input
@@ -295,13 +299,13 @@ export const AuthModal: React.FC = () => {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-[#1F211D]">
+                <label className="text-sm font-semibold text-[#1F211D]">
                   Password
                 </label>
                 <button
                   type="button"
                   onClick={() => openAuthModal('forgot-password')}
-                  className="min-h-[36px] px-1 text-[11px] text-[#77766C] hover:text-[#1F211D] underline cursor-pointer"
+                  className="min-h-[36px] px-1 text-xs text-[#6B695E] hover:text-[#1F211D] underline cursor-pointer"
                 >
                   Forgot?
                 </button>
@@ -320,7 +324,7 @@ export const AuthModal: React.FC = () => {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-[#77766C] hover:text-[#1F211D] cursor-pointer"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-[#6B695E] hover:text-[#1F211D] cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -330,7 +334,7 @@ export const AuthModal: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[48px] py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full min-h-[48px] py-3 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D]/90 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {loading ? 'Signing in...' : 'Sign In'}
               <ArrowRight className="w-3.5 h-3.5" />
@@ -338,7 +342,7 @@ export const AuthModal: React.FC = () => {
 
             <div className="relative my-4 text-center">
               <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-[#DED8CC]" />
-              <span className="relative px-3 bg-[#FAF8F5] text-[10px] font-mono uppercase tracking-widest text-[#77766C]">
+              <span className="relative px-3 bg-[#FAF8F5] text-[11px] font-mono text-[#6B695E]">
                 Or
               </span>
             </div>
@@ -370,7 +374,7 @@ export const AuthModal: React.FC = () => {
               Continue with Google
             </button>
 
-            <div className="pt-2 text-center text-xs text-[#77766C]">
+            <div className="pt-2 text-center text-xs text-[#6B695E]">
               New to SAWAH?{' '}
               <button
                 type="button"
@@ -387,7 +391,7 @@ export const AuthModal: React.FC = () => {
         {authModalView === 'sign-up' && (
           <form onSubmit={handleSignUp} className="space-y-3.5">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1F211D] mb-1">
+              <label className="block text-sm font-semibold text-[#1F211D] mb-1">
                 Full Name
               </label>
               <input
@@ -402,7 +406,7 @@ export const AuthModal: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1F211D] mb-1">
+              <label className="block text-sm font-semibold text-[#1F211D] mb-1">
                 Mobile Number (Bangladesh)
               </label>
               <input
@@ -418,7 +422,7 @@ export const AuthModal: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1F211D] mb-1">
+              <label className="block text-sm font-semibold text-[#1F211D] mb-1">
                 Email Address
               </label>
               <input
@@ -433,7 +437,7 @@ export const AuthModal: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1F211D] mb-1">
+              <label className="block text-sm font-semibold text-[#1F211D] mb-1">
                 Password
               </label>
               <div className="relative">
@@ -450,21 +454,21 @@ export const AuthModal: React.FC = () => {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-[#77766C] hover:text-[#1F211D] cursor-pointer"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-[#6B695E] hover:text-[#1F211D] cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
 
-            <div className="p-3 bg-[#F4F0E8] border border-[#DED8CC] text-[11px] text-[#77766C] rounded-[2px] leading-relaxed">
+            <div className="p-3 bg-[#F4F0E8] border border-[#DED8CC] text-xs text-[#6B695E] rounded-[2px] leading-relaxed">
               We send an email confirmation link to verify your account before order placement is permitted.
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[48px] py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full min-h-[48px] py-3 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D]/90 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {loading ? 'Creating account...' : 'Create Account'}
               <ArrowRight className="w-3.5 h-3.5" />
@@ -472,7 +476,7 @@ export const AuthModal: React.FC = () => {
 
             <div className="relative my-3 text-center">
               <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-[#DED8CC]" />
-              <span className="relative px-3 bg-[#FAF8F5] text-[10px] font-mono uppercase tracking-widest text-[#77766C]">
+              <span className="relative px-3 bg-[#FAF8F5] text-[11px] font-mono text-[#6B695E]">
                 Or
               </span>
             </div>
@@ -504,7 +508,7 @@ export const AuthModal: React.FC = () => {
               Sign up with Google
             </button>
 
-            <div className="pt-2 text-center text-xs text-[#77766C]">
+            <div className="pt-2 text-center text-xs text-[#6B695E]">
               Already have an account?{' '}
               <button
                 type="button"
@@ -533,7 +537,7 @@ export const AuthModal: React.FC = () => {
               type="button"
               onClick={handleResend}
               disabled={loading || resendCooldown > 0}
-              className="w-full min-h-[44px] py-2.5 px-4 bg-white border border-[#DED8CC] text-[#1F211D] text-xs font-semibold uppercase tracking-wider rounded-[2px] hover:bg-neutral-50 transition-colors disabled:opacity-50 cursor-pointer"
+              className="w-full min-h-[44px] py-2.5 px-4 bg-white border border-[#DED8CC] text-[#1F211D] text-sm font-semibold rounded-[2px] hover:bg-neutral-50 transition-colors disabled:opacity-50 cursor-pointer"
             >
               {resendCooldown > 0
                 ? `Resend available in ${resendCooldown}s`
@@ -545,7 +549,7 @@ export const AuthModal: React.FC = () => {
             <button
               type="button"
               onClick={() => openAuthModal('sign-in')}
-              className="min-h-[40px] px-3 text-xs text-[#77766C] hover:text-[#1F211D] underline cursor-pointer"
+              className="min-h-[40px] px-3 text-xs text-[#6B695E] hover:text-[#1F211D] underline cursor-pointer"
             >
               Back to Sign In
             </button>
@@ -556,7 +560,7 @@ export const AuthModal: React.FC = () => {
         {authModalView === 'forgot-password' && (
           <form onSubmit={handleForgotPassword} className="space-y-4">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1F211D] mb-1.5">
+              <label className="block text-sm font-semibold text-[#1F211D] mb-1.5">
                 Registered Email Address
               </label>
               <input
@@ -573,12 +577,12 @@ export const AuthModal: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[48px] py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full min-h-[48px] py-3 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D]/90 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {loading ? 'Sending link...' : 'Send Password Reset Link'}
             </button>
 
-            <div className="pt-2 text-center text-xs text-[#77766C]">
+            <div className="pt-2 text-center text-xs text-[#6B695E]">
               Remembered your password?{' '}
               <button
                 type="button"

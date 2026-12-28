@@ -74,7 +74,7 @@ export const LegalDocumentLayout: React.FC<LegalDocumentLayoutProps> = ({
 
       {/* Top Breadcrumb + Language Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DED8CC] pb-5 mb-8">
-        <nav aria-label="Breadcrumb" className="text-xs text-[#77766C] flex items-center gap-2">
+        <nav aria-label="Breadcrumb" className="text-xs text-[#6B695E] flex items-center gap-2">
           <Link href="/" className="hover:text-[#1F211D] transition-colors">
             {lang === 'bn' ? 'হোম' : 'Home'}
           </Link>
@@ -97,7 +97,7 @@ export const LegalDocumentLayout: React.FC<LegalDocumentLayoutProps> = ({
             className={`px-3.5 py-1.5 text-xs font-medium rounded-[2px] transition-colors cursor-pointer ${
               lang === 'en'
                 ? 'bg-[#1F211D] text-[#F4F0E8]'
-                : 'text-[#77766C] hover:text-[#1F211D]'
+                : 'text-[#6B695E] hover:text-[#1F211D]'
             }`}
           >
             English
@@ -110,7 +110,7 @@ export const LegalDocumentLayout: React.FC<LegalDocumentLayoutProps> = ({
             className={`px-3.5 py-1.5 text-xs font-medium rounded-[2px] transition-colors cursor-pointer ${
               lang === 'bn'
                 ? 'bg-[#1F211D] text-[#F4F0E8]'
-                : 'text-[#77766C] hover:text-[#1F211D]'
+                : 'text-[#6B695E] hover:text-[#1F211D]'
             }`}
           >
             বাংলা
@@ -124,26 +124,26 @@ export const LegalDocumentLayout: React.FC<LegalDocumentLayoutProps> = ({
         <h1 className="font-serif text-3xl sm:text-5xl font-normal text-[#1F211D] leading-[1.12] tracking-tight">
           {localized.title}
         </h1>
-        <p className="mt-4 text-sm sm:text-base text-[#77766C] leading-relaxed">
+        <p className="mt-4 text-sm sm:text-base text-[#6B695E] leading-relaxed">
           {localized.subtitle}
         </p>
 
         {/* Metadata Strip */}
         <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-b border-[#DED8CC] py-3.5 text-xs">
           <div>
-            <span className="block text-[10px] font-mono uppercase tracking-widest text-[#77766C]">
+            <span className="block text-[11px] font-mono uppercase tracking-widest text-[#6B695E]">
               {effectiveLabel}
             </span>
             <span className="text-[#1F211D] font-medium mt-0.5 block">{effectiveDate}</span>
           </div>
           <div>
-            <span className="block text-[10px] font-mono uppercase tracking-widest text-[#77766C]">
+            <span className="block text-[11px] font-mono uppercase tracking-widest text-[#6B695E]">
               {updatedLabel}
             </span>
             <span className="text-[#1F211D] font-medium mt-0.5 block">{lastUpdatedDate}</span>
           </div>
           <div>
-            <span className="block text-[10px] font-mono uppercase tracking-widest text-[#77766C]">
+            <span className="block text-[11px] font-mono uppercase tracking-widest text-[#6B695E]">
               {versionLabel}
             </span>
             <span className="text-[#1F211D] font-mono font-medium mt-0.5 block">
@@ -174,7 +174,7 @@ export const LegalDocumentLayout: React.FC<LegalDocumentLayoutProps> = ({
                   <a
                     href={`#${section.id}`}
                     onClick={() => setTocOpenMobile(false)}
-                    className="text-[#77766C] hover:text-[#1F211D] transition-colors block py-0.5"
+                    className="text-[#6B695E] hover:text-[#1F211D] transition-colors block py-0.5"
                   >
                     {section.heading}
                   </a>
@@ -190,7 +190,7 @@ export const LegalDocumentLayout: React.FC<LegalDocumentLayoutProps> = ({
         {/* Sticky Desktop TOC & Related Policies */}
         <aside className="hidden lg:block lg:col-span-4 sticky top-24 space-y-6">
           <div className="border border-[#DED8CC] bg-[#FAF8F5] p-5 rounded-[2px]">
-            <p className="text-[10px] font-mono uppercase tracking-widest text-[#77766C] mb-3">
+            <p className="text-[11px] font-mono uppercase tracking-widest text-[#6B695E] mb-3">
               {lang === 'bn' ? 'বিষয়সূচি' : 'On This Page'}
             </p>
             <nav aria-label="Document sections">
@@ -199,7 +199,7 @@ export const LegalDocumentLayout: React.FC<LegalDocumentLayoutProps> = ({
                   <li key={section.id}>
                     <a
                       href={`#${section.id}`}
-                      className="text-[#77766C] hover:text-[#1F211D] transition-colors block py-0.5"
+                      className="text-[#6B695E] hover:text-[#1F211D] transition-colors block py-0.5"
                     >
                       {section.heading}
                     </a>
@@ -210,7 +210,7 @@ export const LegalDocumentLayout: React.FC<LegalDocumentLayoutProps> = ({
           </div>
 
           <div className="border border-[#DED8CC] bg-[#FAF8F5] p-5 rounded-[2px]">
-            <p className="text-[10px] font-mono uppercase tracking-widest text-[#77766C] mb-3">
+            <p className="text-[11px] font-mono uppercase tracking-widest text-[#6B695E] mb-3">
               {lang === 'bn' ? 'অন্যান্য আইনি নীতিমালা' : 'All Legal Policies'}
             </p>
             <ul className="space-y-2 text-xs">
@@ -223,7 +223,7 @@ export const LegalDocumentLayout: React.FC<LegalDocumentLayoutProps> = ({
                       className={`flex items-center justify-between py-1 transition-colors ${
                         active
                           ? 'text-[#1F211D] font-semibold'
-                          : 'text-[#77766C] hover:text-[#1F211D]'
+                          : 'text-[#6B695E] hover:text-[#1F211D]'
                       }`}
                     >
                       <span>{lang === 'bn' ? item.labelBn : item.labelEn}</span>
@@ -263,7 +263,7 @@ export const LegalDocumentLayout: React.FC<LegalDocumentLayoutProps> = ({
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#1F211D]">
                   {lang === 'bn' ? extraAction.labelBn : extraAction.labelEn}
                 </p>
-                <p className="text-xs text-[#77766C] mt-1 leading-relaxed">
+                <p className="text-xs text-[#6B695E] mt-1 leading-relaxed">
                   {lang === 'bn' ? extraAction.descriptionBn : extraAction.descriptionEn}
                 </p>
               </div>
@@ -292,7 +292,7 @@ export const LegalDocumentLayout: React.FC<LegalDocumentLayoutProps> = ({
 
               {section.callout && (
                 <div className="mb-5 border-l-2 border-[#F15B3B] bg-[#FAF8F5] px-4 py-3.5 rounded-r-[2px]">
-                  <p className="text-[11px] font-mono uppercase tracking-wider text-[#F15B3B] font-semibold mb-1">
+                  <p className="text-xs font-mono uppercase tracking-wider text-[#F15B3B] font-semibold mb-1">
                     {section.callout.label}
                   </p>
                   <p className="text-sm text-[#1F211D] leading-relaxed">{section.callout.text}</p>
@@ -339,7 +339,7 @@ export const LegalDocumentLayout: React.FC<LegalDocumentLayoutProps> = ({
                               className={`py-3 px-3.5 leading-relaxed ${
                                 cellIdx === 0
                                   ? 'font-medium text-[#1F211D] whitespace-normal sm:w-[28%]'
-                                  : 'text-[#77766C]'
+                                  : 'text-[#6B695E]'
                               }`}
                             >
                               {cell}
@@ -356,14 +356,14 @@ export const LegalDocumentLayout: React.FC<LegalDocumentLayoutProps> = ({
 
           {/* Honest Founder Registry Note (when present) */}
           {localized.founderNote && (
-            <div className="border border-[#DED8CC] bg-[#FAF8F5] p-4 sm:p-5 rounded-[2px] text-xs text-[#77766C] leading-relaxed">
+            <div className="border border-[#DED8CC] bg-[#FAF8F5] p-4 sm:p-5 rounded-[2px] text-xs text-[#6B695E] leading-relaxed">
               {localized.founderNote}
             </div>
           )}
 
           {/* Direct Support Card */}
           <div className="border border-[#DED8CC] bg-[#FAF8F5] p-5 sm:p-6 rounded-[2px]">
-            <p className="text-[10px] font-mono uppercase tracking-widest text-[#77766C] mb-1">
+            <p className="text-[11px] font-mono uppercase tracking-widest text-[#6B695E] mb-1">
               {lang === 'bn' ? 'সরাসরি যোগাযোগ' : 'Direct Privacy & Order Support'}
             </p>
             <h3 className="font-serif text-xl text-[#1F211D]">
@@ -371,7 +371,7 @@ export const LegalDocumentLayout: React.FC<LegalDocumentLayoutProps> = ({
                 ? 'কোনো প্রশ্ন বা অনুরোধ থাকলে যোগাযোগ করুন'
                 : 'Questions or Data Requests?'}
             </h3>
-            <p className="text-xs text-[#77766C] mt-1.5 leading-relaxed">
+            <p className="text-xs text-[#6B695E] mt-1.5 leading-relaxed">
               {lang === 'bn' ? LEGAL_CONTACT.supportHoursBn : LEGAL_CONTACT.supportHoursEn}
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
@@ -396,7 +396,7 @@ export const LegalDocumentLayout: React.FC<LegalDocumentLayoutProps> = ({
 
           {/* Mobile Related Legal Policies */}
           <div className="lg:hidden border-t border-[#DED8CC] pt-6">
-            <p className="text-[10px] font-mono uppercase tracking-widest text-[#77766C] mb-3">
+            <p className="text-[11px] font-mono uppercase tracking-widest text-[#6B695E] mb-3">
               {lang === 'bn' ? 'অন্যান্য আইনি নীতিমালা' : 'Other Legal Policies'}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

@@ -3,8 +3,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-serif: "Instrument Serif", Georgia, serif;
-  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Instrument Serif", "Hind Siliguri", Georgia, serif;
+  --font-sans: "Manrope", "Hind Siliguri", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* Labels, sizes and prices use the interface face with even-width figures. */
+  --font-mono: "Manrope", "Hind Siliguri", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   
   --color-paper: #F4F0E8;
   --color-paper-light: #FAF8F5;
@@ -18,8 +20,10 @@
 }
 
 :root {
-  --font-serif: "Instrument Serif", Georgia, serif;
-  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Instrument Serif", "Hind Siliguri", Georgia, serif;
+  --font-sans: "Manrope", "Hind Siliguri", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* Labels, sizes and prices use the interface face with even-width figures. */
+  --font-mono: "Manrope", "Hind Siliguri", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --color-sage: #D8DECF;
   color-scheme: light;
   --frame-black-outline: rgba(0, 0, 0, 0.85);
@@ -70,6 +74,10 @@ html.dark body {
   font-family: var(--font-sans);
 }
 
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
 .tabular-price {
   font-variant-numeric: tabular-nums lining-nums;
 }
@@ -80,13 +88,46 @@ html.dark body {
   outline-offset: 2px;
 }
 
-/* Signature Device B: The Index Label */
+/* Small section label */
 .index-label {
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  line-height: 1.4;
+}
+
+/* Keyboard shortcut past the header; visible only while focused */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 12px 18px;
+  border-radius: 2px;
+  background: #1F211D;
+  color: #F4F0E8;
+  font-size: 14px;
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* Containers that take focus from script are not controls, so they show no ring */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+/* Bag slides in from the edge it is attached to */
+@keyframes sawahDrawerIn {
+  from { transform: translateX(48px); }
+  to { transform: none; }
+}
+
+.drawer-enter {
+  animation: sawahDrawerIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Signature Device A: Frame Outlines */
@@ -349,8 +390,8 @@ html.dark .border-\[\#2E312B\] {
   border-color: #2D302A !important;
 }
 
-html.dark .divide-\[\#DED8CC\] > :not([hidden]) ~ :not([hidden]),
-html.dark .divide-\[\#DED8CC\]\/60 > :not([hidden]) ~ :not([hidden]) {
+html.dark .divide-\[\#DED8CC\] > *,
+html.dark .divide-\[\#DED8CC\]\/60 > * {
   border-color: #2D302A !important;
 }
 
@@ -560,6 +601,11 @@ html.dark [data-frame-container="black"] {
 }
 
 /* White Finish Swatches in dark mode */
+/* The print and its paper keep their real colour in both themes */
+.frame-paper {
+  background-color: #FAF8F5;
+}
+
 .swatch-white,
 [data-swatch="white"],
 html.dark .swatch-white,

@@ -254,16 +254,6 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
 
       {/* 2. Main Wall Stage Panel */}
       <div className="relative bg-[#FAF8F5] border border-[#DED8CC] p-3.5 sm:p-7 lg:p-8 shadow-sm rounded-[2px]">
-        {/* Top Gallery Archive Strip */}
-        {items.length > 0 && activeItem && (
-          <div className="flex items-center justify-between gap-2 pb-2 sm:pb-3 mb-1.5 sm:mb-2 border-b border-[#DED8CC]/80 text-[10px] font-mono tracking-[0.16em] uppercase text-[#6B695E] tabular-nums">
-            <span>
-              INDEX {String(activeIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
-            </span>
-            <span>{activeItem.dimensions}</span>
-          </div>
-        )}
-
         {/* 3. The Physical Frame Silhouette Stage / Empty State Stage */}
         {isLoading ? (
           <div className="relative h-[228px] sm:h-[380px] lg:h-[420px] w-full flex items-center justify-center animate-pulse">
@@ -316,17 +306,17 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
           >
             <div className="w-[165px] sm:w-[228px] aspect-[210/297] border border-dashed border-[#DED8CC] p-2.5 sm:p-3 flex flex-col items-center justify-center bg-white/70 shadow-xs rounded-[2px] transition-all">
               <div className="w-full h-full border border-[#DED8CC] p-3 sm:p-4 flex flex-col items-center justify-center bg-[#FAF8F5]">
-                <span className="text-[9px] font-mono tracking-[0.18em] uppercase text-[#6B695E] mb-1.5">
-                  A4 CONTEMPORARY
+                <span className="text-[11px] font-mono text-[#6B695E] mb-1.5">
+                  A4 contemporary
                 </span>
                 <h3 className="font-serif text-base sm:text-lg text-[#1F211D] font-normal leading-tight">
                   No Frames Available Yet
                 </h3>
-                <p className="text-[10px] sm:text-[11px] text-[#6B695E] mt-1.5 sm:mt-2 leading-relaxed max-w-[160px]">
+                <p className="text-[11px] sm:text-xs text-[#6B695E] mt-1.5 sm:mt-2 leading-relaxed max-w-[160px]">
                   There aren't any frames to showcase right now. Check back soon for new designs.
                 </p>
                 {bothEmpty && (
-                  <span className="text-[10px] font-mono text-[#F15B3B] mt-2 pt-2 border-t border-[#DED8CC]/70 block">
+                  <span className="text-[11px] font-mono text-[#F15B3B] mt-2 pt-2 border-t border-[#DED8CC]/70 block">
                     Our curated collections will appear here when they're ready.
                   </span>
                 )}
@@ -341,11 +331,11 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
             <>
               <div className="flex items-baseline justify-between gap-3">
                 <div className="min-w-0">
-                  <span className="block text-sm sm:text-base font-serif font-normal text-[#1F211D] truncate leading-snug">
+                  <span className="block text-lg sm:text-xl font-serif font-normal text-[#1F211D] truncate leading-snug">
                     {activeItem.name}
                   </span>
-                  <span className="block text-[10px] font-mono tracking-[0.1em] uppercase text-[#6B695E] truncate mt-0.5">
-                    {activeItem.finishLabel} · {activeItem.orientationLabel}
+                  <span className="block text-sm text-[#6B695E] truncate mt-0.5">
+                    {activeItem.finishLabel}, {activeItem.dimensions}
                   </span>
                 </div>
                 <span className="text-sm sm:text-base font-mono font-semibold text-[#1F211D] tabular-nums shrink-0">
@@ -388,28 +378,27 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
                     })}
                   </div>
                 ) : (
-                  <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#6B695E]">
+                  <span className="text-[11px] font-mono text-[#6B695E]">
                     Ready to hang
                   </span>
                 )}
 
                 <Link
                   href={`/products/${activeItem.slug}`}
-                  className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold tracking-[0.14em] uppercase text-[#1F211D] hover:text-[#F15B3B] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                  className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 text-sm font-semibold text-[#1F211D] hover:text-[#F15B3B] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                 >
-                  <span>View Frame</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span className="underline underline-offset-4">View frame</span>
                 </Link>
               </div>
             </>
           ) : (
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-              <span className="text-[11px] font-mono text-[#6B695E]">
+              <span className="text-xs font-mono text-[#6B695E]">
                 Complimentary glossy photo printing is always included
               </span>
               <Link
                 href="/custom-frame"
-                className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase text-[#1F211D] hover:text-[#F15B3B] transition-colors cursor-pointer shrink-0"
+                className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 text-sm font-semibold text-[#1F211D] hover:text-[#F15B3B] transition-colors cursor-pointer shrink-0"
               >
                 <span>Custom Studio</span>
                 <ArrowRight className="w-3.5 h-3.5" />

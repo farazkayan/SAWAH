@@ -3,13 +3,14 @@ import { useRouter, Link } from '../context/RouterContext';
 import { Collection, Product } from '../types';
 import { getProductBySlug, getRelatedProducts, getProducts, getCollections, subscribeToCatalog } from '../services/product-service';
 import { useCart } from '../context/CartContext';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { FramePreview } from '../components/ui/FramePreview';
 import { ProductCard } from '../components/product/ProductCard';
-import { formatPrice, calculateFramePricing, ADVERTISED_BUNDLE_TIERS } from '../utils/pricing';
+import { formatPrice, calculateFramePricing, ADDITIONAL_FRAME_PRICE, ADVERTISED_BUNDLE_TIERS } from '../utils/pricing';
 import { getProductMediaUrl } from '../utils/media';
 import { clampFrameQuantity, getDisplayProductTitle, isStarterFrameProduct, normalizeFrameQuantity } from '../utils/catalog';
 import { buildProductAltText, buildProductSeoMeta } from '../utils/seo-content';
-import { Plus, Minus, Check, ChevronDown, Maximize2, X, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
+import { Plus, Minus, Check, ChevronDown, Maximize2, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
 import { getProductSchema } from '../data/seo-config';
 
@@ -32,6 +33,8 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [expandedRawView, setExpandedRawView] = useState(false);
   const [showMobileStickyCta, setShowMobileStickyCta] = useState(false);
+  const lightboxRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(lightboxRef, isExpanded);
 
   // Progressive disclosure accordions
   const [openSection, setOpenSection] = useState<'specs' | 'dimensions' | 'delivery' | 'care' | null>('specs');
@@ -174,12 +177,12 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           noindex={true}
         />
         <h2 className="font-serif text-3xl text-[#1F211D]">Frame Not Found</h2>
-        <p className="text-[#77766C] text-xs sm:text-sm mt-2">
+        <p className="text-[#6B695E] text-xs sm:text-sm mt-2">
           This picture frame could not be located in our catalogue.
         </p>
         <Link
           href="/shop"
-          className="mt-6 inline-block px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors"
+          className="mt-6 inline-block px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D]/90 transition-colors"
         >
           Return to Shop
         </Link>
@@ -241,22 +244,6 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
     setTimeout(() => setAddedFeedback(false), 2000);
   };
 
-  const getDynamicPricingFeedback = (qty: number, total: number, savings: number) => {
-    if (qty === 1) {
-      return '৳499 for 1 frame · Add another frame for ৳400 (Save ৳99)';
-    }
-    if (qty === 2) {
-      return '৳899 total · You save ৳99 (৳400 for second frame)';
-    }
-    if (qty === 3) {
-      return '৳1,299 total · You save ৳198 (৳400 for each additional frame)';
-    }
-    if (qty === 4) {
-      return '৳1,699 total · You save ৳297 (৳400 for each additional frame)';
-    }
-    return `${formatPrice(total)} total for ${qty} frames · You save ${formatPrice(savings)} (৳400 for each extra frame)`;
-  };
-
   const productSeo = buildProductSeoMeta(product, {
     selectedFinish,
     collectionTitle: parentCollection?.title,
@@ -289,7 +276,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
       {/* Editorial Breadcrumb */}
       <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-4 sm:pt-6 pb-3 sm:pb-4">
-        <nav className="flex items-center gap-2 text-xs font-mono text-[#77766C] min-w-0" aria-label="Breadcrumb">
+        <nav className="flex items-center gap-2 text-xs font-mono text-[#6B695E] min-w-0" aria-label="Breadcrumb">
           <Link href="/" className="hover:text-[#1F211D] transition-colors shrink-0">
             Home
           </Link>
@@ -332,10 +319,10 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 type="button"
                 onClick={() => setIsExpanded(true)}
                 aria-label="Expand image view"
-                className="stage-expand-btn absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 z-20 flex items-center justify-center gap-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-3 py-1.5 bg-white/95 dark:bg-[#252723]/95 hover:bg-white dark:hover:bg-[#343730] text-[#1F211D] dark:text-[#FAF8F5] border border-[#DED8CC] dark:border-[#3E423B] hover:border-[#1F211D] dark:hover:border-[#FAF8F5] rounded-[2px] shadow-xs text-xs font-mono tracking-wider transition-all duration-150 cursor-pointer backdrop-blur-xs opacity-90 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-[#1F211D]/30 dark:focus:ring-white/20"
+                className="stage-expand-btn absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 z-20 flex items-center justify-center gap-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-3 py-1.5 bg-white/95 dark:bg-[#252723]/95 hover:bg-white dark:hover:bg-[#343730] text-[#1F211D] dark:text-[#FAF8F5] border border-[#DED8CC] dark:border-[#3E423B] hover:border-[#1F211D] dark:hover:border-[#FAF8F5] rounded-[2px] shadow-xs text-xs font-mono transition-all duration-150 cursor-pointer backdrop-blur-xs opacity-90 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-[#1F211D]/30 dark:focus:ring-white/20"
               >
                 <Maximize2 className="w-3.5 h-3.5 text-current" />
-                <span className="hidden sm:inline text-[11px] font-medium uppercase tracking-wider">Expand</span>
+                <span className="hidden sm:inline text-sm font-medium">Expand</span>
               </button>
               {(() => {
                 const currentImageUrl = activeImage || product.imagePath;
@@ -433,12 +420,6 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               </div>
             )}
 
-            {/* Quiet Craft Bar Under Image */}
-            <div className="py-2.5 px-3.5 bg-sage/50 border border-[#DED8CC] rounded-[2px] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#1F211D]/75">
-              <span>A4 · {isLandscape ? '297 × 210 MM' : '210 × 297 MM'}</span>
-              <span>CONTEMPORARY PROFILE</span>
-              <span>SHATTERPROOF ACRYLIC FRONT</span>
-            </div>
           </div>
 
           {/* ======================================================== */}
@@ -448,14 +429,6 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
             
             {/* 1. Title, Orientation & Pricing */}
             <div>
-              <div className="flex items-center gap-2 text-[11px] font-mono tracking-[0.14em] uppercase text-[#77766C] mb-1">
-                <span>A4</span>
-                <span>·</span>
-                <span>{isLandscape ? 'LANDSCAPE' : 'PORTRAIT'}</span>
-                <span>·</span>
-                <span>{selectedFinish.toUpperCase()}</span>
-              </div>
-
               <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal text-[#1F211D] tracking-tight leading-[1.05]">
                 {displayTitle}
               </h1>
@@ -464,107 +437,122 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <span className="text-3xl sm:text-4xl font-serif font-normal text-[#1F211D] tabular-nums">
                   {formatPrice(currentTotal)}
                 </span>
-                <span className="text-xs text-[#77766C] font-mono">
-                  {quantity === 1 ? 'Single frame' : `Total for ${quantity} frames`}
+                <span className="text-sm text-[#6B695E]">
+                  {quantity === 1 ? 'for one frame' : `for ${quantity} frames`}
                 </span>
               </div>
             </div>
 
             {/* 2. Concise Product Description */}
-            <p className="text-xs sm:text-sm text-[#1F211D]/80 leading-relaxed">
+            <p className="text-[15px] text-[#1F211D]/80 leading-relaxed">
               {product.description || 'Handcrafted contemporary A4 picture frame with shatterproof acrylic front protection. Handcrafted and assembled with care in Dhaka. Ready to hang.'}
             </p>
 
-            {/* 3. Finish Selection: Driven strictly by product.availableColors */}
-            {availableColors.length === 1 ? (
-              <div className="space-y-1.5" data-testid="single-color-info">
-                <span className="font-mono text-[11px] tracking-wider uppercase text-[#1F211D] font-medium block">
-                  FINISH
-                </span>
-                <div className="py-2.5 px-3.5 bg-sage/50 border border-[#DED8CC] rounded-[2px] flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className={`w-3.5 h-3.5 rounded-[1px] shrink-0 ${
-                        availableColors[0] === 'white'
-                          ? 'bg-white border border-[#DED8CC]'
-                          : 'bg-[#181615] border border-white/40'
-                      }`}
-                    />
-                    <span className="font-medium text-[#1F211D]">
-                      {availableColors[0] === 'white' ? 'Studio Satin White' : 'Matte Charcoal Black'}
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-mono text-[#1F211D]/75 tracking-wider uppercase">
-                    Exclusively {availableColors[0] === 'white' ? 'White' : 'Black'}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2" data-testid="multi-color-selector">
-                <span className="font-mono text-[11px] tracking-wider uppercase text-[#1F211D] font-medium block">
-                  FINISH
-                </span>
-                <div className="grid grid-cols-2 gap-2.5">
-                  {availableColors.map((color) => {
-                    const isSelected = selectedFinish === color;
-                    return (
-                      <button
-                        key={color}
-                        type="button"
-                        onClick={() => handleFinishChange(color)}
-                        className={`p-3 min-h-[46px] text-left border text-xs transition-all flex items-center gap-2.5 cursor-pointer rounded-[2px] ${
-                          isSelected
-                            ? 'border-[#1F211D] bg-[#1F211D] text-white font-medium shadow-xs'
-                            : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
-                        }`}
-                      >
-                        <span
-                          className={`w-3.5 h-3.5 rounded-[1px] shrink-0 ${
-                            color === 'white'
-                              ? 'bg-white border border-[#DED8CC]'
-                              : 'bg-[#181615] border border-white/40'
-                          }`}
-                        />
-                        <span className="font-medium capitalize">{color}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+            {/* 3. Colour and orientation: a choice only where another frame really exists */}
+            {(() => {
+              const optionClass = (isSelected: boolean) =>
+                `min-h-[48px] px-4 border text-sm font-medium transition-colors flex items-center gap-2.5 rounded-[2px] cursor-pointer ${
+                  isSelected
+                    ? 'border-[#1F211D] bg-[#1F211D] text-white'
+                    : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
+                }`;
+              const findStarter = (finish: 'black' | 'white', orientation: 'portrait' | 'landscape') =>
+                isGenericStarter
+                  ? allProducts.find((p) => p.slug === `a4-${finish}-${orientation}`)
+                  : undefined;
+              const currentOrientation = isLandscape ? 'landscape' : 'portrait';
+              const colours = (['black', 'white'] as const).filter(
+                (colour) => availableColors.includes(colour) || findStarter(colour, currentOrientation)
+              );
+              const orientations = (['portrait', 'landscape'] as const).filter(
+                (option) => option === currentOrientation || findStarter(selectedFinish, option)
+              );
+              const swatch = (colour: 'black' | 'white') => (
+                <span
+                  aria-hidden="true"
+                  className={`w-4 h-4 rounded-[1px] shrink-0 border ${
+                    colour === 'white' ? 'swatch-white border-[#DED8CC]' : 'bg-[#181615] border-white/40'
+                  }`}
+                />
+              );
 
-            {/* 4. Orientation & Counterpart Link */}
-            <div className="space-y-1.5">
-              <span className="font-mono text-[11px] tracking-wider uppercase text-[#1F211D] font-medium block">
-                FORMAT
-              </span>
-              <div className="py-2.5 px-3.5 bg-sage/50 border border-[#DED8CC] rounded-[2px] flex items-center justify-between text-xs font-mono">
-                <span>{isLandscape ? 'Landscape (Horizontal)' : 'Portrait (Vertical)'}</span>
-                <span className="text-[#1F211D]/75">{product.dimensions}</span>
-              </div>
-              {(() => {
-                const counterpartSlug = isGenericStarter
-                  ? `a4-${selectedFinish}-${isLandscape ? 'portrait' : 'landscape'}`
-                  : null;
-                const counterpartProduct = counterpartSlug
-                  ? allProducts.find((p) => p.slug === counterpartSlug)
-                  : null;
-                if (!counterpartProduct) return null;
-                return (
-                  <div className="pt-1">
-                    <Link
-                      href={`/products/${counterpartProduct.slug}`}
-                      className="text-xs text-[#77766C] hover:text-[#1F211D] inline-flex items-center gap-1 transition-colors"
-                    >
-                      <span>Looking for the {isLandscape ? 'vertical' : 'horizontal'} version?</span>
-                      <span className="text-[#1F211D] font-medium underline underline-offset-2 hover:text-[#F15B3B]">
-                        View {counterpartProduct.name} &rarr;
-                      </span>
-                    </Link>
+              return (
+                <div className="space-y-5">
+                  <div>
+                    <span className="block text-sm font-semibold text-[#1F211D] mb-2">Frame colour</span>
+                    {colours.length > 1 ? (
+                      <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Frame colour">
+                        {colours.map((colour) => {
+                          const isSelected = selectedFinish === colour;
+                          const label = colour === 'white' ? 'Studio white' : 'Matte black';
+                          const starter = findStarter(colour, currentOrientation);
+                          return !isSelected && !availableColors.includes(colour) && starter ? (
+                            <Link key={colour} href={`/products/${starter.slug}`} className={optionClass(false)}>
+                              {swatch(colour)}
+                              {label}
+                            </Link>
+                          ) : (
+                            <button
+                              key={colour}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => handleFinishChange(colour)}
+                              className={optionClass(isSelected)}
+                            >
+                              {swatch(colour)}
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="flex items-center gap-2.5 text-[15px] text-[#1F211D]">
+                        {swatch(availableColors[0])}
+                        {availableColors[0] === 'white' ? 'Studio white' : 'Matte black'}
+                      </p>
+                    )}
                   </div>
-                );
-              })()}
-            </div>
+
+                  <div>
+                    <span className="block text-sm font-semibold text-[#1F211D] mb-2">Orientation</span>
+                    {orientations.length > 1 ? (
+                      <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Orientation">
+                        {orientations.map((option) => {
+                          const isSelected = option === currentOrientation;
+                          const content = (
+                            <>
+                              <span
+                                aria-hidden="true"
+                                className={`border border-current shrink-0 ${
+                                  option === 'portrait' ? 'w-3 h-4' : 'w-4 h-3'
+                                }`}
+                              />
+                              {option === 'portrait' ? 'Portrait' : 'Landscape'}
+                            </>
+                          );
+                          return isSelected ? (
+                            <button key={option} type="button" aria-pressed className={optionClass(true)}>
+                              {content}
+                            </button>
+                          ) : (
+                            <Link
+                              key={option}
+                              href={`/products/${findStarter(selectedFinish, option)!.slug}`}
+                              className={optionClass(false)}
+                            >
+                              {content}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-[15px] text-[#1F211D]">{isLandscape ? 'Landscape' : 'Portrait'}</p>
+                    )}
+                    <p className="mt-2 text-sm text-[#6B695E] tabular-nums">Holds an A4 print, {product.dimensions}.</p>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* 5. Quantity Stepper & Add to Bag */}
             <div ref={primaryCtaRef} className="space-y-3 pt-2">
@@ -621,15 +609,15 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <button
                   type="button"
                   onClick={handleAddToCart}
-                  className="flex-1 h-12 px-4 sm:px-6 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                  className="flex-1 h-12 px-4 sm:px-6 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                 >
                   {addedFeedback ? (
                     <>
                       <Check className="w-4 h-4 text-white" />
-                      <span>Added to Bag</span>
+                      <span>Added to bag</span>
                     </>
                   ) : (
-                    <span className="tabular-nums">Add to Bag — {formatPrice(currentTotal)}</span>
+                    <span>Add to bag</span>
                   )}
                 </button>
               </div>
@@ -649,10 +637,10 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                           : 'border-[#DED8CC] bg-[#FAF8F5] text-[#1F211D] hover:border-[#1F211D]'
                       }`}
                     >
-                      <span className={`block text-[10px] font-mono ${isActiveTier ? 'text-[#DED8CC]' : 'text-[#77766C]'}`}>
+                      <span className={`block text-xs font-mono ${isActiveTier ? 'opacity-80' : 'text-[#6B695E]'}`}>
                         {tierQty} {tierQty === 1 ? 'frame' : 'frames'}
                       </span>
-                      <span className="block text-xs font-mono font-semibold tabular-nums mt-0.5">
+                      <span className="block text-sm font-semibold tabular-nums mt-0.5">
                         {formatPrice(ADVERTISED_BUNDLE_TIERS[tierQty])}
                       </span>
                     </button>
@@ -661,22 +649,22 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               </div>
 
               {/* Dynamic Pricing Note */}
-              <p className="font-mono text-xs text-[#77766C] pt-0.5 tabular-nums">
-                {getDynamicPricingFeedback(quantity, currentTotal, currentSavings)}
+              <p className="text-sm text-[#6B695E] pt-0.5 tabular-nums">
+                {currentSavings > 0
+                  ? `You save ${formatPrice(currentSavings)}. Each extra frame is ${formatPrice(ADDITIONAL_FRAME_PRICE)}.`
+                  : `Each extra frame is ${formatPrice(ADDITIONAL_FRAME_PRICE)}, in any design.`}
               </p>
             </div>
 
             {/* Custom Photo Mounting & Contextual Guides Links */}
-            <div className="pt-3 border-t border-[#DED8CC] space-y-2">
+            <div className="pt-5 border-t border-[#DED8CC] space-y-3">
               <Link
                 href="/custom-frame"
-                className="text-xs text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1.5 transition-colors font-medium"
+                className="inline-block text-[15px] text-[#1F211D] hover:text-[#F15B3B] underline underline-offset-4 transition-colors font-medium"
               >
-                <span className="text-[#F15B3B] font-mono">/</span>
-                <span>Upload your own photograph in Custom Frame Studio</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                Put your own photo in this kind of frame
               </Link>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-[#6B695E]">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-[#6B695E]">
                 {parentCollection && (
                   <>
                     <Link
@@ -685,14 +673,13 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                     >
                       Part of {parentCollection.title}
                     </Link>
-                    <span aria-hidden="true">·</span>
                   </>
                 )}
                 <Link
                   href="/framing-guide"
                   className="underline underline-offset-4 hover:text-[#1F211D] transition-colors"
                 >
-                  A4 Sizing &amp; Hanging Guide
+                  Sizing and hanging guide
                 </Link>
               </div>
             </div>
@@ -703,21 +690,21 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <button
                   type="button"
                   onClick={() => setOpenSection(openSection === 'specs' ? null : 'specs')}
-                  className="w-full py-3 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-[#1F211D] text-left cursor-pointer"
+                  className="w-full min-h-[52px] py-3 flex items-center justify-between text-[15px] font-medium text-[#1F211D] text-left cursor-pointer"
                 >
-                  <span>Materials &amp; Craft</span>
+                  <span>Materials</span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 text-[#77766C] transition-transform ${
+                    className={`w-3.5 h-3.5 text-[#6B695E] transition-transform ${
                       openSection === 'specs' ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
                 {openSection === 'specs' && (
-                  <div className="pb-4 space-y-2 text-[#77766C] text-xs leading-relaxed animate-in fade-in duration-100">
-                    <p>• <strong>Moulding:</strong> Contemporary profile handcrafted and assembled with care in Dhaka.</p>
-                    <p>• <strong>Protection:</strong> Shatterproof acrylic front protection included as standard—crystal-clear, lightweight, and impact-resistant.</p>
-                    <p>• <strong>Backing:</strong> Protective backing board.</p>
-                    <p>• <strong>Hanging:</strong> Pre-installed wall-hanging hook for immediate wall mounting.</p>
+                  <div className="pb-5 space-y-2 text-[#6B695E] text-sm leading-relaxed animate-in fade-in duration-100">
+                    <p><strong>Moulding:</strong> Handcrafted and assembled in Dhaka.</p>
+                    <p><strong>Protection:</strong> Clear, light, shatterproof acrylic on the front.</p>
+                    <p><strong>Backing:</strong> Protective backing board.</p>
+                    <p><strong>Hanging:</strong> The wall hook is already fitted.</p>
                   </div>
                 )}
               </div>
@@ -726,19 +713,19 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <button
                   type="button"
                   onClick={() => setOpenSection(openSection === 'dimensions' ? null : 'dimensions')}
-                  className="w-full py-3 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-[#1F211D] text-left cursor-pointer"
+                  className="w-full min-h-[52px] py-3 flex items-center justify-between text-[15px] font-medium text-[#1F211D] text-left cursor-pointer"
                 >
-                  <span>Dimensions &amp; Sizing</span>
+                  <span>Size</span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 text-[#77766C] transition-transform ${
+                    className={`w-3.5 h-3.5 text-[#6B695E] transition-transform ${
                       openSection === 'dimensions' ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
                 {openSection === 'dimensions' && (
-                  <div className="pb-4 space-y-2 text-[#77766C] text-xs leading-relaxed animate-in fade-in duration-100">
-                    <p>• <strong>Print Size:</strong> Standard ISO A4 ({isLandscape ? '297 × 210 mm' : '210 × 297 mm'}).</p>
-                    <p>• <strong>Outer Dimensions:</strong> {isLandscape ? '337 × 250 mm' : '250 × 337 mm'} outer frame footprint.</p>
+                  <div className="pb-5 space-y-2 text-[#6B695E] text-sm leading-relaxed animate-in fade-in duration-100">
+                    <p><strong>Print Size:</strong> Standard ISO A4 ({isLandscape ? '297 × 210 mm' : '210 × 297 mm'}).</p>
+                    <p><strong>Outer Dimensions:</strong> {isLandscape ? '337 × 250 mm' : '250 × 337 mm'} outer frame footprint.</p>
                   </div>
                 )}
               </div>
@@ -747,22 +734,22 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <button
                   type="button"
                   onClick={() => setOpenSection(openSection === 'delivery' ? null : 'delivery')}
-                  className="w-full py-3 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-[#1F211D] text-left cursor-pointer"
+                  className="w-full min-h-[52px] py-3 flex items-center justify-between text-[15px] font-medium text-[#1F211D] text-left cursor-pointer"
                 >
-                  <span>Delivery &amp; Packaging</span>
+                  <span>Delivery and replacements</span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 text-[#77766C] transition-transform ${
+                    className={`w-3.5 h-3.5 text-[#6B695E] transition-transform ${
                       openSection === 'delivery' ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
                 {openSection === 'delivery' && (
-                  <div className="pb-4 space-y-2 text-[#77766C] text-xs leading-relaxed animate-in fade-in duration-100">
-                    <p>• <strong>Dhaka Metropolitan Delivery:</strong> Flat ৳70 delivery fee throughout Dhaka.</p>
-                    <p>• <strong>Estimated Timeline:</strong> 3–5 calendar days standard delivery estimate.</p>
-                    <p>• <strong>Payment Method:</strong> Cash on Delivery (COD) only.</p>
-                    <p>• <strong>3-Day Replacement:</strong> Full replacement if a frame arrives damaged or printing is incorrect (request within 3 days of receipt).</p>
-                    <p>• <strong>Packaging:</strong> Individually cushioned in multi-layer protective wrap with corner guards.</p>
+                  <div className="pb-5 space-y-2 text-[#6B695E] text-sm leading-relaxed animate-in fade-in duration-100">
+                    <p><strong>Delivery:</strong> ৳70 anywhere in Dhaka, free on orders of ৳5,000 or more.</p>
+                    <p><strong>Arrives in:</strong> 3–5 days.</p>
+                    <p><strong>Payment:</strong> Cash on delivery.</p>
+                    <p><strong>Replacement:</strong> If a frame arrives damaged or the print is wrong, tell us within 3 days and we replace it.</p>
+                    <p><strong>Packaging:</strong> Each frame is wrapped with corner guards.</p>
                   </div>
                 )}
               </div>
@@ -771,20 +758,20 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <button
                   type="button"
                   onClick={() => setOpenSection(openSection === 'care' ? null : 'care')}
-                  className="w-full py-3 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-[#1F211D] text-left cursor-pointer"
+                  className="w-full min-h-[52px] py-3 flex items-center justify-between text-[15px] font-medium text-[#1F211D] text-left cursor-pointer"
                 >
-                  <span>Care Instructions</span>
+                  <span>Care</span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 text-[#77766C] transition-transform ${
+                    className={`w-3.5 h-3.5 text-[#6B695E] transition-transform ${
                       openSection === 'care' ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
                 {openSection === 'care' && (
-                  <div className="pb-4 space-y-2 text-[#77766C] text-xs leading-relaxed animate-in fade-in duration-100">
-                    <p>• Clean acrylic front protection gently with a soft dry microfiber cloth.</p>
-                    <p>• Avoid harsh ammonia glass sprays or abrasive scourers.</p>
-                    <p>• Hang away from damp surfaces or continuous harsh direct sunlight.</p>
+                  <div className="pb-5 space-y-2 text-[#6B695E] text-sm leading-relaxed animate-in fade-in duration-100">
+                    <p>Clean acrylic front protection gently with a soft dry microfiber cloth.</p>
+                    <p>Avoid harsh ammonia glass sprays or abrasive scourers.</p>
+                    <p>Hang away from damp surfaces or continuous harsh direct sunlight.</p>
                   </div>
                 )}
               </div>
@@ -799,19 +786,15 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
         <section className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 mt-14 sm:mt-20 pt-10 sm:pt-12 border-t border-[#DED8CC]">
           <div className="flex items-baseline justify-between mb-6 sm:mb-8">
             <div>
-              <span className="text-[11px] font-mono tracking-[0.14em] uppercase text-[#77766C] block mb-1">
-                EXPLORE MORE
-              </span>
               <h3 className="font-serif text-2xl sm:text-3xl font-normal text-[#1F211D]">
-                Other Frame Configurations
+                More frames
               </h3>
             </div>
             <Link
               href="/shop"
-              className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1 transition-colors shrink-0"
+              className="text-sm font-semibold text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1 transition-colors shrink-0"
             >
-              <span>All Frames</span>
-              <span aria-hidden="true">&rarr;</span>
+              <span>See all</span>
             </Link>
           </div>
 
@@ -826,6 +809,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
       {/* Extended Image Lightbox Modal */}
       {isExpanded && (
         <div
+          ref={lightboxRef}
           role="dialog"
           aria-modal="true"
           aria-label="Expanded image view"
@@ -841,10 +825,10 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               <h3 className="font-serif text-lg sm:text-xl text-[#FAF8F5] tracking-tight">
                 {displayTitle}
               </h3>
-              <p className="text-[11px] font-mono uppercase tracking-widest text-[#B3AEA3]">
+              <p className="text-xs font-mono text-[#B3AEA3]">
                 {((activeImage || product.imagePath) === product.imagePath)
-                  ? `Framed · ${selectedFinish.toUpperCase()} FINISH · ${product.dimensions}`
-                  : 'Catalogue Detail Photograph'}
+                  ? `${selectedFinish === 'white' ? 'Studio white' : 'Matte black'} frame, ${product.dimensions}`
+                  : 'Close-up photo'}
                 {allGalleryImages.length > 1 &&
                   ` · ${allGalleryImages.indexOf(activeImage || product.imagePath) + 1} of ${allGalleryImages.length}`}
               </p>
@@ -856,10 +840,10 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <button
                   type="button"
                   onClick={() => setExpandedRawView(!expandedRawView)}
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 bg-[#252723] hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-[2px] text-[11px] sm:text-xs font-mono tracking-wider uppercase transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 bg-[#252723] hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-[2px] text-xs sm:text-xs font-mono transition-colors cursor-pointer"
                 >
-                  <span className="sm:hidden">{expandedRawView ? 'Framed' : 'Raw Print'}</span>
-                  <span className="hidden sm:inline">{expandedRawView ? 'Show Framed Presentation' : 'Show Raw Print Detail'}</span>
+                  <span className="sm:hidden">{expandedRawView ? 'Framed' : 'Print only'}</span>
+                  <span className="hidden sm:inline">{expandedRawView ? 'Show in the frame' : 'Show the print only'}</span>
                 </button>
               )}
 
@@ -867,7 +851,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 type="button"
                 onClick={() => setIsExpanded(false)}
                 aria-label="Close expanded view"
-                className="flex items-center justify-center gap-1.5 min-w-[44px] min-h-[40px] px-3 py-1.5 bg-[#252723] hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-[2px] text-xs font-mono tracking-wider uppercase transition-colors cursor-pointer"
+                className="flex items-center justify-center gap-1.5 min-w-[44px] min-h-[40px] px-3 py-1.5 bg-[#252723] hover:bg-[#343730] text-[#FAF8F5] border border-[#3E423B] rounded-[2px] text-xs font-mono transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
                 <span className="hidden sm:inline">Close</span>
@@ -984,7 +968,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       }}
                     />
                     {isCover && (
-                      <span className="absolute bottom-0 inset-x-0 bg-[#1F211D]/80 text-[7px] font-mono text-center text-[#FAF8F5] py-0.2 uppercase">
+                      <span className="absolute bottom-0 inset-x-0 bg-[#1F211D]/80 text-[10px] text-center text-[#FAF8F5] py-0.2">
                         Frame
                       </span>
                     )}
@@ -1006,14 +990,14 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
             <span className="block font-serif text-xl leading-none text-[#1F211D] tabular-nums">
               {formatPrice(currentTotal)}
             </span>
-            <span className="block text-[10px] font-mono text-[#77766C] uppercase tracking-wider truncate mt-0.5">
+            <span className="block text-[11px] font-mono text-[#6B695E] truncate mt-0.5">
               {quantity} {quantity === 1 ? 'frame' : 'frames'} · {selectedFinish}
             </span>
           </div>
           <button
             type="button"
             onClick={handleAddToCart}
-            className="min-h-[44px] px-5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+            className="min-h-[44px] px-5 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors flex items-center justify-center gap-2 shrink-0 cursor-pointer"
           >
             {addedFeedback ? (
               <>
@@ -1021,7 +1005,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <span>Added</span>
               </>
             ) : (
-              <span>Add to Bag</span>
+              <span>Add to bag</span>
             )}
           </button>
         </div>

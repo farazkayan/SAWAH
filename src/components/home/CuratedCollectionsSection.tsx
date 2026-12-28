@@ -47,17 +47,12 @@ export const CuratedCollectionsSection: React.FC<CuratedCollectionsSectionProps>
         <div>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 pb-6 sm:pb-8">
             <div className="max-w-xl space-y-2 sm:space-y-2.5">
-              <ScrollReveal distance={12} duration={0.55}>
-                <p className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#1F211D]/70">
-                  THE FRAME INDEX · CURATED SUITES
-                </p>
-              </ScrollReveal>
               <ScrollReveal delay={0.07} distance={18} duration={0.68}>
                 <h2
                   id="curated-collections-heading"
                   className="font-serif text-3xl sm:text-5xl font-normal text-[#1F211D] tracking-[-0.01em] leading-[1.05]"
                 >
-                  Curated Collections.
+                  Sets that hang together
                 </h2>
               </ScrollReveal>
             </div>
@@ -66,10 +61,9 @@ export const CuratedCollectionsSection: React.FC<CuratedCollectionsSectionProps>
               <ScrollReveal delay={0.14} distance={12} duration={0.55}>
                 <Link
                   href="/collections"
-                  className="group min-h-[36px] sm:min-h-0 inline-flex items-center gap-2 text-xs font-semibold tracking-[0.14em] uppercase text-[#1F211D] hover:text-[#F15B3B] transition-colors shrink-0 whitespace-nowrap pb-1"
+                  className="group min-h-[36px] sm:min-h-0 inline-flex items-center gap-2 text-sm font-semibold text-[#1F211D] hover:text-[#F15B3B] transition-colors shrink-0 whitespace-nowrap pb-1"
                 >
-                  <span>View All Collections</span>
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                  <span>See all sets</span>
                 </Link>
               </ScrollReveal>
             )}
@@ -122,13 +116,6 @@ export const CuratedCollectionsSection: React.FC<CuratedCollectionsSectionProps>
                   </ScrollReveal>
 
                   <ScrollStaggerGroup className="lg:col-span-5 space-y-4 sm:space-y-5">
-                    <ScrollStaggerItem distance={12}>
-                      <div className="flex items-center justify-between gap-2 text-[10px] font-mono tracking-[0.18em] uppercase text-[#1F211D]/65">
-                        <span>SUITE 01</span>
-                        <span>{frameCount} × ISO A4</span>
-                      </div>
-                    </ScrollStaggerItem>
-
                     <ScrollStaggerItem distance={16}>
                       <h3 className="font-serif text-3xl sm:text-4xl lg:text-[42px] font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors leading-[1.08]">
                         <Link href={`/collections/${leadCollection.slug}`}>
@@ -149,17 +136,16 @@ export const CuratedCollectionsSection: React.FC<CuratedCollectionsSectionProps>
                           <span className="font-serif text-2xl sm:text-3xl text-[#1F211D] tabular-nums">
                             {formatPrice(pricing.basePrice)}
                           </span>
-                          <span className="text-xs font-mono text-[#1F211D]/70 tabular-nums">
-                            Set of {frameCount} {frameCount === 1 ? 'frame' : 'frames'}
+                          <span className="text-sm text-[#1F211D]/70 tabular-nums">
+                            for a set of {frameCount} {frameCount === 1 ? 'frame' : 'frames'}
                           </span>
                         </div>
 
                         <Link
                           href={`/collections/${leadCollection.slug}`}
-                          className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-2 text-xs font-semibold tracking-[0.14em] uppercase text-[#1F211D] hover:text-[#F15B3B] transition-colors"
+                          className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-2 text-sm font-semibold text-[#1F211D] hover:text-[#F15B3B] transition-colors"
                         >
-                          <span>Explore Collection</span>
-                          <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                          <span className="underline underline-offset-4">See this set</span>
                         </Link>
                       </div>
                     </ScrollStaggerItem>
@@ -204,30 +190,26 @@ export const CuratedCollectionsSection: React.FC<CuratedCollectionsSectionProps>
                           </Link>
 
                           <div className="pt-2.5 sm:pt-4 space-y-1 sm:space-y-1.5">
-                            <span className="block text-[10px] font-mono tracking-[0.16em] uppercase text-[#1F211D]/60 tabular-nums">
-                              SUITE {String(idx + 2).padStart(2, '0')}
-                            </span>
                             <h3 className="font-serif text-lg sm:text-2xl font-normal text-[#1F211D] group-hover:text-[#F15B3B] transition-colors leading-snug">
                               <Link href={`/collections/${col.slug}`}>{col.title}</Link>
                             </h3>
 
-                            <p className="text-[11px] sm:text-sm text-[#1F211D]/75 leading-relaxed line-clamp-2 hidden sm:block">
+                            <p className="text-xs sm:text-sm text-[#1F211D]/75 leading-relaxed line-clamp-2 hidden sm:block">
                               {col.description}
                             </p>
                           </div>
                         </div>
 
                         <div className="mt-2.5 sm:mt-4 pt-2.5 sm:pt-3 border-t border-[#1F211D]/15 flex items-baseline justify-between gap-2">
-                          <span className="text-base sm:text-xl font-serif font-normal text-[#1F211D] tabular-nums">
-                            {formatPrice(pricing.basePrice)} · <span className="text-[10px] sm:text-xs font-mono text-[#1F211D]/70">{frameCount} pcs</span>
+                          <span className="text-base font-semibold text-[#1F211D] tabular-nums">
+                            {formatPrice(pricing.basePrice)}
                           </span>
 
                           <Link
                             href={`/collections/${col.slug}`}
-                            className="text-[11px] sm:text-xs font-semibold tracking-[0.14em] uppercase text-[#1F211D] group-hover:text-[#F15B3B] inline-flex items-center gap-1 sm:gap-1.5 transition-colors shrink-0 min-h-[32px] sm:min-h-0"
+                            className="text-sm font-semibold text-[#1F211D] group-hover:text-[#F15B3B] inline-flex items-center gap-1 sm:gap-1.5 transition-colors shrink-0 min-h-[32px] sm:min-h-0"
                           >
-                            <span>View</span>
-                            <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                            <span className="font-normal text-[#1F211D]/70">{frameCount} {frameCount === 1 ? 'frame' : 'frames'}</span>
                           </Link>
                         </div>
                       </article>
@@ -242,26 +224,23 @@ export const CuratedCollectionsSection: React.FC<CuratedCollectionsSectionProps>
             className="border border-[#DED8CC] bg-[#FAF8F5] p-8 sm:p-14 text-center rounded-[2px] max-w-2xl mx-auto my-4 space-y-4"
             data-testid="curated-collections-empty-state"
           >
-            <div className="flex items-center justify-center gap-2 text-[10px] sm:text-xs font-mono tracking-[0.16em] uppercase text-[#6B695E]">
-              <span>CURATED SUITES</span>
-            </div>
             <h3 className="font-serif text-2xl sm:text-3xl text-[#1F211D] font-normal tracking-tight">
-              No Collections Available Yet
+              No sets yet
             </h3>
             <p className="text-xs sm:text-sm text-[#6B695E] leading-relaxed max-w-md mx-auto">
-              Our curated collections will appear here when they're ready.
+              New sets will appear here. In the meantime, every frame can be bought on its own.
             </p>
             <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/shop"
-                className="px-5 py-2.5 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors inline-flex items-center gap-2 cursor-pointer"
+                className="px-5 py-2.5 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D]/90 transition-colors inline-flex items-center gap-2 cursor-pointer"
               >
                 <span>Browse All Products</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               <Link
                 href="/custom-frame"
-                className="px-5 py-2.5 border border-[#DED8CC] bg-white text-[#1F211D] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:border-[#1F211D] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-5 py-2.5 border border-[#DED8CC] bg-white text-[#1F211D] text-sm font-semibold rounded-[2px] hover:border-[#1F211D] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <span>Custom Studio</span>
                 <ArrowRight className="w-3.5 h-3.5" />

@@ -29,10 +29,6 @@ const PictureRailFallback: React.FC = () => (
     className="relative w-full bg-[#EFE9DF] dark:bg-[#171916] min-h-[590px] sm:min-h-[620px] flex flex-col items-center justify-between px-5 sm:px-6 pt-8 sm:pt-10 pb-10 sm:pb-12"
   >
     <div className="flex flex-col items-center gap-2 text-center">
-      <div className="flex items-center gap-2 text-xs font-mono tracking-[0.24em] uppercase text-[#6B695E]">
-        <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
-        <span>SAWAH · CONTEMPORARY FRAMING</span>
-      </div>
       <h2 className="font-serif text-3xl sm:text-5xl font-normal text-[#1F211D] tracking-tight leading-tight max-w-2xl">
         Your walls, in a new light.
       </h2>
@@ -120,12 +116,6 @@ export const HomePage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-12 lg:gap-14 items-center">
             <div className="lg:col-span-6 space-y-3 sm:space-y-7">
-              <MountEntrance delay={0} distance={10} duration={0.52}>
-                <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.2em] uppercase text-[#6B695E]">
-                  THE FRAME INDEX · DHAKA STUDIO
-                </p>
-              </MountEntrance>
-
               <MountEntrance delay={0.07} distance={16} duration={0.64}>
                 <h1 className="font-serif text-[36px] sm:text-6xl lg:text-[74px] xl:text-[84px] text-[#1F211D] leading-[0.98] tracking-[-0.02em] font-normal text-balance">
                   Your photos. <br />
@@ -134,8 +124,8 @@ export const HomePage: React.FC = () => {
               </MountEntrance>
 
               <MountEntrance delay={0.14} distance={14} duration={0.6}>
-                <p className="text-[13px] sm:text-[17px] text-[#1F211D]/80 font-normal leading-relaxed max-w-lg">
-                  Handcrafted ISO A4 frames with 2mm shatterproof acrylic and complimentary glossy photo printing—made to live on your walls in Dhaka.
+                <p className="text-base sm:text-lg text-[#1F211D]/80 font-normal leading-relaxed max-w-lg">
+                  Upload a photo and we print it, frame it by hand and bring it to your door in Dhaka. Pay when it arrives.
                 </p>
               </MountEntrance>
 
@@ -144,29 +134,28 @@ export const HomePage: React.FC = () => {
                 <div className="pt-1 sm:pt-2 flex flex-wrap items-center gap-2.5 sm:gap-4">
                   <FlowButton
                     href="/custom-frame"
-                    text="Create Your Frame"
-                    className="!px-5 sm:!px-8"
+                    text="Frame your photo"
+                    className="!pl-6 !pr-10 sm:!pl-8 sm:!pr-11"
                   />
 
                   <Link
                     href="/shop"
-                    className="min-h-[48px] px-4 sm:px-6 py-3.5 bg-[#FAF8F5] border border-[#1F211D] text-[#1F211D] text-[11px] sm:text-xs font-semibold tracking-[0.12em] sm:tracking-[0.14em] uppercase rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] active:translate-y-[1px] transition-all inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap"
+                    className="min-h-[48px] px-4 sm:px-6 py-3.5 bg-[#FAF8F5] border border-[#1F211D] text-[#1F211D] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] active:translate-y-[1px] transition-all inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap"
                   >
-                    <span>Explore Frames</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <span>Shop frames</span>
                   </Link>
                 </div>
               </MountEntrance>
 
               {/* Architectural Studio Facts & Curated Sets Quiet Link */}
               <MountEntrance delay={0.27} distance={10} duration={0.55}>
-                <div className="pt-3 sm:pt-4 border-t border-[#DED8CC] flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[11px] font-mono tracking-[0.06em] text-[#6B695E] tabular-nums">
-                  <span>First frame ৳499 · Extra ৳400 · ISO A4</span>
+                <div className="pt-3 sm:pt-4 border-t border-[#DED8CC] flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-sm text-[#6B695E] tabular-nums">
+                  <span>A4 frame and print ৳499. Extra frames ৳400.</span>
                   <Link
                     href="/collections"
                     className="text-[#1F211D] underline underline-offset-4 hover:text-[#F15B3B] transition-colors whitespace-nowrap"
                   >
-                    Curated Gallery Sets &rarr;
+                    See ready-made sets
                   </Link>
                 </div>
               </MountEntrance>
@@ -209,13 +198,12 @@ export const HomePage: React.FC = () => {
             <Suspense fallback={<PictureRailFallback />}>
               <PictureRailGallery
                 items={railItems}
-                eyebrow="SAWAH · CONTEMPORARY FRAMING"
                 heading="Your walls, in a new light."
                 caption="Find the frame that feels like yours."
                 action={
                   <Link
                     href="/shop"
-                    className="min-h-[44px] inline-flex items-center gap-2 rounded-[2px] bg-[#1F211D] px-6 py-3.5 text-xs font-semibold tracking-[0.14em] uppercase text-[#F4F0E8] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all cursor-pointer shadow-xs"
+                    className="min-h-[44px] inline-flex items-center gap-2 rounded-[2px] bg-[#1F211D] px-6 py-3.5 text-sm font-semibold text-[#F4F0E8] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all cursor-pointer shadow-xs"
                   >
                     <span>Explore frames</span>
                     <ArrowRight className="w-3.5 h-3.5" />

@@ -3,7 +3,7 @@ import { useRouter, Link } from '../context/RouterContext';
 import { CatalogListing } from '../types';
 import { searchAndFilterCatalogListings, subscribeToCatalog } from '../services/product-service';
 import { ProductCard } from '../components/product/ProductCard';
-import { Search, SlidersHorizontal, X, ArrowRight, ChevronDown } from 'lucide-react';
+import { Search, SlidersHorizontal, X, ChevronDown } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
 import { getCatalogDirectorySchema } from '../data/seo-config';
 import { isShopSearchQuery } from '../utils/seo-content';
@@ -186,29 +186,14 @@ export const ShopPage: React.FC = () => {
       />
 
       {/* 1. Header: Minimal, Clean, Uncluttered */}
-      <section className="pt-8 sm:pt-16 pb-6 sm:pb-8 border-b border-[#DED8CC]">
+      <section className="pt-7 sm:pt-12 pb-6 sm:pb-8 border-b border-[#DED8CC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-mono tracking-[0.16em] uppercase text-[#77766C] mb-1.5 sm:mb-2">
-                <span>CATALOGUE</span>
-                <span>/</span>
-                <span>ALL PRODUCTS</span>
-              </div>
-              <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-normal text-[#1F211D] tracking-tight">
-                All Products
-              </h1>
-            </div>
-
-            <div className="text-xs text-[#77766C] md:text-right max-w-md font-mono space-y-1">
-              <span className="block text-[#1F211D] font-medium">
-                Automatic Bundle Discount
-              </span>
-              <p>
-                First frame ৳499. Every additional frame ৳400 (saving ৳99 on each piece).
-              </p>
-            </div>
-          </div>
+          <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal text-[#1F211D] tracking-tight">
+            All frames
+          </h1>
+          <p className="mt-2 sm:mt-3 text-[15px] sm:text-base text-[#6B695E] leading-relaxed">
+            Your first frame is ৳499. Every frame after that is ৳400, in any mix of designs.
+          </p>
         </div>
       </section>
 
@@ -219,15 +204,14 @@ export const ShopPage: React.FC = () => {
             {/* View Mode & Collections Direct Link */}
             <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-3">
               <div className="flex items-center gap-1 p-1 bg-[#EBE6DC]/80 rounded-[2px] border border-[#DED8CC] max-w-full">
-                <span className="px-2.5 sm:px-3 min-h-[32px] sm:min-h-[34px] inline-flex items-center text-[11px] sm:text-xs font-mono font-medium rounded-[1px] bg-[#1F211D] text-white tabular-nums whitespace-nowrap">
+                <span className="px-2.5 sm:px-3 min-h-[32px] sm:min-h-[34px] inline-flex items-center text-xs sm:text-xs font-mono font-medium rounded-[1px] bg-[#1F211D] text-white tabular-nums whitespace-nowrap">
                   All ({listings.length})
                 </span>
                 <Link
                   href="/collections"
-                  className="px-2.5 sm:px-3 min-h-[32px] sm:min-h-[34px] inline-flex items-center gap-1 text-[11px] sm:text-xs font-mono font-medium rounded-[1px] text-[#1F211D] hover:bg-white/60 transition-colors whitespace-nowrap"
+                  className="px-2.5 sm:px-3 min-h-[32px] sm:min-h-[34px] inline-flex items-center gap-1 text-xs sm:text-xs font-mono font-medium rounded-[1px] text-[#1F211D] hover:bg-white/60 transition-colors whitespace-nowrap"
                 >
-                  <span>Curated Sets</span>
-                  <ArrowRight className="w-3 h-3 text-[#77766C]" />
+                  <span>Sets</span>
                 </Link>
               </div>
 
@@ -248,7 +232,7 @@ export const ShopPage: React.FC = () => {
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   <span>Filters</span>
                   {activeFilterCount > 0 && (
-                    <span className="min-w-[16px] h-4 px-1 rounded-[1px] bg-[#F15B3B] text-white text-[10px] font-bold flex items-center justify-center leading-none tabular-nums">
+                    <span className="min-w-[16px] h-4 px-1 rounded-[1px] bg-[#F15B3B] text-white text-[11px] font-bold flex items-center justify-center leading-none tabular-nums">
                       {activeFilterCount}
                     </span>
                   )}
@@ -271,7 +255,7 @@ export const ShopPage: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <span className="font-serif text-base font-normal text-[#1F211D]">Filter Frames</span>
                         {activeFilterCount > 0 && (
-                          <span className="px-1.5 py-0.5 text-[10px] font-mono bg-[#1F211D] text-white rounded-[1px]">
+                          <span className="px-1.5 py-0.5 text-[11px] font-mono bg-[#1F211D] text-white rounded-[1px]">
                             {activeFilterCount} selected
                           </span>
                         )}
@@ -284,7 +268,7 @@ export const ShopPage: React.FC = () => {
                             setSelectedOrientation('all');
                             updateUrl(selectedKind, 'all', 'all', sortBy, searchQuery);
                           }}
-                          className="text-[11px] font-mono text-[#77766C] hover:text-[#F15B3B] underline underline-offset-2 transition-colors cursor-pointer"
+                          className="text-xs font-mono text-[#6B695E] hover:text-[#F15B3B] underline underline-offset-2 transition-colors cursor-pointer"
                         >
                           Reset filters
                         </button>
@@ -294,8 +278,8 @@ export const ShopPage: React.FC = () => {
                     <div className="space-y-4">
                       {/* Section 1: Finish / Moulding */}
                       <div>
-                        <span className="font-mono text-[10px] tracking-[0.16em] uppercase text-[#77766C] block mb-2">
-                          Moulding Finish
+                        <span className="font-mono text-[11px] text-[#6B695E] block mb-2">
+                          Frame colour
                         </span>
                         <div className="grid grid-cols-3 gap-1.5">
                           {FINISHES.map((f) => (
@@ -313,7 +297,7 @@ export const ShopPage: React.FC = () => {
                                 <span className="w-2.5 h-2.5 rounded-[1px] bg-[#1F211D] border border-white/40 shrink-0" />
                               )}
                               {f.id === 'white' && (
-                                <span className="w-2.5 h-2.5 rounded-[1px] bg-white border border-[#DED8CC] shrink-0" />
+                                <span className="w-2.5 h-2.5 rounded-[1px] swatch-white border border-[#DED8CC] shrink-0" />
                               )}
                               <span>{f.label}</span>
                             </button>
@@ -323,8 +307,8 @@ export const ShopPage: React.FC = () => {
 
                       {/* Section 2: Format / Orientation */}
                       <div>
-                        <span className="font-mono text-[10px] tracking-[0.16em] uppercase text-[#77766C] block mb-2">
-                          Format & Orientation
+                        <span className="font-mono text-[11px] text-[#6B695E] block mb-2">
+                          Orientation
                         </span>
                         <div className="grid grid-cols-3 gap-1.5">
                           {ORIENTATIONS.map((o) => (
@@ -353,7 +337,7 @@ export const ShopPage: React.FC = () => {
 
                     {/* Popover Footer */}
                     <div className="mt-4 pt-3 border-t border-[#DED8CC] flex items-center justify-between">
-                      <span className="text-[11px] font-mono text-[#77766C]">
+                      <span className="text-xs font-mono text-[#6B695E]">
                         {listings.length} piece{listings.length === 1 ? '' : 's'} matching
                       </span>
                       <button
@@ -371,13 +355,13 @@ export const ShopPage: React.FC = () => {
               {/* Active Filter Tags (desktop inline) */}
               {selectedFinish !== 'all' && (
                 <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#FAF8F5] border border-[#DED8CC] rounded-[1px] text-xs font-mono text-[#1F211D]">
-                  <span className="text-[#77766C]">Finish:</span>
+                  <span className="text-[#6B695E]">Finish:</span>
                   <span className="capitalize">{selectedFinish}</span>
                   <button
                     type="button"
                     onClick={() => handleFinishSelect('all')}
                     aria-label="Remove finish filter"
-                    className="text-[#77766C] hover:text-[#F15B3B] cursor-pointer ml-0.5"
+                    className="text-[#6B695E] hover:text-[#F15B3B] cursor-pointer ml-0.5"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -386,13 +370,13 @@ export const ShopPage: React.FC = () => {
 
               {selectedOrientation !== 'all' && (
                 <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#FAF8F5] border border-[#DED8CC] rounded-[1px] text-xs font-mono text-[#1F211D]">
-                  <span className="text-[#77766C]">Format:</span>
+                  <span className="text-[#6B695E]">Format:</span>
                   <span className="capitalize">{selectedOrientation}</span>
                   <button
                     type="button"
                     onClick={() => handleOrientationSelect('all')}
                     aria-label="Remove orientation filter"
-                    className="text-[#77766C] hover:text-[#F15B3B] cursor-pointer ml-0.5"
+                    className="text-[#6B695E] hover:text-[#F15B3B] cursor-pointer ml-0.5"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -410,15 +394,15 @@ export const ShopPage: React.FC = () => {
                   onChange={(e) => handleSearchChange(e.target.value)}
                   placeholder="Search frames..."
                   aria-label="Search all products"
-                  className="w-full sm:w-44 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] min-h-[42px] sm:min-h-[36px] pl-8 pr-8 text-base sm:text-xs text-[#1F211D] focus:outline-hidden focus:border-[#1F211D] placeholder:text-[#77766C]"
+                  className="w-full sm:w-44 bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] min-h-[42px] sm:min-h-[36px] pl-8 pr-8 text-base sm:text-xs text-[#1F211D] focus:outline-hidden focus:border-[#1F211D] placeholder:text-[#6B695E]"
                 />
-                <Search className="w-3.5 h-3.5 text-[#77766C] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-[#6B695E] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => handleSearchChange('')}
                     aria-label="Clear search"
-                    className="absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-[#77766C] hover:text-[#1F211D] cursor-pointer"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-[#6B695E] hover:text-[#1F211D] cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -446,22 +430,22 @@ export const ShopPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleFinishSelect('all')}
-                    className="inline-flex items-center gap-1.5 px-2.5 min-h-[34px] bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] text-[11px] font-mono text-[#1F211D] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 min-h-[34px] bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] text-xs font-mono text-[#1F211D] cursor-pointer"
                   >
-                    <span className="text-[#77766C]">Finish:</span>
+                    <span className="text-[#6B695E]">Finish:</span>
                     <span className="capitalize">{selectedFinish}</span>
-                    <X className="w-3 h-3 text-[#77766C]" />
+                    <X className="w-3 h-3 text-[#6B695E]" />
                   </button>
                 )}
                 {selectedOrientation !== 'all' && (
                   <button
                     type="button"
                     onClick={() => handleOrientationSelect('all')}
-                    className="inline-flex items-center gap-1.5 px-2.5 min-h-[34px] bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] text-[11px] font-mono text-[#1F211D] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 min-h-[34px] bg-[#FAF8F5] border border-[#DED8CC] rounded-[2px] text-xs font-mono text-[#1F211D] cursor-pointer"
                   >
-                    <span className="text-[#77766C]">Format:</span>
+                    <span className="text-[#6B695E]">Format:</span>
                     <span className="capitalize">{selectedOrientation}</span>
-                    <X className="w-3 h-3 text-[#77766C]" />
+                    <X className="w-3 h-3 text-[#6B695E]" />
                   </button>
                 )}
               </div>
@@ -473,8 +457,8 @@ export const ShopPage: React.FC = () => {
       {/* 3. Product Presentation Grid */}
       <section className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-6 sm:pt-14">
         {loading ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-8 lg:gap-10">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+            {[1, 2, 3, 4].map((i) => (
               <div key={i} className="animate-pulse space-y-3 sm:space-y-4 border border-[#DED8CC] p-3 sm:p-5 bg-[#FAF8F5]">
                 <div className="aspect-[4/5] bg-[#EBE6DC]" />
                 <div className="h-4 sm:h-5 bg-[#EBE6DC] w-2/3" />
@@ -483,7 +467,7 @@ export const ShopPage: React.FC = () => {
             ))}
           </div>
         ) : listings.length > 0 ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-8 lg:gap-10">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
             {listings.map((item, idx) => (
               <ProductCard key={item.id} listing={item} priority={idx < 4} />
             ))}
@@ -491,16 +475,16 @@ export const ShopPage: React.FC = () => {
         ) : (
           <div className="py-16 sm:py-24 text-center max-w-sm mx-auto">
             <h3 className="font-serif text-2xl text-[#1F211D]">
-              No matching offerings
+              No frames match
             </h3>
-            <p className="text-xs text-[#77766C] mt-2 leading-relaxed">
-              We couldn’t find any items matching your active filter or search query.
+            <p className="text-xs text-[#6B695E] mt-2 leading-relaxed">
+              Try a different search, or clear the filters to see everything.
             </p>
             <button
               onClick={clearAllFilters}
-              className="mt-6 px-6 min-h-[44px] bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
+              className="mt-6 px-6 min-h-[44px] bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D]/90 transition-colors cursor-pointer"
             >
-              Reset Filters
+              Show all frames
             </button>
           </div>
         )}
@@ -508,23 +492,18 @@ export const ShopPage: React.FC = () => {
         {/* Feature Prompt Banner for Custom Frame Studio */}
         <div className="mt-14 sm:mt-20 border border-[#DED8CC] bg-sage/50 p-6 sm:p-12 flex flex-col sm:flex-row items-center justify-between gap-6 sm:gap-8 rounded-[2px]">
           <div className="space-y-2 text-center sm:text-left max-w-xl">
-            <div className="flex items-center justify-center sm:justify-start gap-2 text-[11px] font-mono tracking-[0.16em] uppercase text-[#77766C]">
-              <span className="text-[#F15B3B]">/</span>
-              <span>CUSTOM PHOTO MOUNTING</span>
-            </div>
             <h3 className="font-serif text-2xl sm:text-3xl font-normal text-[#1F211D]">
-              Have a personal photo to frame?
+              Have a photo of your own?
             </h3>
-            <p className="text-xs sm:text-sm text-[#1F211D]/75 leading-relaxed">
-              Upload your image, choose Black or White finish, inspect the real-time crop preview, and we will print it on glossy photo paper and mount it with shatterproof acrylic front protection.
+            <p className="text-sm sm:text-base text-[#1F211D]/75 leading-relaxed">
+              Upload it, choose a black or white frame and see how it will look. We print it on glossy photo paper and frame it for you.
             </p>
           </div>
           <Link
             href="/custom-frame"
-            className="w-full sm:w-auto px-7 min-h-[48px] bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors shrink-0 inline-flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-7 min-h-[48px] bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#F15B3B] hover:text-white transition-colors shrink-0 inline-flex items-center justify-center gap-2"
           >
-            <span>Create a Frame</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <span>Frame your photo</span>
           </Link>
         </div>
       </section>

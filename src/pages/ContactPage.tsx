@@ -1,39 +1,44 @@
 import React, { useState } from 'react';
 import { SITE_CONFIG } from '../data/site-config';
-import { validateBangladeshiPhone } from '../utils/pricing';
-import { CheckCircle2, MessageCircle, Mail, Phone, AlertCircle } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, Mail, MessageCircle, Phone } from 'lucide-react';
 import { SEOHead } from '../components/seo/SEOHead';
 import { getOrganizationSchema } from '../data/seo-config';
+import { buildContactLinks } from '../utils/contact-message';
+
+const FIELD_CLASS =
+  'w-full min-h-[48px] bg-white border border-[#DED8CC] px-3.5 py-3 text-base text-[#1F211D] placeholder:text-[#6B695E] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]';
+
+type Channel = 'whatsapp' | 'email';
 
 export const ContactPage: React.FC = () => {
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [dimensions, setDimensions] = useState('');
   const [message, setMessage] = useState('');
-  const [submitted, setSubmitted] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<{ name?: string; message?: string }>({});
+  const [openedChannel, setOpenedChannel] = useState<Channel | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
+  const links = buildContactLinks({ name, message });
 
-    if (!name.trim()) {
-      setFormError('Please enter your name.');
+  const send = (channel: Channel) => {
+    const nextErrors = {
+      name: name.trim() ? undefined : 'Please add your name.',
+      message: message.trim() ? undefined : 'Please write your question.',
+    };
+    setErrors(nextErrors);
+    if (nextErrors.name || nextErrors.message) {
+      document.getElementById(nextErrors.name ? 'contact-name' : 'contact-message')?.focus();
       return;
     }
 
-    const phoneCheck = validateBangladeshiPhone(phone);
-    if (!phoneCheck.valid) {
-      setFormError(phoneCheck.error || 'Please enter a valid 11-digit Bangladeshi mobile number.');
-      return;
+    if (channel === 'whatsapp') {
+      window.open(links.whatsapp, '_blank', 'noopener,noreferrer');
+    } else {
+      window.location.href = links.email;
     }
-
-    setPhone(phoneCheck.normalized);
-    setSubmitted(true);
+    setOpenedChannel(channel);
   };
 
   return (
-    <div className="pb-28">
+    <div className="pb-20 sm:pb-28">
       <SEOHead
         title="Contact SAWAH · Direct Inquiries & Framing Support"
         description="Get in touch with SAWAH founders for framing inquiries, custom orders, or photo assistance via WhatsApp, email, or direct message in Dhaka."
@@ -46,232 +51,164 @@ export const ContactPage: React.FC = () => {
         jsonLd={getOrganizationSchema()}
       />
 
-      {/* Editorial Header */}
-      <section className="pt-10 sm:pt-20 pb-10 sm:pb-14 border-b border-[#DED8CC]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-8">
-          <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-3">
-            <span>DIRECT INQUIRIES</span>
-            <span className="text-[#F15B3B]">/</span>
-            <span>CONTACT</span>
-          </div>
-          <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-normal text-[#1F211D] tracking-tight leading-[1.06]">
-            Contact Us Directly
-          </h1>
-          <p className="mt-4 text-sm sm:text-lg text-[#1F211D]/80 max-w-xl leading-relaxed">
-            Handcrafted with care in Dhaka. As an independent founder-led business, we are always available directly to answer questions, discuss custom orders, or assist with your photo uploads.
-          </p>
-        </div>
-      </section>
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 pt-10 sm:pt-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+          {/* Who you reach, and the fastest ways to reach them */}
+          <div className="lg:col-span-5">
+            <h1 className="font-serif text-4xl sm:text-6xl font-normal text-[#1F211D] tracking-tight leading-[1.04]">
+              Talk to the founders.
+            </h1>
+            <p className="mt-4 text-base sm:text-lg text-[#1F211D]/80 leading-relaxed">
+              Ask about an order, a photo or a frame. The two of us answer every message.
+            </p>
 
-      <div className="max-w-5xl mx-auto px-5 sm:px-8 py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-          {/* Inquiry Form */}
-          <div className="lg:col-span-7">
-            <div className="border border-[#DED8CC] bg-[#FAF8F5] p-6 sm:p-9 rounded-[2px] shadow-xs">
-              {submitted ? (
-                <div className="py-12 text-center space-y-3">
-                  <CheckCircle2 className="w-8 h-8 text-[#F15B3B] mx-auto" />
-                  <h3 className="font-serif text-2xl font-normal text-[#1F211D]">
-                    Message Received
-                  </h3>
-                  <p className="text-xs text-[#77766C] max-w-sm mx-auto leading-relaxed">
-                    Thank you, <strong>{name}</strong>. We will get back to you at <strong>{phone}</strong> promptly.
-                  </p>
-                  <button
-                    onClick={() => {
-                      setSubmitted(false);
-                      setFormError(null);
-                      setName('');
-                      setPhone('');
-                      setDimensions('');
-                      setMessage('');
-                    }}
-                    className="mt-4 px-5 py-2.5 bg-[#1F211D] text-white text-xs font-semibold uppercase tracking-wider rounded-[2px] hover:bg-[#1F211D]/90 transition-colors"
+            <ul className="mt-8 border-t border-[#DED8CC]">
+              {[
+                { icon: MessageCircle, label: 'WhatsApp', value: SITE_CONFIG.phone, href: SITE_CONFIG.whatsappUrl, external: true },
+                { icon: Phone, label: 'Call', value: SITE_CONFIG.phone, href: `tel:${SITE_CONFIG.phoneTel}`, external: false },
+                { icon: Mail, label: 'Email', value: SITE_CONFIG.email, href: `mailto:${SITE_CONFIG.email}`, external: false },
+              ].map(({ icon: Icon, label, value, href, external }) => (
+                <li key={label} className="border-b border-[#DED8CC]">
+                  <a
+                    href={href}
+                    {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                    className="group flex items-center gap-4 min-h-[64px] py-3 text-[#1F211D] hover:text-[#B93A1F] transition-colors"
                   >
-                    Send Another Message
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-4 text-xs" noValidate>
-                  <h3 className="font-serif text-2xl font-normal text-[#1F211D] mb-4">
-                    Send Us a Message
-                  </h3>
+                    <Icon className="w-5 h-5 shrink-0 stroke-[1.5]" aria-hidden="true" />
+                    <span className="min-w-0">
+                      <span className="block text-sm text-[#6B695E]">{label}</span>
+                      <span className="block text-base font-semibold break-words">{value}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
 
-                  {formError && (
-                    <div
-                      role="alert"
-                      className="p-3 bg-red-50 border border-red-200 text-red-800 rounded-[2px] flex items-start gap-2"
-                    >
-                      <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                      <span>{formError}</span>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[#1F211D] font-medium mb-1.5">
-                        Your Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={name}
-                        onChange={(e) => {
-                          setName(e.target.value);
-                          if (formError) setFormError(null);
-                        }}
-                        placeholder="Your name"
-                        className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[#1F211D] font-medium mb-1.5">
-                        Mobile Number *
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        value={phone}
-                        onChange={(e) => {
-                          setPhone(e.target.value);
-                          if (formError) setFormError(null);
-                        }}
-                        placeholder="01712-345678"
-                        className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[#1F211D] font-medium mb-1.5">
-                      Subject or Frame Configuration (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={dimensions}
-                      onChange={(e) => setDimensions(e.target.value)}
-                      placeholder="e.g. A4 black frame, personal photo query..."
-                      className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[#1F211D] font-medium mb-1.5">
-                      Notes or Questions
-                    </label>
-                    <textarea
-                      rows={4}
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      placeholder="How can we help with your framing?"
-                      className="w-full bg-white border border-[#DED8CC] px-3.5 py-2.5 text-[#1F211D] rounded-[2px] focus:outline-hidden focus:border-[#1F211D] resize-none"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full min-h-[48px] py-4 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px] transition-all cursor-pointer shadow-xs"
-                  >
-                    Send Message
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>
-
-          {/* Founder Contact Details */}
-          <div className="lg:col-span-5 space-y-6 text-xs text-[#77766C]">
-            <div>
-              <span className="index-label text-[#77766C] block mb-1">
-                LOCATION &amp; SERVICE AREA
-              </span>
-              <h3 className="font-serif text-2xl font-normal text-[#1F211D] mb-2">
-                Online-Only in Dhaka
-              </h3>
-              <p className="leading-relaxed">
-                SAWAH is an online-only contemporary picture framing business serving <strong>Dhaka, Bangladesh only</strong>. We do not have a physical shop or showroom.
-              </p>
-            </div>
-
-            <div className="pt-2 border-t border-[#DED8CC]">
-              <span className="index-label text-[#77766C] block mb-1">
-                WAYS TO ORDER
-              </span>
-              <h3 className="font-serif text-2xl font-normal text-[#1F211D] mb-2">
-                Order Channels
-              </h3>
-              <p className="leading-relaxed text-[#1F211D] mb-3">
-                Customers can order directly through our website, WhatsApp, Messenger, and Instagram.
-              </p>
-              <div className="flex flex-wrap gap-2 text-[11px] font-mono">
-                <a
-                  href={SITE_CONFIG.instagramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-2.5 py-1 bg-white border border-[#DED8CC] hover:border-[#1F211D] text-[#1F211D] transition-colors"
-                >
-                  Instagram: @sawah.bd ↗
-                </a>
-                <a
-                  href={SITE_CONFIG.facebookUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-2.5 py-1 bg-white border border-[#DED8CC] hover:border-[#1F211D] text-[#1F211D] transition-colors"
-                >
-                  Facebook Page ↗
-                </a>
-              </div>
-            </div>
-
-            <div className="pt-2 border-t border-[#DED8CC] space-y-2.5">
-              <span className="index-label text-[#77766C] block mb-1">
-                DIRECT CONTACT
-              </span>
-              <p className="flex items-center gap-2">
-                <Phone className="w-3.5 h-3.5 text-[#77766C]" />
-                <span className="font-medium text-[#1F211D]">Phone:</span>
-                <a href={`tel:${SITE_CONFIG.phoneTel}`} className="text-[#1F211D] font-mono underline underline-offset-2 hover:text-[#F15B3B]">
-                  {SITE_CONFIG.phone}
-                </a>
-              </p>
-              <p className="flex items-center gap-2">
-                <MessageCircle className="w-3.5 h-3.5 text-[#77766C]" />
-                <span className="font-medium text-[#1F211D]">WhatsApp:</span>
-                <a href={SITE_CONFIG.whatsappUrl} target="_blank" rel="noopener noreferrer" className="text-[#1F211D] font-mono underline underline-offset-2 hover:text-[#F15B3B]">
-                  {SITE_CONFIG.phone}
-                </a>
-              </p>
-              <p className="flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 text-[#77766C]" />
-                <span className="font-medium text-[#1F211D]">Email:</span>
-                <a href={`mailto:${SITE_CONFIG.email}`} className="text-[#1F211D] underline underline-offset-2 hover:text-[#F15B3B]">
-                  {SITE_CONFIG.email}
-                </a>
-              </p>
-            </div>
-
-            <div className="pt-3 flex flex-wrap gap-3">
+            <p className="mt-6 text-sm text-[#6B695E] leading-relaxed">
+              We work online and deliver across Dhaka, so there is no showroom to visit. You can also find us on{' '}
               <a
-                href={SITE_CONFIG.whatsappUrl}
+                href={SITE_CONFIG.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] hover:bg-[#1F211D] hover:text-white rounded-[2px] text-xs font-semibold uppercase tracking-wider transition-all"
+                className="text-[#1F211D] underline underline-offset-4 hover:text-[#B93A1F]"
               >
-                <MessageCircle className="w-3.5 h-3.5 text-[#F15B3B]" />
-                <span>Message on WhatsApp</span>
-              </a>
+                Instagram
+              </a>{' '}
+              and{' '}
               <a
-                href={`tel:${SITE_CONFIG.phoneTel}`}
-                className="inline-flex items-center gap-2 px-5 py-3 border border-[#DED8CC] bg-white text-[#1F211D] hover:border-[#1F211D] rounded-[2px] text-xs font-semibold uppercase tracking-wider transition-all"
+                href={SITE_CONFIG.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#1F211D] underline underline-offset-4 hover:text-[#B93A1F]"
               >
-                <Phone className="w-3.5 h-3.5 text-[#77766C]" />
-                <span>Call {SITE_CONFIG.phone}</span>
+                Facebook
               </a>
-            </div>
+              .
+            </p>
+          </div>
+
+          {/* Message composer: hands the text to WhatsApp or the customer's email app */}
+          <div className="lg:col-span-7">
+            <form
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                send('whatsapp');
+              }}
+              className="border border-[#DED8CC] bg-[#FAF8F5] p-5 sm:p-9 rounded-[2px] space-y-5"
+            >
+              <div>
+                <h2 className="font-serif text-3xl font-normal text-[#1F211D]">Write your message</h2>
+                <p className="mt-1.5 text-sm text-[#6B695E] leading-relaxed">
+                  We open WhatsApp or your email app with the message filled in. You press send there.
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="contact-name" className="block text-sm font-medium text-[#1F211D] mb-1.5">
+                  Your name
+                </label>
+                <input
+                  id="contact-name"
+                  type="text"
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+                  }}
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={errors.name ? 'contact-name-error' : undefined}
+                  className={FIELD_CLASS}
+                />
+                {errors.name && <FieldError id="contact-name-error">{errors.name}</FieldError>}
+              </div>
+
+              <div>
+                <label htmlFor="contact-message" className="block text-sm font-medium text-[#1F211D] mb-1.5">
+                  How can we help?
+                </label>
+                <textarea
+                  id="contact-message"
+                  rows={5}
+                  maxLength={1000}
+                  value={message}
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    if (errors.message) setErrors((prev) => ({ ...prev, message: undefined }));
+                  }}
+                  placeholder="If it is about an order, include the number, such as SW-0042."
+                  aria-invalid={Boolean(errors.message)}
+                  aria-describedby={errors.message ? 'contact-message-error' : undefined}
+                  className={`${FIELD_CLASS} resize-y`}
+                />
+                {errors.message && <FieldError id="contact-message-error">{errors.message}</FieldError>}
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3">
+                <button
+                  type="submit"
+                  className="flex-1 min-h-[52px] px-5 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                  <span>Continue in WhatsApp</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => send('email')}
+                  className="flex-1 min-h-[52px] px-5 border border-[#1F211D] bg-[#FAF8F5] text-[#1F211D] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D] hover:text-[#F4F0E8] active:translate-y-[1px] transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Mail className="w-4 h-4" aria-hidden="true" />
+                  <span>Use email instead</span>
+                </button>
+              </div>
+
+              <div aria-live="polite">
+                {openedChannel && (
+                  <p className="border-t border-[#DED8CC] pt-4 text-sm text-[#1F211D] leading-relaxed">
+                    Your message is ready in {openedChannel === 'whatsapp' ? 'WhatsApp' : 'your email app'}. Press send there to reach us. Nothing opened?{' '}
+                    <a
+                      href={openedChannel === 'whatsapp' ? links.whatsapp : links.email}
+                      {...(openedChannel === 'whatsapp' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                      className="font-semibold underline underline-offset-4 hover:text-[#B93A1F] inline-flex items-center gap-0.5"
+                    >
+                      Open it again
+                      <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  </p>
+                )}
+              </div>
+            </form>
           </div>
         </div>
       </div>
     </div>
   );
 };
+
+const FieldError: React.FC<{ id: string; children: React.ReactNode }> = ({ id, children }) => (
+  <p id={id} className="mt-1.5 text-sm text-red-700 flex items-center gap-1.5">
+    <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+    {children}
+  </p>
+);

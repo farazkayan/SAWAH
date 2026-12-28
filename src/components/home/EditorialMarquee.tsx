@@ -102,11 +102,11 @@ export const EditorialMarquee: React.FC<EditorialMarqueeProps> = ({
           <div className="flex shrink-0 items-center">
             {repeatedPhrases.map((phrase, idx) => (
               <React.Fragment key={`a-${idx}`}>
-                <span className="px-5 sm:px-8 text-[11px] font-mono font-medium tracking-[0.22em] text-[#1F211D] dark:text-[#F5F0DC] uppercase whitespace-nowrap">
+                <span className="px-5 sm:px-8 text-xs font-mono font-medium tracking-[0.22em] text-[#1F211D] dark:text-[#F5F0DC] uppercase whitespace-nowrap">
                   {phrase}
                 </span>
                 <span
-                  className="text-[11px] font-mono text-[#F15B3B]/85 shrink-0"
+                  className="text-xs font-mono text-[#F15B3B]/85 shrink-0"
                   aria-hidden="true"
                 >
                   /
@@ -119,11 +119,11 @@ export const EditorialMarquee: React.FC<EditorialMarqueeProps> = ({
           <div className="flex shrink-0 items-center">
             {repeatedPhrases.map((phrase, idx) => (
               <React.Fragment key={`b-${idx}`}>
-                <span className="px-5 sm:px-8 text-[11px] font-mono font-medium tracking-[0.22em] text-[#1F211D] dark:text-[#F5F0DC] uppercase whitespace-nowrap">
+                <span className="px-5 sm:px-8 text-xs font-mono font-medium tracking-[0.22em] text-[#1F211D] dark:text-[#F5F0DC] uppercase whitespace-nowrap">
                   {phrase}
                 </span>
                 <span
-                  className="text-[11px] font-mono text-[#F15B3B]/85 shrink-0"
+                  className="text-xs font-mono text-[#F15B3B]/85 shrink-0"
                   aria-hidden="true"
                 >
                   /

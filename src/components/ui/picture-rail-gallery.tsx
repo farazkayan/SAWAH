@@ -692,8 +692,8 @@ function FrameBack({ item, shape, unit }: { item: PictureRailItem; shape: ItemSh
           }}
         >
           <div className="flex items-center justify-between pb-1 mb-1 border-b border-[#DED8CC]">
-            <p className="uppercase text-[0.68em] tracking-[0.2em] text-[#6B695E] font-mono">
-              SAWAH · FRAME SPEC
+            <p className="text-[0.68em] text-[#6B695E] font-mono">
+              SAWAH · frame spec
             </p>
             {item.tag && <span className="text-[0.72em] font-mono text-[#F15B3B] font-semibold">{item.tag}</span>}
           </div>
@@ -718,7 +718,7 @@ function FrameBack({ item, shape, unit }: { item: PictureRailItem; shape: ItemSh
 
           {/* Genuine Signature Seal */}
           <div className="mt-2 pt-1 border-t border-[#DED8CC] flex items-center justify-between text-[0.7em] text-[#6B695E]">
-            <span className="font-mono tracking-wider">A4 CONTEMPORARY</span>
+            <span className="font-mono">A4 contemporary</span>
             <span className="font-serif italic">Handcrafted</span>
           </div>
         </div>
@@ -950,7 +950,7 @@ function DetailModal({
         type="button"
         onClick={handleClose}
         aria-label={labels.close}
-        className={`min-h-[44px] absolute right-4 top-4 sm:right-6 sm:top-6 z-10 inline-flex items-center gap-2 rounded-full border border-[#DED8CC] bg-[#FAF8F5] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#1F211D] shadow-xs outline-none transition-[opacity,transform,background-color] duration-300 hover:bg-white hover:border-[#1F211D] focus-visible:ring-2 focus-visible:ring-[#F15B3B] motion-reduce:transition-none cursor-pointer ${
+        className={`min-h-[44px] absolute right-4 top-4 sm:right-6 sm:top-6 z-10 inline-flex items-center gap-2 rounded-full border border-[#DED8CC] bg-[#FAF8F5] px-4 py-2 text-sm font-semibold text-[#1F211D] shadow-xs outline-none transition-[opacity,transform,background-color] duration-300 hover:bg-white hover:border-[#1F211D] focus-visible:ring-2 focus-visible:ring-[#F15B3B] motion-reduce:transition-none cursor-pointer ${
           activeAnim ? 'opacity-100' : 'opacity-0'
         }`}
       >
@@ -1029,7 +1029,7 @@ function DetailModal({
             activeAnim ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
           }`}
         >
-          <div className="flex items-center justify-center md:justify-start gap-2 text-xs font-mono tracking-[0.2em] uppercase text-[#6B695E]">
+          <div className="flex items-center justify-center md:justify-start gap-2 text-xs font-mono text-[#6B695E]">
             <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
             <span>
               {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
@@ -1041,7 +1041,7 @@ function DetailModal({
           </h3>
 
           {metaSubtitle && (
-            <p className="text-xs font-mono tracking-wide text-[#6B695E]">{metaSubtitle}</p>
+            <p className="text-xs font-mono text-[#6B695E]">{metaSubtitle}</p>
           )}
 
           {item.tag && (
@@ -1058,7 +1058,7 @@ function DetailModal({
               type="button"
               onClick={() => setTargetFace('front')}
               aria-pressed={face === 'front'}
-              className={`min-h-[40px] px-4 py-2 text-[11px] font-mono tracking-[0.14em] uppercase rounded-[1px] transition-colors cursor-pointer ${
+              className={`min-h-[40px] px-4 py-2 text-xs font-mono tracking-[0.14em] uppercase rounded-[1px] transition-colors cursor-pointer ${
                 face === 'front'
                   ? 'bg-[#1F211D] text-[#F4F0E8]'
                   : 'text-[#6B695E] hover:text-[#1F211D]'
@@ -1070,7 +1070,7 @@ function DetailModal({
               type="button"
               onClick={() => setTargetFace('back')}
               aria-pressed={face === 'back'}
-              className={`min-h-[40px] px-4 py-2 text-[11px] font-mono tracking-[0.14em] uppercase rounded-[1px] transition-colors cursor-pointer ${
+              className={`min-h-[40px] px-4 py-2 text-xs font-mono tracking-[0.14em] uppercase rounded-[1px] transition-colors cursor-pointer ${
                 face === 'back'
                   ? 'bg-[#1F211D] text-[#F4F0E8]'
                   : 'text-[#6B695E] hover:text-[#1F211D]'
@@ -1085,7 +1085,7 @@ function DetailModal({
             <Link
               href={`/products/${item.slug || item.productId || item.id}`}
               onClick={handleClose}
-              className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-[2px] bg-[#1F211D] px-6 py-3.5 text-xs font-semibold tracking-wider uppercase text-[#F4F0E8] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all cursor-pointer shadow-xs"
+              className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-[2px] bg-[#1F211D] px-6 py-3.5 text-sm font-semibold text-[#F4F0E8] hover:bg-[#1F211D]/90 active:translate-y-[1px] transition-all cursor-pointer shadow-xs"
             >
               <span>Explore Frame</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -1775,7 +1775,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
         <header className="relative z-10 flex flex-col items-center gap-2 px-5 sm:px-6 pt-8 sm:pt-10 text-center">
           {eyebrow && (
             <ScrollReveal distance={12} duration={0.55}>
-              <div className="flex items-center gap-2 text-xs font-mono tracking-[0.24em] uppercase text-[#6B695E]">
+              <div className="flex items-center gap-2 text-xs font-mono text-[#6B695E]">
                 <span className="w-1.5 h-1.5 bg-[#F15B3B]" />
                 <span>{eyebrow}</span>
               </div>
@@ -1945,7 +1945,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
                     <div className="mt-3 mb-4 flex justify-end w-full">
                       <span
                         data-label
-                        className={`whitespace-nowrap rounded-[2px] border border-[#DED8CC] bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-mono leading-none tabular-nums shadow-xs ${
+                        className={`whitespace-nowrap rounded-[2px] border border-[#DED8CC] bg-[#FAF8F5] px-2 py-0.5 text-[11px] font-mono leading-none tabular-nums shadow-xs ${
                           isCurrent ? 'text-[#F15B3B] border-[#1F211D]' : 'text-[#6B695E]'
                         }`}
                       >
@@ -2036,7 +2036,7 @@ export const PictureRailGallery: React.FC<PictureRailGalleryProps> = ({
                   {item.tag && (
                     <span
                       data-label
-                      className={`absolute whitespace-nowrap rounded-[2px] border border-[#DED8CC] bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-mono leading-none tabular-nums shadow-xs transition-colors ${
+                      className={`absolute whitespace-nowrap rounded-[2px] border border-[#DED8CC] bg-[#FAF8F5] px-2 py-0.5 text-[11px] font-mono leading-none tabular-nums shadow-xs transition-colors ${
                         isCurrent ? 'text-[#F15B3B] border-[#1F211D]' : 'text-[#6B695E]'
                       }`}
                       style={{ top: topY + frameH + 12, right: 0 }}

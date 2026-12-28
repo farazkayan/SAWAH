@@ -14,6 +14,7 @@ import { Package, User, MapPin, Truck, DollarSign, Save, X } from 'lucide-react'
 import { toast } from '../lib/toast';
 import { motion } from 'motion/react';
 import { computeEditedOrderTotals, normalizeOrderPayment } from '../lib/order-analytics';
+import { normalizePhone } from '../lib/pricing';
 
 interface EditOrderProps {
   order: Order;
@@ -22,6 +23,9 @@ interface EditOrderProps {
 }
 
 export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
+  // Online orders list each frame the customer chose. Changing only the summary here would leave their
+  // receipt and account page showing something else, so those fields are read-only.
+  const isOnlineOrder = order.createdBy === 'customer-account';
   const [loading, setLoading] = useState(false);
   const [productTypes, setProductTypes] = useState<string[]>(STATIC_PRODUCT_TYPES);
   const [frameColors, setFrameColors] = useState<string[]>(STATIC_FRAME_COLORS);
@@ -121,6 +125,7 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
     try {
       await updateOrder(order.id, {
         ...formData,
+        phone: normalizePhone(formData.phone),
         paymentStatus: normalizedPayment.paymentStatus,
         amountReceived: normalizedPayment.amountReceived,
         totalPrice,
@@ -301,12 +306,18 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
               <Package size={18} />
               <h3 className="text-lg font-serif">Order Details</h3>
             </div>
+            {isOnlineOrder && (
+              <p className="text-xs text-sawah-muted leading-relaxed">
+                The customer chose these frames online. To change them, cancel this order and create a new one.
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2">
                 <label className="label">Product Type</label>
                 <select 
                   name="productType"
-                  className="input-field"
+                  disabled={isOnlineOrder}
+                  className="input-field disabled:opacity-60"
                   value={formData.productType}
                   onChange={handleInputChange}
                 >
@@ -320,7 +331,8 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
                 <label className="label">Frame Colour</label>
                 <select 
                   name="frameColor"
-                  className="input-field"
+                  disabled={isOnlineOrder}
+                  className="input-field disabled:opacity-60"
                   value={formData.frameColor}
                   onChange={handleInputChange}
                 >
@@ -334,7 +346,8 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
                 <label className="label">Design Code</label>
                 <input 
                   name="designSelected"
-                  className="input-field" 
+                  readOnly={isOnlineOrder}
+                  className="input-field read-only:opacity-60" 
                   required 
                   value={formData.designSelected}
                   onChange={handleInputChange}
@@ -346,7 +359,8 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
                   type="number" 
                   name="quantity"
                   min="1"
-                  className="input-field" 
+                  readOnly={isOnlineOrder}
+                  className="input-field read-only:opacity-60" 
                   required 
                   value={formData.quantity}
                   onChange={handleInputChange}
@@ -358,7 +372,8 @@ export function EditOrder({ order, onClose, onSuccess }: EditOrderProps) {
                   type="number" 
                   name="unitPrice"
                   min="0"
-                  className="input-field" 
+                  readOnly={isOnlineOrder}
+                  className="input-field read-only:opacity-60" 
                   required 
                   value={formData.unitPrice}
                   onChange={handleInputChange}

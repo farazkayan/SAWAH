@@ -21,7 +21,6 @@ import {
   Check,
   ShieldCheck,
   Ruler,
-  Layers,
   ChevronRight,
   ChevronDown,
   ChevronUp,
@@ -116,12 +115,12 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           noindex={true}
         />
         <h2 className="font-serif text-3xl text-[#1F211D]">Collection Not Found</h2>
-        <p className="text-[#77766C] text-xs sm:text-sm mt-2">
+        <p className="text-[#6B695E] text-xs sm:text-sm mt-2">
           This curated collection could not be located.
         </p>
         <Link
           href="/collections"
-          className="mt-6 inline-block px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-xs font-semibold tracking-wider uppercase rounded-[2px] hover:bg-[#1F211D]/90 transition-colors"
+          className="mt-6 inline-block px-6 py-3 bg-[#1F211D] text-[#F4F0E8] text-sm font-semibold rounded-[2px] hover:bg-[#1F211D]/90 transition-colors"
         >
           View Collections
         </Link>
@@ -138,13 +137,6 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   const canPurchaseCollection = Boolean(collection.isPurchasable) && includedProducts.length >= 2;
   const collectionFrameTone = deriveCollectionFrameTone(collection, includedProducts);
 
-  const formattedPieceNames = (() => {
-    const names = includedProducts.map((p) => getDisplayProductTitle(p.name, p.finish, p.slug));
-    if (names.length === 0) return 'Coordinated A4 frames';
-    if (names.length === 1) return names[0];
-    if (names.length === 2) return `${names[0]} and ${names[1]}`;
-    return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
-  })();
 
   // Add the complete collection as a single unified bundle purchase
   const handlePurchaseCompleteCollection = () => {
@@ -209,7 +201,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
       {/* 1. Breadcrumbs */}
       <section className="pt-4 sm:pt-8 pb-3 sm:pb-4 border-b border-[#DED8CC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
-          <nav className="flex items-center gap-2 text-xs font-mono text-[#77766C] min-w-0" aria-label="Breadcrumb">
+          <nav className="flex items-center gap-2 text-xs font-mono text-[#6B695E] min-w-0" aria-label="Breadcrumb">
             <Link href="/" className="hover:text-[#1F211D] transition-colors shrink-0">
               Home
             </Link>
@@ -241,56 +233,37 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               </div>
 
               {/* Gallery wall metadata strip */}
-              <div className="px-4 sm:px-6 py-3 bg-[#FAF8F5] border-t border-[#DED8CC] flex flex-wrap items-center justify-between text-[11px] sm:text-xs font-mono text-[#77766C] gap-2">
-                <span>COORDINATED CURATED SET</span>
-                <span>ISO A4 STANDARD · 210 × 297 MM EACH</span>
+              <div className="px-4 sm:px-6 py-3 bg-[#FAF8F5] border-t border-[#DED8CC] flex flex-wrap items-center justify-between text-xs sm:text-xs font-mono text-[#6B695E] gap-2">
+                <span>Coordinated curated set</span>
+                <span>ISO A4 standard · 210 × 297 mm each</span>
               </div>
             </div>
 
             {/* Curatorial Story & Purchase Box */}
             <div className="lg:col-span-5 space-y-6">
-              {/* Index Label */}
-              <div className="flex items-center gap-2.5 text-[11px] font-mono tracking-[0.16em] uppercase">
-                <span className="text-[#F15B3B] font-semibold">CURATED SUITE</span>
-                <span className="text-[#DED8CC]">/</span>
-                <span className="text-[#77766C] tabular-nums">
-                  {pricing.frameCount} COORDINATED FRAMES
-                </span>
-              </div>
-
               {/* Title & Tagline */}
               <div>
                 <h1 className="font-serif text-3xl sm:text-5xl font-normal text-[#1F211D] tracking-tight leading-tight">
                   {collection.title}
                 </h1>
-                <p className="text-xs sm:text-sm font-mono text-[#77766C] mt-1.5 uppercase tracking-wider">
-                  {collection.tagline}
+                <p className="text-sm text-[#6B695E] mt-1.5">
+                  Set of {pricing.frameCount} {pricing.frameCount === 1 ? 'frame' : 'frames'}. {collection.tagline}
                 </p>
               </div>
 
               {/* Curatorial Statement */}
-              <p className="text-xs sm:text-sm text-[#1F211D]/80 leading-relaxed font-normal">
+              <p className="text-[15px] text-[#1F211D]/80 leading-relaxed font-normal">
                 {collection.leadStory || collection.description}
               </p>
 
               {/* Collection Specifications Highlights */}
-              <div className="border-t border-b border-[#DED8CC] py-4 space-y-2 text-xs">
-                <div className="flex items-start gap-2.5">
-                  <Layers className="w-4 h-4 text-[#F15B3B] shrink-0 mt-0.5" />
-                  <div>
-                    <span className="font-medium text-[#1F211D]">Included Pieces: </span>
-                    <span className="text-[#77766C]">
-                      {formattedPieceNames}
-                    </span>
-                  </div>
-                </div>
-
+              <div className="border-t border-b border-[#DED8CC] py-4 space-y-2.5 text-sm">
                 <div className="flex items-start gap-2.5">
                   <ShieldCheck className="w-4 h-4 text-[#F15B3B] shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-medium text-[#1F211D]">Front Protection: </span>
-                    <span className="text-[#77766C]">
-                      Shatterproof acrylic front protection included on all frames
+                    <span className="font-medium text-[#1F211D]">Front: </span>
+                    <span className="text-[#6B695E]">
+                      Shatterproof acrylic on every frame
                     </span>
                   </div>
                 </div>
@@ -298,9 +271,9 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <div className="flex items-start gap-2.5">
                   <Ruler className="w-4 h-4 text-[#F15B3B] shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-medium text-[#1F211D]">Hanging Tip: </span>
-                    <span className="text-[#77766C]">
-                      {collection.curatorialNote || 'Hang 50–75mm apart at 145cm eye-level center.'}
+                    <span className="font-medium text-[#1F211D]">Hanging: </span>
+                    <span className="text-[#6B695E]">
+                      {collection.curatorialNote || 'Hang 50–75 mm apart, with the middle about 145 cm from the floor.'}
                     </span>
                   </div>
                 </div>
@@ -314,15 +287,15 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <div className="bg-[#FAF8F5] border border-[#1F211D] p-5 sm:p-6 rounded-[2px] space-y-4">
                   <div className="flex items-baseline justify-between">
                     <div>
-                      <span className="text-[10px] font-mono tracking-[0.14em] uppercase text-[#77766C] block">
-                        COMPLETE SET OFFERING
+                      <span className="text-sm font-semibold text-[#1F211D] block">
+                        Buy the whole set
                       </span>
                       <div className="flex items-baseline gap-2 mt-0.5">
                         <span className="text-3xl font-serif font-normal text-[#1F211D] tabular-nums">
                           {formatPrice(pricing.basePrice * setQuantity)}
                         </span>
                         {pricing.savings > 0 && (
-                          <span className="text-xs font-mono text-[#77766C] line-through">
+                          <span className="text-xs font-mono text-[#6B695E] line-through">
                             {formatPrice(pricing.frameCount * 499 * setQuantity)}
                           </span>
                         )}
@@ -336,14 +309,14 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                     )}
                   </div>
 
-                  <p className="text-[11px] text-[#77766C] leading-relaxed">
-                    Automatic Sawah bundle rate applied: ৳499 first frame, ৳400 each additional frame. Includes pre-installed hanging hardware for all {pricing.frameCount} {pricing.frameCount === 1 ? 'frame' : 'frames'}.
+                  <p className="text-sm text-[#6B695E] leading-relaxed">
+                    ৳499 for the first frame and ৳400 for each one after it. Wall hooks are already fitted.
                   </p>
 
                   {/* Quantity Controls and Purchase Button */}
                   <div className="space-y-3 pt-2">
                     <div className="flex items-center gap-3">
-                      <span className="text-xs font-mono uppercase text-[#77766C]">Set Quantity:</span>
+                      <span className="text-sm text-[#6B695E]">How many sets?</span>
                       <div className="flex items-center border border-[#DED8CC] bg-white rounded-[2px] h-10">
                         <button
                           type="button"
@@ -372,7 +345,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                     <button
                       type="button"
                       onClick={handlePurchaseCompleteCollection}
-                      className={`w-full min-h-[48px] py-3.5 text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs ${
+                      className={`w-full min-h-[48px] py-3.5 text-sm font-semibold rounded-[2px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs ${
                         isPurchased
                           ? 'bg-emerald-800 text-white'
                           : 'bg-[#1F211D] text-[#F4F0E8] hover:bg-[#F15B3B] hover:text-white active:translate-y-[1px]'
@@ -381,14 +354,12 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       {isPurchased ? (
                         <>
                           <Check className="w-4 h-4" />
-                          <span>Complete Collection Added to Bag</span>
+                          <span>Added to bag</span>
                         </>
                       ) : (
                         <>
                           <ShoppingBag className="w-4 h-4" />
-                          <span>
-                            Purchase Complete Collection · {formatPrice(pricing.basePrice * setQuantity)}
-                          </span>
+                          <span>Add the set to bag</span>
                         </>
                       )}
                     </button>
@@ -396,13 +367,10 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 </div>
               ) : (
                 <div className="bg-[#FAF8F5] border border-[#DED8CC] p-5 sm:p-6 rounded-[2px] space-y-2">
-                  <span className="text-[10px] font-mono tracking-[0.14em] uppercase text-[#77766C] block">
-                    CURATED EXHIBITION SUITE
-                  </span>
-                  <p className="text-xs text-[#77766C] leading-relaxed">
+                  <p className="text-sm text-[#6B695E] leading-relaxed">
                     {pricing.frameCount === 0
-                      ? 'This collection does not currently have individual frames assigned for set purchase.'
-                      : 'Explore and order individual designs from this curated collection below.'}
+                      ? 'There are no frames in this collection yet.'
+                      : 'These frames are sold one by one. Pick any of them below; every frame after your first is ৳400.'}
                   </p>
                 </div>
               )}
@@ -416,17 +384,12 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
         <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 sm:gap-4 border-b border-[#DED8CC] pb-5 sm:pb-6 mb-7 sm:mb-10">
             <div>
-              <div className="flex items-center gap-2 text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] mb-1">
-                <span>INDIVIDUAL DESIGNS</span>
-                <span>/</span>
-                <span>EXPLORE OR ORDER SEPARATELY</span>
-              </div>
               <h2 className="font-serif text-2xl sm:text-4xl font-normal text-[#1F211D]">
-                Individual Designs in This Collection
+                Frames in this set
               </h2>
             </div>
-            <p className="text-xs text-[#77766C] max-w-md">
-              Every design from this collection is also available individually for ৳499, or pairs with any other frame in our catalogue at the ৳400 bundle rate.
+            <p className="text-sm text-[#6B695E] max-w-md">
+              You can also buy each one on its own, or mix it with any other frame.
             </p>
           </div>
 
@@ -458,7 +421,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                     </Link>
 
                     <div>
-                      <span className="text-[10px] font-mono tracking-[0.14em] uppercase text-[#77766C] block">
+                      <span className="text-[11px] font-mono text-[#6B695E] block">
                         A4 · {product.finish === 'black' ? 'BLACK' : 'WHITE'} · {product.orientation.toUpperCase()}
                       </span>
                       <h3 className="font-serif text-2xl font-normal text-[#1F211D] mt-1">
@@ -469,7 +432,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                           {getDisplayProductTitle(product.name, product.finish, product.slug)}
                         </Link>
                       </h3>
-                      <p className="text-xs text-[#77766C] mt-1 font-mono">
+                      <p className="text-xs text-[#6B695E] mt-1 font-mono">
                         {product.dimensions} · Shatterproof Acrylic
                       </p>
                     </div>
@@ -485,13 +448,13 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                         <span className="text-xl font-serif font-normal text-[#1F211D] tabular-nums">
                           {formatPrice(product.basePrice)}
                         </span>
-                        <span className="text-[11px] text-[#77766C] font-mono ml-2">
+                        <span className="text-xs text-[#6B695E] font-mono ml-2">
                           (৳400 in bundles)
                         </span>
                       </div>
                       <Link
                         href={`/products/${product.slug}`}
-                        className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1 transition-colors"
+                        className="text-sm font-semibold text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1 transition-colors"
                       >
                         <span>View Details</span>
                         <ChevronRight className="w-3.5 h-3.5" />
@@ -500,7 +463,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
                     <button
                       onClick={() => handleAddIndividualProduct(product)}
-                      className={`w-full min-h-[44px] py-3 text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      className={`w-full min-h-[44px] py-3 text-sm font-semibold rounded-[2px] transition-all flex items-center justify-center gap-2 cursor-pointer ${
                         isAddedThis
                           ? 'bg-emerald-800 text-white'
                           : 'bg-[#FAF8F5] border border-[#1F211D] text-[#1F211D] hover:bg-[#1F211D] hover:text-white'
@@ -529,7 +492,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               <button
                 type="button"
                 onClick={() => setIsDetailedGridExpanded((prev) => !prev)}
-                className="px-6 min-h-[44px] py-3 border border-[#1F211D] bg-[#FAF8F5] hover:bg-[#1F211D] text-[#1F211D] hover:text-white text-xs font-semibold tracking-wider uppercase rounded-[2px] transition-all inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                className="px-6 min-h-[44px] py-3 border border-[#1F211D] bg-[#FAF8F5] hover:bg-[#1F211D] text-[#1F211D] hover:text-white text-sm font-semibold rounded-[2px] transition-all inline-flex items-center gap-2 cursor-pointer shadow-xs"
                 aria-expanded={isDetailedGridExpanded}
               >
                 {isDetailedGridExpanded ? (
@@ -554,18 +517,15 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
         <section className="pt-12 sm:pt-16 max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
           <div className="border-b border-[#DED8CC] pb-4 mb-6 sm:mb-8 flex items-baseline justify-between gap-2">
             <div>
-              <span className="text-xs font-mono tracking-[0.14em] uppercase text-[#77766C] block">
-                EXPLORE FURTHER
-              </span>
               <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#1F211D]">
-                Other Curated Collections
+                More sets
               </h2>
             </div>
             <Link
               href="/collections"
-              className="text-xs font-semibold tracking-wider uppercase text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1 shrink-0"
+              className="text-sm font-semibold text-[#1F211D] hover:text-[#F15B3B] inline-flex items-center gap-1 shrink-0"
             >
-              <span>View All Collections</span>
+              <span>See all</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -592,7 +552,7 @@ export const CollectionDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   </h3>
                   <p className="text-xs font-mono text-[#1F211D] font-semibold mt-1.5 sm:mt-2 tabular-nums">
                     {formatPrice(pricing.basePrice)}
-                    <span className="hidden sm:inline text-[10px] text-[#F15B3B] ml-2">
+                    <span className="hidden sm:inline text-[11px] text-[#F15B3B] ml-2">
                       Save {formatPrice(pricing.savings)}
                     </span>
                   </p>

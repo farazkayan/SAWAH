@@ -125,7 +125,7 @@ function CarouselFrameItem({
         {/* Solid Moulding Structure */}
         <div
           className={`absolute inset-0 rounded-[1px] border-[5px] sm:border-[6px] md:border-[7px] ${
-            isBlack ? 'bg-[#191A18] border-[#191A18]' : 'bg-[#FAF8F5] border-[#FAF8F5]'
+            isBlack ? 'bg-[#191A18] border-[#191A18]' : 'bg-[#FAF8F5] border-[#FAF8F5] frame-moulding-white'
           }`}
           style={{
             outline: isBlack ? '1px solid rgba(0,0,0,0.85)' : '1px solid #E2DCD2',
@@ -133,7 +133,7 @@ function CarouselFrameItem({
         >
           {/* Inner Rabbet Opening */}
           <div
-            className="relative w-full h-full overflow-hidden bg-[#FAF8F5] flex items-center justify-center rounded-[0.5px]"
+            className="relative w-full h-full overflow-hidden frame-paper flex items-center justify-center rounded-[0.5px]"
             style={{
               boxShadow: isBlack
                 ? 'inset 0 1px 2px rgba(0,0,0,0.25), inset 0 0 0 1px rgba(0,0,0,0.25)'
